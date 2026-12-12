@@ -1,0 +1,390 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useRef, useState } from "react";
+import { HANJA, hanjaForDay, label, todayIndex, type Hanja } from "@/lib/hanja/data";
+import { average, seededRandom, shuffle, strokePoints, strokeScore } from "@/lib/hanja/scoring";
+import { callName, josa } from "@/lib/hanja/speech";
+import { dateKey, saveRecord, useChildName, useMounted } from "@/lib/hanja/store";
+import { StrokeBoard } from "./StrokeBoard";
+import { TutorBubble, useTutor } from "./Tutor";
+
+type Stage =
+  | { type: "stroke"; h: Hanja }
+  | { type: "meaning"; h: Hanja; options: Hanja[] }
+  | { type: "char"; h: Hanja; options: Hanja[] }
+  | { type: "match"; items: Hanja[]; right: Hanja[] };
+
+function distractors(h: Hanja, rand: () => number) {
+  return shuffle([h, ...shuffle(HANJA.filter((x) => x.char !== h.char), rand).slice(0, 3)], rand);
+}
+
+function buildStages(set: Hanja[], seed: number): Stage[] {
+  const rand = seededRandom(seed);
+  const strokes: Stage[] = set.map((h) => ({ type: "stroke", h }));
+  const choices: Stage[] = shuffle(
+    set.flatMap((h): Stage[] => [
+      { type: "meaning", h, options: distractors(h, rand) },
+      { type: "char", h, options: distractors(h, rand) },
+    ]),
+    rand,
+  );
+  const match: Stage = { type: "match", items: shuffle(set, rand), right: shuffle(set, rand) };
+  return [...strokes, ...choices, match];
+}
+
+function prompt(s: Stage) {
+  switch (s.type) {
+    case "stroke":
+      return `'${label(s.h)}'${josa(label(s.h), "을", "를")} 순서대로 써 봐! 글자는 숨겨 뒀어.`;
+    case "meaning":
+      return "이 한자의 뜻과 소리는 뭘까?";
+    case "char":
+      return `'${label(s.h)}'${josa(label(s.h), "은", "는")} 어떤 한자일까?`;
+    case "match":
+      return "한자와 뜻을 짝지어 줘! 한자를 먼저 누르고, 뜻을 눌러.";
+  }
+}
+
+const STAGE_NAME: Record<Stage["type"], string> = {
+  stroke: "획순 쓰기",
+  meaning: "뜻·소리 고르기",
+  char: "한자 고르기",
+  match: "연결하기",
+};
+
+export function HanjaQuiz({ dayParam }: { dayParam: number | null }) {
+  const mounted = useMounted();
+  const [name] = useChildName();
+  if (!mounted) return <div className="h-60" />;
+  const day = dayParam ?? todayIndex();
+  return <Quiz day={day} name={name || "친구"} homeHref={dayParam === null ? "/hanja" : `/hanja?day=${day}`} />;
+}
+
+type Result = { strokeScores: number[]; hits: number; total: number };
+
+function Quiz({ day, name, homeHref }: { day: number; name: string; homeHref: string }) {
+  const set = useMemo(() => hanjaForDay(day), [day]);
+  const [attempt, setAttempt] = useState(0);
+  const stages = useMemo(() => buildStages(set, day * 7919 + attempt * 104729 + 1), [set, day, attempt]);
+  const [step, setStep] = useState(-1);
+  const [result, setResult] = useState<Result>({ strokeScores: [], hits: 0, total: 0 });
+  const { message, mood, say } = useTutor(`${callName(name)}, 퀴즈 준비됐어? 시작을 누르면 시작할게!`);
+
+  function begin() {
+    setResult({ strokeScores: [], hits: 0, total: 0 });
+    setStep(0);
+    say(prompt(stages[0]));
+  }
+
+  function next(update: (r: Result) => Result) {
+    const r = update(result);
+    setResult(r);
+    const n = step + 1;
+    setStep(n);
+    if (n < stages.length) {
+      say(prompt(stages[n]));
+      return;
+    }
+    const strokeTotal = average(r.strokeScores);
+    const quizTotal = r.total ? Math.round((r.hits / r.total) * 100) : 0;
+    const total = average([strokeTotal, quizTotal]);
+    saveRecord({ date: dateKey(), day, strokeScore: strokeTotal, quizScore: quizTotal, total });
+    const cheer = total >= 90 ? "최고야! 한자 박사님이네!" : total >= 70 ? "정말 잘했어!" : "괜찮아, 다시 하면 더 잘할 수 있어!";
+    say(`${callName(name)}, 오늘 점수는 ${total}점이야! ${cheer}`, total >= 70 ? "happy" : "idle");
+  }
+
+  if (step < 0) {
+    return (
+      <div className="flex flex-col gap-6">
+        <TutorBubble message={message} mood={mood} onTap={() => say(message)} />
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-[15px] leading-relaxed text-[var(--ink-soft)]">
+          <p className="mb-2 font-bold text-[var(--ink)]">오늘의 퀴즈: {set.map((h) => h.char).join(" ")}</p>
+          <p>① 획순 쓰기 — 글자마다 100점. 한 번에 맞힌 획은 만점, 한 번 틀리면 절반, 두 번 넘게 틀리면 0점이에요.</p>
+          <p>② 뜻·소리 고르기, 한자 고르기, 연결하기 — 한 번에 맞히면 점수를 받아요.</p>
+          <p>최종 점수는 획순 점수와 퀴즈 점수의 평균이에요.</p>
+        </div>
+        <button type="button" onClick={begin} className="rounded-2xl bg-[#E2B53A] py-4 text-xl font-bold text-[#3D2E05]">
+          시작!
+        </button>
+      </div>
+    );
+  }
+
+  if (step >= stages.length) {
+    const strokeTotal = average(result.strokeScores);
+    const quizTotal = result.total ? Math.round((result.hits / result.total) * 100) : 0;
+    const total = average([strokeTotal, quizTotal]);
+    return (
+      <div className="flex flex-col gap-6">
+        <TutorBubble message={message} mood={mood} gems={total >= 80 ? 4 : total >= 60 ? 2 : 1} onTap={() => say(message)} />
+        <div className="hj-pop flex flex-col items-center gap-1 rounded-3xl border-4 border-[#E2B53A] bg-[#FFFDF6] py-6">
+          <span className="text-sm text-[#5B4A1A]">오늘 점수</span>
+          <span className="font-mono-num text-6xl font-bold text-[#1C2A3A]">{total}</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <ScoreCard title="획순 점수" score={strokeTotal}>
+            {set.map((h, i) => (
+              <span key={h.char}>
+                {h.char} {result.strokeScores[i] ?? 0}점
+              </span>
+            ))}
+          </ScoreCard>
+          <ScoreCard title="퀴즈 점수" score={quizTotal}>
+            <span>
+              {result.total}문제 중 {result.hits}개 한 번에 맞힘
+            </span>
+          </ScoreCard>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setAttempt((a) => a + 1);
+              setStep(-1);
+              say("좋아, 다시 도전해 보자!");
+            }}
+            className="rounded-2xl border-2 border-[#2F8F64] py-4 text-lg font-bold text-[#2F8F64]"
+          >
+            다시 풀기
+          </button>
+          <Link href={homeHref} className="rounded-2xl bg-[#2F8F64] py-4 text-center text-lg font-bold text-white">
+            처음 화면
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const stage = stages[step];
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between text-sm">
+          <span className="rounded-full bg-[#FFF5D6] px-3 py-1 font-bold text-[#5B4A1A]">{STAGE_NAME[stage.type]}</span>
+          <span className="font-mono-num text-[var(--ink-faint)]">
+            {step + 1} / {stages.length}
+          </span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-[var(--border)]">
+          <div className="h-full bg-[#E2B53A] transition-all" style={{ width: `${(step / stages.length) * 100}%` }} />
+        </div>
+      </div>
+
+      <TutorBubble message={message} mood={mood} onTap={() => say(prompt(stage))} size={90} />
+
+      {stage.type === "stroke" && (
+        <StrokeQuestion
+          key={step}
+          h={stage.h}
+          say={say}
+          onDone={(score) => next((r) => ({ ...r, strokeScores: [...r.strokeScores, score] }))}
+        />
+      )}
+      {(stage.type === "meaning" || stage.type === "char") && (
+        <ChoiceQuestion key={step} stage={stage} say={say} onDone={(hit) => next((r) => ({ ...r, hits: r.hits + (hit ? 1 : 0), total: r.total + 1 }))} />
+      )}
+      {stage.type === "match" && (
+        <MatchQuestion key={step} stage={stage} say={say} onDone={(hits, total) => next((r) => ({ ...r, hits: r.hits + hits, total: r.total + total }))} />
+      )}
+    </div>
+  );
+}
+
+type Say = ReturnType<typeof useTutor>["say"];
+
+function ScoreCard({ title, score, children }: { title: string; score: number; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      <span className="text-sm text-[var(--ink-soft)]">{title}</span>
+      <span className="font-mono-num text-3xl font-bold text-[var(--ink)]">{score}</span>
+      <div className="flex flex-col text-xs text-[var(--ink-faint)]">{children}</div>
+    </div>
+  );
+}
+
+function StrokeQuestion({ h, say, onDone }: { h: Hanja; say: Say; onDone: (score: number) => void }) {
+  const mistakes = useRef<number[]>(Array(h.strokes).fill(0));
+  const [marks, setMarks] = useState<(number | null)[]>(Array(h.strokes).fill(null));
+  const [score, setScore] = useState<number | null>(null);
+
+  function record(n: number, m: number) {
+    mistakes.current[n] = Math.max(mistakes.current[n] ?? 0, m);
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-center text-2xl font-bold text-[var(--ink)]">{label(h)}</p>
+      <StrokeBoard
+        char={h.char}
+        mode="test"
+        onMistake={(n, m) => {
+          record(n, m);
+          say(m >= 2 ? "반짝이는 곳을 보고 써 봐!" : "앗, 다시 써 볼까?", "oops");
+        }}
+        onCorrect={(n, m) => {
+          record(n, m);
+          setMarks((prev) => prev.map((v, i) => (i === n ? mistakes.current[n] : v)));
+          if (m === 0) say("좋아!", "idle", { voice: false });
+        }}
+        onComplete={() => {
+          const s = strokeScore(mistakes.current);
+          setScore(s);
+          if (s === 100) say(`완벽해! ${h.char}, 100점!`, "happy");
+          else if (s >= 50) say(`잘했어! ${h.char}, ${s}점이야!`, "happy");
+          else say(`끝까지 썼구나! ${h.char}, ${s}점이야. 다음엔 더 잘할 수 있어!`);
+        }}
+      />
+      <div className="flex flex-wrap justify-center gap-1.5" aria-label="획별 점수">
+        {marks.map((m, i) => (
+          <span
+            key={i}
+            title={`${i + 1}획`}
+            className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+              m === null ? "bg-[var(--border)] text-[var(--ink-faint)]" : strokePoints(m) === 1 ? "bg-[#2F8F64] text-white" : strokePoints(m) > 0 ? "bg-[#E2B53A] text-[#3D2E05]" : "bg-[#E06A5A] text-white"
+            }`}
+          >
+            {i + 1}
+          </span>
+        ))}
+      </div>
+      <p className="text-center text-xs text-[var(--ink-faint)]">
+        한 획당 {Math.round((100 / h.strokes) * 10) / 10}점 · 초록 만점 · 노랑 절반 · 빨강 0점
+      </p>
+      {score !== null && (
+        <button type="button" onClick={() => onDone(score)} className="hj-pop rounded-2xl bg-[#E2B53A] py-4 text-lg font-bold text-[#3D2E05]">
+          {score}점! 다음 문제
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ChoiceQuestion({
+  stage,
+  say,
+  onDone,
+}: {
+  stage: Extract<Stage, { type: "meaning" | "char" }>;
+  say: Say;
+  onDone: (hit: boolean) => void;
+}) {
+  const [wrong, setWrong] = useState<string[]>([]);
+  const [right, setRight] = useState(false);
+  const isMeaning = stage.type === "meaning";
+
+  function choose(o: Hanja) {
+    if (right || wrong.includes(o.char)) return;
+    if (o.char === stage.h.char) {
+      setRight(true);
+      say("딩동댕! 맞았어!", "happy");
+      window.setTimeout(() => onDone(wrong.length === 0), 1100);
+    } else {
+      setWrong((w) => [...w, o.char]);
+      say("앗, 아니야. 다시 골라 볼까?", "oops");
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex justify-center">
+        {isMeaning ? (
+          <span className="font-display flex h-32 w-32 items-center justify-center rounded-2xl border-2 border-[#E9C46A] bg-[#FFFDF6] text-7xl text-[#1C2A3A]">{stage.h.char}</span>
+        ) : (
+          <span className="rounded-2xl border-2 border-[#E9C46A] bg-[#FFFDF6] px-8 py-6 text-3xl font-bold text-[#1C2A3A]">{label(stage.h)}</span>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {stage.options.map((o) => {
+          const isWrong = wrong.includes(o.char);
+          const isRight = right && o.char === stage.h.char;
+          return (
+            <button
+              key={o.char}
+              type="button"
+              onClick={() => choose(o)}
+              disabled={isWrong}
+              className={`rounded-2xl border-2 py-5 font-bold transition-colors ${isMeaning ? "text-xl" : "font-display text-5xl"} ${
+                isRight ? "hj-pop border-[#2F8F64] bg-[#E3F4EA] text-[#1F6B48]" : isWrong ? "border-[var(--border)] text-[var(--ink-faint)] line-through opacity-50" : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]"
+              }`}
+            >
+              {isMeaning ? label(o) : o.char}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function MatchQuestion({
+  stage,
+  say,
+  onDone,
+}: {
+  stage: Extract<Stage, { type: "match" }>;
+  say: Say;
+  onDone: (hits: number, total: number) => void;
+}) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [matched, setMatched] = useState<string[]>([]);
+  const [missed, setMissed] = useState<string[]>([]);
+  const [wrongFlash, setWrongFlash] = useState<string | null>(null);
+
+  function pickRight(h: Hanja) {
+    if (!selected || matched.includes(h.char)) return;
+    if (h.char === selected) {
+      const m = [...matched, h.char];
+      setMatched(m);
+      setSelected(null);
+      if (m.length === stage.items.length) {
+        say("모두 짝지었어! 대단해!", "happy");
+        const hits = stage.items.filter((x) => !missed.includes(x.char)).length;
+        window.setTimeout(() => onDone(hits, stage.items.length), 1100);
+      } else say("맞아!", "happy", { voice: false });
+    } else {
+      if (!missed.includes(selected)) setMissed((x) => [...x, selected]);
+      setWrongFlash(h.char);
+      window.setTimeout(() => setWrongFlash(null), 600);
+      say("짝이 아니야. 다시 해 볼까?", "oops");
+    }
+  }
+
+  const base = "rounded-2xl border-2 py-4 font-bold transition-colors";
+  return (
+    <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+      <div className="flex flex-col gap-3">
+        {stage.items.map((h) => {
+          const done = matched.includes(h.char);
+          return (
+            <button
+              key={h.char}
+              type="button"
+              disabled={done}
+              onClick={() => setSelected(h.char)}
+              className={`${base} font-display text-5xl ${done ? "border-[#2F8F64] bg-[#E3F4EA] text-[#1F6B48]" : selected === h.char ? "border-[#E2B53A] bg-[#FFF5D6] text-[#1C2A3A]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]"}`}
+            >
+              {h.char}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-col gap-3">
+        {stage.right.map((h) => {
+          const done = matched.includes(h.char);
+          return (
+            <button
+              key={h.char}
+              type="button"
+              disabled={done}
+              onClick={() => pickRight(h)}
+              className={`${base} text-xl ${done ? "border-[#2F8F64] bg-[#E3F4EA] text-[#1F6B48]" : wrongFlash === h.char ? "hj-shake border-[#E06A5A] text-[#B2402F]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]"}`}
+            >
+              {label(h)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -110,6 +110,15 @@ export const subjects: Subject[] = [
     ],
   },
   {
+    // /hanja 는 전용 라우트(app/hanja)가 있어 [subject] 페이지 대신 그쪽이 열린다.
+    slug: "hanja",
+    name: "어린이 한자",
+    tagline: "튜터 자룡이와 오늘의 한자를 배우고, 획순 따라쓰기와 퀴즈로 점수를 받는다.",
+    courses: [
+      { slug: "today", title: "오늘의 한자", description: "하루 3자씩 획순 따라쓰기와 퀴즈.", placeholder: false, chapters: [] },
+    ],
+  },
+  {
     slug: "ai-basic",
     name: "AI기본",
     tagline: "AI를 도구로 쓰기 위한 최소한의 개념.",

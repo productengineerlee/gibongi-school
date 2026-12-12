@@ -1,0 +1,106 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type HanziWriterType from "hanzi-writer";
+
+export type BoardMode = "watch" | "trace" | "test";
+
+export type BoardEvents = {
+  onCorrect?: (strokeNum: number, mistakesOnStroke: number, strokesRemaining: number) => void;
+  onMistake?: (strokeNum: number, mistakesOnStroke: number) => void;
+  onComplete?: (totalMistakes: number) => void;
+};
+
+async function loadChar(char: string) {
+  const res = await fetch(`/hanja/strokes/${encodeURIComponent(char)}.json`);
+  if (!res.ok) throw new Error(`획순 데이터를 불러오지 못했어요: ${char}`);
+  return res.json();
+}
+
+/**
+ * 한자 획순 판.
+ * - watch: 획순 애니메이션을 보여준다.
+ * - trace: 흐린 글자 위에 따라 쓴다 (판정을 너그럽게).
+ * - test: 글자를 숨기고 기억해서 쓴다 (두 번 틀리면 힌트).
+ * runId가 바뀌면 처음부터 다시 시작한다.
+ */
+export function StrokeBoard({
+  char,
+  mode,
+  runId = 0,
+  maxSize = 400,
+  ...events
+}: { char: string; mode: BoardMode; runId?: number; maxSize?: number } & BoardEvents) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const targetRef = useRef<HTMLDivElement>(null);
+  const eventsRef = useRef(events);
+  useEffect(() => {
+    eventsRef.current = events;
+  });
+
+  useEffect(() => {
+    const box = boxRef.current;
+    const target = targetRef.current;
+    if (!box || !target) return;
+    let cancelled = false;
+    let writer: HanziWriterType | null = null;
+
+    (async () => {
+      const { default: HanziWriter } = await import("hanzi-writer");
+      if (cancelled) return;
+      const size = Math.min(maxSize, box.clientWidth || maxSize);
+      target.innerHTML = "";
+      writer = HanziWriter.create(target, char, {
+        width: size,
+        height: size,
+        padding: Math.round(size * 0.08),
+        charDataLoader: (c, onLoad, onError) => {
+          loadChar(c).then(onLoad, onError);
+        },
+        showCharacter: false,
+        showOutline: mode !== "test",
+        outlineColor: "#D5DAE6",
+        strokeColor: "#1C2A3A",
+        drawingColor: "#2F5DA8",
+        drawingWidth: Math.max(14, Math.round(size / 16)),
+        highlightColor: "#E2B53A",
+        strokeAnimationSpeed: 1,
+        delayBetweenStrokes: 400,
+      });
+      if (mode === "watch") {
+        writer.animateCharacter();
+        return;
+      }
+      writer.quiz({
+        leniency: mode === "trace" ? 1.5 : 1.25,
+        showHintAfterMisses: mode === "trace" ? 1 : 2,
+        markStrokeCorrectAfterMisses: 3,
+        highlightOnComplete: true,
+        onCorrectStroke: (d) => eventsRef.current.onCorrect?.(d.strokeNum, d.mistakesOnStroke, d.strokesRemaining),
+        onMistake: (d) => eventsRef.current.onMistake?.(d.strokeNum, d.mistakesOnStroke),
+        onComplete: (s) => eventsRef.current.onComplete?.(s.totalMistakes),
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+      writer?.cancelQuiz();
+      target.innerHTML = "";
+    };
+  }, [char, mode, runId, maxSize]);
+
+  return (
+    <div ref={boxRef} className="mx-auto w-full" style={{ maxWidth: maxSize }}>
+      <div className="relative aspect-square w-full overflow-hidden rounded-2xl border-2 border-[#E9C46A] bg-[#FFFDF6]">
+        {/* 田자 칸 */}
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+          <line x1="50" y1="0" x2="50" y2="100" stroke="#F1B8A8" strokeWidth="0.5" strokeDasharray="2 2" />
+          <line x1="0" y1="50" x2="100" y2="50" stroke="#F1B8A8" strokeWidth="0.5" strokeDasharray="2 2" />
+          <line x1="0" y1="0" x2="100" y2="100" stroke="#F6D5CB" strokeWidth="0.4" strokeDasharray="2 2" />
+          <line x1="100" y1="0" x2="0" y2="100" stroke="#F6D5CB" strokeWidth="0.4" strokeDasharray="2 2" />
+        </svg>
+        <div ref={targetRef} className="relative flex h-full w-full items-center justify-center" style={{ touchAction: "none" }} />
+      </div>
+    </div>
+  );
+}

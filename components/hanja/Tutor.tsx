@@ -1,0 +1,71 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Jaryong, type Mood } from "./Jaryong";
+import { speak, stopSpeaking } from "@/lib/hanja/speech";
+
+/** 튜터의 말풍선/표정/목소리를 함께 다룬다. */
+export function useTutor(initial: string) {
+  const [message, setMessage] = useState(initial);
+  const [mood, setMood] = useState<Mood>("idle");
+  const [talking, setTalking] = useState(false);
+  const moodTimer = useRef<number | undefined>(undefined);
+
+  const say = useCallback((text: string, nextMood: Mood = "idle", opts: { voice?: boolean } = {}) => {
+    window.clearTimeout(moodTimer.current);
+    setMessage(text);
+    setMood(nextMood);
+    // 기쁨/아쉬움 표정은 잠시 뒤 기본 표정으로 돌아온다.
+    if (nextMood !== "idle") moodTimer.current = window.setTimeout(() => setMood("idle"), 2200);
+    if (opts.voice === false) return;
+    speak(text, {
+      onStart: () => setTalking(true),
+      onEnd: () => setTalking(false),
+    });
+  }, []);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(moodTimer.current);
+      stopSpeaking();
+    },
+    [],
+  );
+
+  // 말하는 중에는 기본 표정 대신 입을 움직인다.
+  const shownMood: Mood = talking && mood === "idle" ? "talk" : mood;
+  return { message, mood: shownMood, say };
+}
+
+export function TutorBubble({
+  message,
+  mood,
+  gems = 0,
+  onTap,
+  size = 120,
+}: {
+  message: string;
+  mood: Mood;
+  gems?: number;
+  onTap?: () => void;
+  size?: number;
+}) {
+  return (
+    <div className="flex items-end gap-3">
+      <button
+        type="button"
+        onClick={onTap}
+        aria-label="자룡이 말 듣기"
+        className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--prime)]"
+      >
+        <Jaryong mood={mood} gems={gems} size={size} />
+      </button>
+      <div
+        aria-live="polite"
+        className="relative mb-6 rounded-2xl rounded-bl-sm border-2 border-[#E2B53A] bg-[var(--surface)] px-4 py-3 text-[17px] font-medium leading-snug text-[var(--ink)] shadow-[var(--shadow)]"
+      >
+        {message}
+      </div>
+    </div>
+  );
+}

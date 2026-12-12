@@ -1,0 +1,53 @@
+"use client";
+
+/** 이름 뒤에 부르는 말: 받침이 있으면 "아", 없으면 "야" (로하야, 지민아) */
+export function callName(name: string) {
+  const last = name.trim().slice(-1);
+  const code = last.charCodeAt(0) - 0xac00;
+  if (code < 0 || code > 11171) return `${name}야`;
+  return `${name}${code % 28 === 0 ? "야" : "아"}`;
+}
+
+/** 받침에 따라 은/는, 이/가 같은 조사를 고른다. */
+export function josa(word: string, withBatchim: string, withoutBatchim: string) {
+  const code = word.trim().slice(-1).charCodeAt(0) - 0xac00;
+  if (code < 0 || code > 11171) return withoutBatchim;
+  return code % 28 === 0 ? withoutBatchim : withBatchim;
+}
+
+function pickVoice(): SpeechSynthesisVoice | undefined {
+  const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("ko"));
+  // 기기마다 다르지만, 자연스러운 음성(Google/Online/Neural)을 우선한다.
+  return voices.find((v) => /google|online|neural|natural/i.test(v.name)) ?? voices[0];
+}
+
+export function canSpeak() {
+  return typeof window !== "undefined" && "speechSynthesis" in window;
+}
+
+/**
+ * 튜터 목소리로 말한다. 브라우저 정책상 첫 소리는 사용자가 화면을 터치한 뒤에만 난다.
+ * 음성을 지원하지 않으면 onEnd만 바로 부른다.
+ */
+export function speak(text: string, handlers: { onStart?: () => void; onEnd?: () => void } = {}) {
+  if (!canSpeak()) {
+    handlers.onEnd?.();
+    return;
+  }
+  const synth = window.speechSynthesis;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ko-KR";
+  const voice = pickVoice();
+  if (voice) u.voice = voice;
+  u.rate = 1.0;
+  u.pitch = 1.25;
+  u.onstart = () => handlers.onStart?.();
+  u.onend = () => handlers.onEnd?.();
+  u.onerror = () => handlers.onEnd?.();
+  synth.speak(u);
+}
+
+export function stopSpeaking() {
+  if (canSpeak()) window.speechSynthesis.cancel();
+}
