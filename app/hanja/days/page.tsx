@@ -1,7 +1,6 @@
-import { HanjaDays } from "@/components/hanja/HanjaDays";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "날짜별 한자 · 어린이 한자" };
-
+/** 예전 날짜별 화면 주소는 학습 지도로 보낸다. */
 export default function Page() {
-  return <HanjaDays />;
+  redirect("/hanja/map");
 }

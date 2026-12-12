@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { CATALOG_8 } from "@/lib/hanja/catalog";
 import { HANJA, label, type Hanja, type HanjaBasic } from "@/lib/hanja/data";
-import { setQuery, setSeed, useHanjaSet, type HanjaSet } from "@/lib/hanja/sets";
+import { seedOf, useStudySet, type StudySet } from "@/lib/hanja/sets";
 import { average, seededRandom, shuffle, strokePoints, strokeScore } from "@/lib/hanja/scoring";
 import { callName, josa } from "@/lib/hanja/speech";
-import { dateKey, saveRecord, useChildName, useMounted } from "@/lib/hanja/store";
+import { dateKey, markQuiz, saveRecord, useChildName, useMounted } from "@/lib/hanja/store";
 import { StrokeBoard } from "./StrokeBoard";
 import { Loading, TutorBubble, useTutor } from "./Tutor";
 
@@ -76,32 +76,41 @@ const STAGE_NAME: Record<Stage["type"], string> = {
   match: "연결하기",
 };
 
-export function HanjaQuiz({ dayParam, dateParam }: { dayParam: number | null; dateParam: string | null }) {
+export function HanjaQuiz({ charsParam }: { charsParam: string | null }) {
   const mounted = useMounted();
   const [name] = useChildName();
   if (!mounted) return <div className="h-60" />;
-  return <QuizLoader dayParam={dayParam} dateParam={dateParam} name={name || "친구"} />;
+  return <QuizLoader charsParam={charsParam} name={name || "친구"} />;
 }
 
-function QuizLoader({ dayParam, dateParam, name }: { dayParam: number | null; dateParam: string | null; name: string }) {
-  const s = useHanjaSet(dayParam, dateParam);
+function QuizLoader({ charsParam, name }: { charsParam: string | null; name: string }) {
+  const s = useStudySet(charsParam);
   if (!s) return <Loading />;
-  return <Quiz key={s.set.map((h) => h.char).join("")} source={s} name={name} homeHref={`/hanja${setQuery(s)}`} />;
+  if (s.set.length === 0) {
+    return (
+      <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center text-[var(--ink-soft)]">
+        퀴즈를 낼 한자가 없어요. <Link href="/hanja/map" className="font-bold text-[#2F8F64] underline">학습 지도</Link>에서 묶음을 골라 보세요.
+      </p>
+    );
+  }
+  return <Quiz key={s.chars} source={s} name={name} homeHref="/hanja" />;
 }
 
-type Result = { strokeScores: number[]; hits: number; total: number };
+/** missed: 고르기·연결하기에서 한 번이라도 틀린 글자 */
+type Result = { strokeScores: number[]; hits: number; total: number; missed: string[] };
+const EMPTY: Result = { strokeScores: [], hits: 0, total: 0, missed: [] };
 
-function Quiz({ source, name, homeHref }: { source: HanjaSet; name: string; homeHref: string }) {
+function Quiz({ source, name, homeHref }: { source: StudySet; name: string; homeHref: string }) {
   const set = source.set;
-  const seed = setSeed(source.ref);
+  const seed = seedOf(source.chars);
   const [attempt, setAttempt] = useState(0);
   const stages = useMemo(() => buildStages(set, seed + attempt * 104729 + 1), [set, seed, attempt]);
   const [step, setStep] = useState(-1);
-  const [result, setResult] = useState<Result>({ strokeScores: [], hits: 0, total: 0 });
+  const [result, setResult] = useState<Result>(EMPTY);
   const { message, mood, say } = useTutor(`${callName(name)}, 퀴즈 준비됐어? 시작을 누르면 시작할게!`, { auto: true });
 
   function begin() {
-    setResult({ strokeScores: [], hits: 0, total: 0 });
+    setResult(EMPTY);
     setStep(0);
     say(prompt(stages[0]));
   }
@@ -118,9 +127,13 @@ function Quiz({ source, name, homeHref }: { source: HanjaSet; name: string; home
     const strokeTotal = average(r.strokeScores);
     const quizTotal = r.total ? Math.round((r.hits / r.total) * 100) : 0;
     const total = average([strokeTotal, quizTotal]);
+    markQuiz(
+      set.map((h) => h.char).filter((c) => !r.missed.includes(c)),
+      r.missed,
+    );
     saveRecord({
       date: dateKey(),
-      day: source.ref.kind === "day" ? source.ref.day : -1,
+      day: -1,
       chars: set.map((h) => h.char).join(""),
       strokeScore: strokeTotal, quizScore: quizTotal, total });
     const cheer = total >= 90 ? "최고야! 한자 박사님이네!" : total >= 70 ? "정말 잘했어!" : "괜찮아, 다시 하면 더 잘할 수 있어!";
@@ -197,11 +210,11 @@ function Quiz({ source, name, homeHref }: { source: HanjaSet; name: string; home
           <Link
             href={homeHref}
             onClick={(e) => {
-              if (!window.confirm("퀴즈를 그만하고 오늘의 한자로 돌아갈까요? 지금까지 푼 점수는 저장되지 않아요.")) e.preventDefault();
+              if (!window.confirm("퀴즈를 그만하고 처음 화면으로 돌아갈까요? 지금까지 푼 점수는 저장되지 않아요.")) e.preventDefault();
             }}
             className="rounded-full border border-[var(--border)] px-3 py-1 text-[var(--ink-soft)]"
           >
-            ‹ 오늘의 한자
+            ‹ 처음 화면
           </Link>
           <span className="mr-auto rounded-full bg-[#FFF5D6] px-3 py-1 font-bold text-[#5B4A1A]">{STAGE_NAME[stage.type]}</span>
           <span className="font-mono-num text-[var(--ink-faint)]">
@@ -224,10 +237,10 @@ function Quiz({ source, name, homeHref }: { source: HanjaSet; name: string; home
         />
       )}
       {(stage.type === "meaning" || stage.type === "char") && (
-        <ChoiceQuestion key={step} stage={stage} say={say} onDone={(hit) => next((r) => ({ ...r, hits: r.hits + (hit ? 1 : 0), total: r.total + 1 }))} />
+        <ChoiceQuestion key={step} stage={stage} say={say} onDone={(hit) => next((r) => ({ ...r, hits: r.hits + (hit ? 1 : 0), total: r.total + 1, missed: hit ? r.missed : [...r.missed, stage.h.char] }))} />
       )}
       {stage.type === "match" && (
-        <MatchQuestion key={step} stage={stage} say={say} onDone={(hits, total) => next((r) => ({ ...r, hits: r.hits + hits, total: r.total + total }))} />
+        <MatchQuestion key={step} stage={stage} say={say} onDone={(missed) => next((r) => ({ ...r, hits: r.hits + stage.items.length - missed.length, total: r.total + stage.items.length, missed: [...r.missed, ...missed] }))} />
       )}
     </div>
   );
@@ -366,7 +379,8 @@ function MatchQuestion({
 }: {
   stage: Extract<Stage, { type: "match" }>;
   say: Say;
-  onDone: (hits: number, total: number) => void;
+  /** 한 번이라도 틀린 글자 */
+  onDone: (missed: string[]) => void;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [matched, setMatched] = useState<string[]>([]);
@@ -381,8 +395,7 @@ function MatchQuestion({
       setSelected(null);
       if (m.length === stage.items.length) {
         say("모두 짝지었어! 대단해!", "happy");
-        const hits = stage.items.filter((x) => !missed.includes(x.char)).length;
-        window.setTimeout(() => onDone(hits, stage.items.length), 1100);
+        window.setTimeout(() => onDone(missed), 1100);
       } else say("맞아!", "happy", { voice: false });
     } else {
       if (!missed.includes(selected)) setMissed((x) => [...x, selected]);

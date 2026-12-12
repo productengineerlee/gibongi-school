@@ -1,38 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createClient } from "@/lib/supabase/client";
-import { hanjaForDay, todayIndex, type Hanja } from "./data";
-import { dateKey } from "./store";
-
-/**
- * 공부할 한자 묶음이 어디서 왔는지.
- * - day: 코드에 들어 있는 기본 묶음 (?day=N)
- * - date: 관리자가 날짜별로 고른 묶음 (?date=YYYY-MM-DD)
- */
-export type SetRef = { kind: "day"; day: number } | { kind: "date"; date: string };
-
-export type HanjaSet = {
-  ref: SetRef;
-  set: Hanja[];
-  /** 오늘 묶음이면 true (링크에 날짜를 붙이지 않는다) */
-  isToday: boolean;
-};
-
-export type DailyRow = { date: string; chars: Hanja[] };
-
-/** 링크 뒤에 붙일 쿼리. 오늘 묶음이면 빈 문자열. */
-export function setQuery(s: Pick<HanjaSet, "ref" | "isToday">) {
-  if (s.isToday) return "";
-  return s.ref.kind === "day" ? `?day=${s.ref.day}` : `?date=${s.ref.date}`;
-}
-
-/** 퀴즈 섞기에 쓰는 씨앗 값 */
-export function setSeed(ref: SetRef) {
-  if (ref.kind === "day") return ref.day * 7919;
-  return Number(ref.date.replaceAll("-", "")) % 1_000_003;
-}
+import { useState } from "react";
+import type { Hanja } from "./data";
+import { nextChars, usePath, type LearningPath } from "./path";
+import { useDaily, useProgress, type Progress } from "./store";
 
 /** DB에서 온 값을 화면에서 쓸 수 있는 모양으로 다듬는다. 이상하면 null. */
 export function normalizeChars(raw: unknown): Hanja[] | null {
@@ -59,78 +30,38 @@ export function normalizeChars(raw: unknown): Hanja[] | null {
   return out;
 }
 
-const dailyCache = new Map<string, Promise<Hanja[] | null>>();
+/** 링크에 붙이는 한자 묶음 쿼리 (?c=一二三) */
+export const studyQuery = (chars: string) => `?c=${encodeURIComponent(chars)}`;
 
-/** 그 날짜에 관리자가 고른 묶음. 없거나 못 읽으면 null. */
-export function fetchDaily(date: string): Promise<Hanja[] | null> {
-  if (!isSupabaseConfigured()) return Promise.resolve(null);
-  const hit = dailyCache.get(date);
-  if (hit) return hit;
-  const p = (async () => {
-    const { data, error } = await createClient().from("hanja_daily").select("chars").eq("date", date).maybeSingle();
-    if (error || !data) return null;
-    return normalizeChars(data.chars);
-  })().catch(() => null);
-  dailyCache.set(date, p);
-  return p;
+/** 퀴즈 섞기에 쓰는 씨앗 값 */
+export function seedOf(chars: string) {
+  let h = 7;
+  for (const c of chars) h = (h * 31 + c.codePointAt(0)!) % 1_000_003;
+  return h;
 }
+
+export type StudySet = { chars: string; set: Hanja[] };
 
 /**
- * 관리자가 고른 묶음들.
- * 기본은 오늘(포함) 이전, 최근 것부터. upcoming이면 내일부터, 가까운 날짜부터.
+ * 배우기·퀴즈 화면의 한자 묶음.
+ * ?c= 가 있으면 그 글자들, 없으면 학습 지도에서 오늘 배울 글자.
+ * 아빠 추천을 읽기 전에는 null.
  */
-export async function fetchRecentDaily(limit = 10, opts: { upcoming?: boolean } = {}): Promise<DailyRow[]> {
-  if (!isSupabaseConfigured()) return [];
-  try {
-    const base = createClient().from("hanja_daily").select("date, chars");
-    const query = opts.upcoming
-      ? base.gt("date", dateKey()).order("date", { ascending: true })
-      : base.lte("date", dateKey()).order("date", { ascending: false });
-    const { data, error } = await query.limit(limit);
-    if (error || !data) return [];
-    return data.flatMap((row) => {
-      const chars = normalizeChars(row.chars);
-      return chars ? [{ date: String(row.date), chars }] : [];
-    });
-  } catch {
-    return [];
-  }
+export function useStudySet(cParam: string | null): StudySet | null {
+  const { path, ready } = usePath();
+  const progress = useProgress();
+  const [daily] = useDaily();
+  // 오늘 배울 글자는 화면을 연 순간의 진도로 정하고, 배우는 동안 바뀌지 않게 붙잡아 둔다.
+  const [frozen, setFrozen] = useState<StudySet | null>(null);
+  if (!ready) return null;
+  if (frozen) return frozen;
+  const value = studySet(path, progress, daily, cParam);
+  setFrozen(value);
+  return value;
 }
 
-/** 관리자가 고친 뒤 화면이 새 값을 읽도록 캐시를 비운다. */
-export function clearDailyCache() {
-  dailyCache.clear();
-}
-
-function builtIn(day: number, isToday: boolean): HanjaSet {
-  return { ref: { kind: "day", day }, set: hanjaForDay(day), isToday };
-}
-
-/**
- * 공부할 묶음을 고른다.
- * ?day= 가 있으면 기본 묶음, 아니면 그 날짜(없으면 오늘)에 관리자가 고른 묶음,
- * 그것도 없으면 오늘의 기본 묶음. 브라우저에서만 부른다.
- */
-export function useHanjaSet(dayParam: number | null, dateParam: string | null): HanjaSet | null {
-  const [loaded, setLoaded] = useState<{ key: string; value: HanjaSet } | null>(null);
-  const today = dateKey();
-  const date = dateParam ?? today;
-  const key = `${dayParam}|${date}`;
-
-  useEffect(() => {
-    if (dayParam !== null) return;
-    let alive = true;
-    fetchDaily(date).then((chars) => {
-      if (!alive) return;
-      const value: HanjaSet = chars ? { ref: { kind: "date", date }, set: chars, isToday: date === today } : builtIn(todayIndex(), true);
-      setLoaded({ key, value });
-    });
-    return () => {
-      alive = false;
-    };
-  }, [dayParam, date, today, key]);
-
-  const fixed = useMemo(() => (dayParam === null ? null : builtIn(dayParam, false)), [dayParam]);
-  if (fixed) return fixed;
-  return loaded?.key === key ? loaded.value : null;
+export function studySet(path: LearningPath, progress: Progress, daily: number, cParam: string | null): StudySet {
+  const wanted = cParam ? [...cParam] : nextChars(path, progress, daily);
+  const set = wanted.map(path.lookup).filter((h): h is Hanja => !!h);
+  return { chars: set.map((h) => h.char).join(""), set };
 }

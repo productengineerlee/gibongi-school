@@ -3,10 +3,10 @@ import type { HanjaBasic } from "./data";
 /**
  * 한자능력검정 8급 50자 (훈·음).
  * 관리자 화면에서 고르기 쉽게 하고, 퀴즈 오답 보기로도 쓴다.
- * 가르칠 교는 획순 데이터에 '敎'가 없어 같은 글자인 '教'로 둔다.
+ * 가르칠 교는 한국에서 쓰는 모양 敎. 획순은 爻·子·攵 조각을 이어 만든 것을 사이트에 둔다.
  */
 export const CATALOG_8: HanjaBasic[] = [
-  { char: "教", hun: "가르칠", eum: "교" },
+  { char: "敎", hun: "가르칠", eum: "교" },
   { char: "校", hun: "학교", eum: "교" },
   { char: "九", hun: "아홉", eum: "구" },
   { char: "國", hun: "나라", eum: "국" },

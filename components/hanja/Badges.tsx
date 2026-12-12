@@ -1,0 +1,49 @@
+import Link from "next/link";
+import { GRADE8 } from "@/lib/hanja/grade8";
+import type { Progress } from "@/lib/hanja/store";
+
+/** 비고: 8급 / 아빠 추천 */
+export function UnitBadge({ kind }: { kind: "grade8" | "dad" }) {
+  return kind === "grade8" ? (
+    <span className="rounded-full bg-[#E3F4EA] px-2 py-0.5 text-[11px] font-bold text-[#1F6B48]">8급</span>
+  ) : (
+    <span className="rounded-full bg-[#FFE9D6] px-2 py-0.5 text-[11px] font-bold text-[#A0521A]">⭐ 아빠 추천</span>
+  );
+}
+
+/** 8급 50자 진도. 50자를 모두 퀴즈에서 한 번에 맞히면 "8급 급수 가능". */
+export function GradeProgress({ progress, link = true }: { progress: Progress; link?: boolean }) {
+  const total = GRADE8.size;
+  const learned = progress.learned.filter((c) => GRADE8.has(c)).length;
+  const known = progress.known.filter((c) => GRADE8.has(c)).length;
+  const ok = known >= total;
+  return (
+    <section className={`flex flex-col gap-2 rounded-2xl border-2 p-4 ${ok ? "border-[#E2B53A] bg-[#FFF5D6]" : "border-[var(--border)] bg-[var(--surface)]"}`}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className={`font-bold ${ok ? "text-[#5B4A1A]" : "text-[var(--ink)]"}`}>{ok ? "🏅 8급 급수 가능!" : "8급 50자 모험"}</h2>
+        {link && (
+          <Link href="/hanja/map" className="text-sm font-bold text-[#2F8F64]">
+            학습 지도 ›
+          </Link>
+        )}
+      </div>
+      <Bar label="따라 쓰기" value={learned} total={total} color="#2F8F64" />
+      <Bar label="퀴즈로 확인" value={known} total={total} color="#E2B53A" />
+      {!ok && <p className="text-xs text-[var(--ink-faint)]">50자를 모두 퀴즈에서 한 번에 맞히면 &lsquo;8급 급수 가능&rsquo; 배지를 받아요.</p>}
+    </section>
+  );
+}
+
+function Bar({ label, value, total, color }: { label: string; value: number; total: number; color: string }) {
+  return (
+    <div className="flex items-center gap-2 text-xs text-[var(--ink-soft)]">
+      <span className="w-16 shrink-0">{label}</span>
+      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--border)]">
+        <div className="h-full rounded-full transition-all" style={{ width: `${(value / total) * 100}%`, background: color }} />
+      </div>
+      <span className="font-mono-num w-12 shrink-0 text-right">
+        {value}/{total}
+      </span>
+    </div>
+  );
+}

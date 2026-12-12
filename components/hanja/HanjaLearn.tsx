@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { label, type Hanja } from "@/lib/hanja/data";
-import { setQuery, useHanjaSet } from "@/lib/hanja/sets";
+import { studyQuery, useStudySet } from "@/lib/hanja/sets";
 import { callName, josa } from "@/lib/hanja/speech";
-import { REP_OPTIONS, useChildName, useMounted, useReps } from "@/lib/hanja/store";
+import { REP_OPTIONS, markLearned, useChildName, useMounted, useProgress, useReps } from "@/lib/hanja/store";
 import { StrokeBoard, type BoardMode, type Guide } from "./StrokeBoard";
 import { Loading, TutorBubble, useTutor } from "./Tutor";
 
@@ -20,7 +20,7 @@ function shakeIt(el: HTMLElement | null) {
 }
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 
-type Params = { dayParam: number | null; dateParam: string | null; startParam: number | null };
+type Params = { charsParam: string | null; startParam: number | null };
 
 export function HanjaLearn(params: Params) {
   const mounted = useMounted();
@@ -29,16 +29,42 @@ export function HanjaLearn(params: Params) {
   return <LearnLoader {...params} name={name || "친구"} />;
 }
 
-function LearnLoader({ dayParam, dateParam, startParam, name }: Params & { name: string }) {
-  const s = useHanjaSet(dayParam, dateParam);
+function LearnLoader({ charsParam, startParam, name }: Params & { name: string }) {
+  const s = useStudySet(charsParam);
+  const progress = useProgress();
   if (!s) return <Loading />;
-  const key = s.set.map((h) => h.char).join("");
+  if (s.set.length === 0) return <AllDone />;
   const start = startParam !== null && startParam < s.set.length ? startParam : 0;
-  return <Learn key={`${key}:${start}`} set={s.set} start={start} name={name} quizHref={`/hanja/quiz${setQuery(s)}`} />;
+  return (
+    <Learn
+      key={`${s.chars}:${start}`}
+      set={s.set}
+      start={start}
+      name={name}
+      learnedBefore={s.set.map((h) => progress.learned.includes(h.char))}
+      onLearned={(i) => markLearned(s.set[i].char)}
+      finish={{ href: `/hanja/quiz${studyQuery(s.chars)}`, label: "퀴즈 풀러 가기", say: "오늘의 한자를 다 배웠어! 이제 퀴즈로 실력을 보여줘!" }}
+    />
+  );
 }
 
-function intro(h: Hanja) {
+function AllDone() {
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center">
+      <p className="text-lg font-bold text-[var(--ink)]">학습 지도의 한자를 모두 배웠어요! 🎉</p>
+      <Link href="/hanja/map" className="rounded-2xl bg-[#2F8F64] px-6 py-3 font-bold text-white">
+        학습 지도 보기
+      </Link>
+    </div>
+  );
+}
+
+/** 필순 원칙 화면에서 글자마다 보여 주는 원칙 */
+export type RuleNote = { title: string; hint: string };
+
+function intro(h: Hanja, rule?: RuleNote, n?: number) {
   const l = label(h);
+  if (rule) return `필순 원칙 ${n}! ${rule.title}. '${l}'${josa(l, "으로", "로")} 익혀 보자. 획순을 잘 봐!`;
   return `이 한자는 '${l}'${josa(l, "이야", "야")}. 획순을 잘 봐!`;
 }
 
@@ -51,7 +77,25 @@ function guideFor(rep: number, reps: number): Guide {
 
 const GUIDE_NAME: Record<Guide, string> = { full: "진한 글씨 따라 쓰기", faint: "흐린 글씨 따라 쓰기", none: "안 보고 쓰기" };
 
-function Learn({ set, start, name, quizHref }: { set: Hanja[]; start: number; name: string; quizHref: string }) {
+export function Learn({
+  set,
+  start,
+  name,
+  learnedBefore,
+  onLearned,
+  finish,
+  rules,
+}: {
+  set: Hanja[];
+  start: number;
+  name: string;
+  /** 전에 이미 다 따라 쓴 글자 (다음으로 바로 넘어갈 수 있다) */
+  learnedBefore: boolean[];
+  onLearned: (index: number) => void;
+  /** 마지막 글자까지 마친 뒤 갈 곳 */
+  finish: { href: string; label: string; say: string };
+  rules?: readonly RuleNote[];
+}) {
   const [index, setIndex] = useState(start);
   const [mode, setMode] = useState<BoardMode>("watch");
   const [runId, setRunId] = useState(0);
@@ -61,8 +105,8 @@ function Learn({ set, start, name, quizHref }: { set: Hanja[]; start: number; na
   const shakeRef = useRef<HTMLDivElement>(null);
   const restartTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(restartTimer.current), []);
-  const isLearned = (i: number) => results[i].length >= reps;
-  const { message, mood, say } = useTutor(intro(set[start]), { auto: true });
+  const isLearned = (i: number) => results[i].length >= reps || learnedBefore[i];
+  const { message, mood, say } = useTutor(intro(set[start], rules?.[start], start + 1), { auto: true });
   const h = set[index];
   const doneCount = h ? results[index].length : 0;
   const done = doneCount >= reps;
@@ -73,7 +117,7 @@ function Learn({ set, start, name, quizHref }: { set: Hanja[]; start: number; na
     setIndex(i);
     setMode("watch");
     setRunId((r) => r + 1);
-    say(intro(set[i]));
+    say(intro(set[i], rules?.[i], i + 1));
   }
 
   function completeRep(mistakes: number) {
@@ -84,6 +128,7 @@ function Learn({ set, start, name, quizHref }: { set: Hanja[]; start: number; na
     const count = doneCount + 1;
     setResults((prev) => prev.map((r, i) => (i === index ? [...r, mistakes] : r)));
     if (count >= reps) {
+      onLearned(index);
       say(`${callName(name)}, 잘했어! '${h.char}'${josa(label(h), "을", "를")} ${reps}번 다 썼어!`, "happy");
       return;
     }
@@ -112,8 +157,8 @@ function Learn({ set, start, name, quizHref }: { set: Hanja[]; start: number; na
           <button type="button" onClick={() => goTo(0)} className="rounded-2xl border-2 border-[#2F8F64] py-4 text-lg font-bold text-[#2F8F64]">
             처음부터 다시
           </button>
-          <Link href={quizHref} className="rounded-2xl bg-[#E2B53A] py-4 text-center text-lg font-bold text-[#3D2E05]">
-            퀴즈 풀러 가기
+          <Link href={finish.href} className="rounded-2xl bg-[#E2B53A] py-4 text-center text-lg font-bold text-[#3D2E05]">
+            {finish.label}
           </Link>
         </div>
       </div>
@@ -164,6 +209,14 @@ function Learn({ set, start, name, quizHref }: { set: Hanja[]; start: number; na
       </nav>
 
       <TutorBubble message={message} mood={mood} gems={Math.round((set.filter((_, i) => isLearned(i)).length / set.length) * 4)} onTap={() => say(message)} size={100} />
+
+      {rules?.[index] && (
+        <div className="flex items-center gap-3 rounded-2xl border-2 border-[#7FD8E0] bg-[#7FD8E0]/15 px-4 py-3">
+          <span className="shrink-0 rounded-full bg-[#2BA3AE] px-2.5 py-1 text-xs font-bold text-white">원칙 {index + 1}</span>
+          <span className="flex-1 text-[15px] font-bold text-[var(--ink)]">{rules[index].title}</span>
+          <span className="font-display shrink-0 text-lg text-[var(--ink-soft)]">{rules[index].hint}</span>
+        </div>
+      )}
 
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
         <div className="flex-1" ref={shakeRef}>
@@ -245,11 +298,11 @@ function Learn({ set, start, name, quizHref }: { set: Hanja[]; start: number; na
           </button>
           <button
             type="button"
-            disabled={!done}
+            disabled={!done && !learnedBefore[index]}
             onClick={() => {
               if (index + 1 >= set.length) {
                 setIndex(set.length);
-                say(`오늘의 한자를 다 배웠어! 이제 퀴즈로 실력을 보여줘!`, "happy");
+                say(finish.say, "happy");
               } else goTo(index + 1);
             }}
             className="rounded-2xl bg-[#E2B53A] py-4 text-lg font-bold text-[#3D2E05] disabled:opacity-40"

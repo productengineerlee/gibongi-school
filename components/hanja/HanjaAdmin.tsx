@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { CATALOG_8 } from "@/lib/hanja/catalog";
 import { HANJA, MAX_PER_DAY, PER_DAY, type Hanja, type HanjaBasic } from "@/lib/hanja/data";
-import { clearDailyCache, normalizeChars, type DailyRow } from "@/lib/hanja/sets";
-import { dateKey } from "@/lib/hanja/store";
+import { hanjaOf } from "@/lib/hanja/grade8";
+import { PLACES, clearPicksCache, type Pick } from "@/lib/hanja/path";
+import { normalizeChars } from "@/lib/hanja/sets";
 import { strokeCount } from "@/lib/hanja/strokeData";
 import { StrokeBoard } from "./StrokeBoard";
 
@@ -23,14 +24,12 @@ function fromHanja(h: Hanja): Slot {
   return { id: nextId++, char: h.char, hun: h.hun, eum: h.eum, story: h.story, words };
 }
 
-/** 글자를 넣으면 아는 글자일 때 훈·음(기본 글자면 설명·낱말까지)을 채운다. */
-const isKnown = (char: string) => HANJA.some((h) => h.char === char) || CATALOG_8.some((h) => h.char === char);
+/** 글자를 넣으면 아는 글자(8급 50자 등)일 때 훈·음·설명·낱말을 채운다. */
+const isKnown = (char: string) => !!hanjaOf(char);
 
 function slotForChar(char: string): Slot {
-  const full = HANJA.find((h) => h.char === char);
-  if (full) return fromHanja(full);
-  const basic = CATALOG_8.find((h) => h.char === char);
-  return { ...blankSlot(), char, hun: basic?.hun ?? "", eum: basic?.eum ?? "" };
+  const full = hanjaOf(char);
+  return full ? fromHanja(full) : { ...blankSlot(), char };
 }
 
 /** 훈·음으로 찾을 수 있는 한자 (기본 글자 + 8급 50자) */
@@ -46,25 +45,29 @@ function suggest(s: Slot): HanjaBasic[] {
   return POOL.filter((x) => (!eum || x.eum === eum) && (!hun || x.hun.includes(hun))).slice(0, 8);
 }
 
-/** 저장된 날짜 목록 (미래 날짜 포함) */
-async function fetchSaved(): Promise<DailyRow[]> {
-  const { data } = await createClient().from("hanja_daily").select("date, chars").order("date", { ascending: false }).limit(60);
-  return (data ?? []).flatMap((row) => {
-    const chars = normalizeChars(row.chars);
-    return chars ? [{ date: String(row.date), chars }] : [];
+/** 저장한 아빠 추천 묶음 (캐시 없이 새로 읽는다) */
+async function fetchSaved(): Promise<Pick[]> {
+  const { data } = await createClient().from("hanja_picks").select("id, title, chars, after_unit, updated_at").order("updated_at", { ascending: true });
+  return (data ?? []).flatMap((r) => {
+    const chars = normalizeChars(r.chars);
+    return chars ? [{ id: String(r.id), title: String(r.title), chars, after: String(r.after_unit), updatedAt: String(r.updated_at) }] : [];
   });
 }
+
+const placeLabel = (id: string) => PLACES.find((p) => p.id === id)?.label ?? "8급 맨 뒤";
 
 const input =
   "min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[#E2B53A]";
 
 export function HanjaAdmin() {
-  const [date, setDate] = useState(() => dateKey());
+  /** 고치는 중인 묶음 id. null이면 새 묶음 */
+  const [editing, setEditing] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [after, setAfter] = useState("dir");
   const [slots, setSlots] = useState<Slot[]>(blankSlots);
   const [active, setActive] = useState(0);
   const [strokes, setStrokes] = useState<Record<string, number | null>>({});
-  const [saved, setSaved] = useState<DailyRow[]>([]);
-  const [exists, setExists] = useState(false);
+  const [saved, setSaved] = useState<Pick[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string; view?: boolean } | null>(null);
   const [preview, setPreview] = useState(0);
@@ -81,26 +84,15 @@ export function HanjaAdmin() {
     };
   }, []);
 
-  // 날짜를 바꾸면 그 날짜에 저장된 묶음을 불러온다.
-  useEffect(() => {
-    let alive = true;
-    createClient()
-      .from("hanja_daily")
-      .select("chars")
-      .eq("date", date)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!alive) return;
-        const chars = data ? normalizeChars(data.chars) : null;
-        setExists(!!chars);
-        setSlots(chars ? chars.slice(0, MAX_PER_DAY).map(fromHanja) : blankSlots());
-        setActive(0);
-        setNotice(null);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [date]);
+  /** 저장한 묶음을 고치러 불러오거나(p), 새 묶음을 시작한다(null). */
+  function open(p: Pick | null) {
+    setEditing(p?.id ?? null);
+    setTitle(p?.title ?? "");
+    setAfter(p?.after ?? "dir");
+    setSlots(p ? p.chars.slice(0, MAX_PER_DAY).map(fromHanja) : blankSlots());
+    setActive(0);
+    setNotice(null);
+  }
 
   // 새 글자의 획 수를 확인한다 (획순 데이터가 있는지도 함께).
   const chars = slots.map((s) => s.char).join("");
@@ -158,6 +150,7 @@ export function HanjaAdmin() {
   const filled = slots.filter((s) => s.char || s.hun.trim() || s.eum.trim());
 
   function validate(): string | null {
+    if (!title.trim()) return "묶음 이름을 적어 주세요. (예: 위치, 우리 몸)";
     if (filled.length === 0) return "한자를 하나 이상 넣어 주세요.";
     const seen = new Set<string>();
     for (const s of filled) {
@@ -190,58 +183,73 @@ export function HanjaAdmin() {
         .map((w) => ({ word: w.word.trim(), hanja: w.hanja.trim(), meaning: w.meaning.trim() }))
         .filter((w) => w.word),
     }));
-    const { error } = await createClient()
-      .from("hanja_daily")
-      .upsert({ date, chars: payload, updated_at: new Date().toISOString() });
+    const row = { title: title.trim(), chars: payload, after_unit: after, updated_at: new Date().toISOString() };
+    const table = createClient().from("hanja_picks");
+    const { data, error } = editing
+      ? await table.update(row).eq("id", editing).select("id").maybeSingle()
+      : await table.insert(row).select("id").maybeSingle();
     setBusy(false);
-    if (error) {
-      setNotice({ ok: false, text: `저장하지 못했어요: ${error.message}` });
+    if (error || !data) {
+      setNotice({ ok: false, text: `저장하지 못했어요: ${error?.message ?? "권한을 확인해 주세요."}` });
       return;
     }
-    clearDailyCache();
-    setExists(true);
-    setNotice({ ok: true, text: `${date} 한자를 저장했어요.`, view: true });
+    clearPicksCache();
+    setEditing(String(data.id));
+    setNotice({ ok: true, text: `'${title.trim()}' 묶음을 저장했어요. ${placeLabel(after)}에 나와요.`, view: true });
     loadSaved();
   }
 
   async function remove() {
-    if (!window.confirm(`${date}에 저장한 한자를 지울까요? 그날은 기본 한자가 나와요.`)) return;
+    if (!editing || !window.confirm(`'${title}' 묶음을 지울까요? 학습 지도에서 빠져요.`)) return;
     setBusy(true);
-    const { error } = await createClient().from("hanja_daily").delete().eq("date", date);
+    const { error } = await createClient().from("hanja_picks").delete().eq("id", editing);
     setBusy(false);
     if (error) {
       setNotice({ ok: false, text: `지우지 못했어요: ${error.message}` });
       return;
     }
-    clearDailyCache();
-    setExists(false);
-    setSlots(blankSlots());
-    setNotice({ ok: true, text: `${date} 한자를 지웠어요.` });
+    clearPicksCache();
+    open(null);
+    setNotice({ ok: true, text: "묶음을 지웠어요." });
     loadSaved();
   }
 
-  const childHref = date === dateKey() ? "/hanja" : `/hanja?date=${date}`;
+  const childHref = "/hanja/map";
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-bold text-[var(--ink)]">오늘의 한자 관리</h1>
-        <p className="text-sm text-[var(--ink-faint)]">날짜를 고르고 한자를 1~{MAX_PER_DAY}자 넣어 저장하세요. 저장하지 않은 날은 기본 한자가 나와요.</p>
+        <h1 className="font-display text-2xl font-bold text-[var(--ink)]">⭐ 아빠 추천 한자</h1>
+        <p className="text-sm text-[var(--ink-faint)]">
+          급수와 상관없이 먼저 가르치고 싶은 한자를 묶음으로 만들어요. 고른 자리에 끼워져 8급 한자와 함께 학습 지도에 나와요. 한 묶음에 1~{MAX_PER_DAY}자.
+        </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="hanja-date" className="text-sm font-bold text-[var(--ink-soft)]">
-          날짜
-        </label>
-        <input id="hanja-date" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className={input} />
-        <span className={`rounded-full px-2.5 py-1 text-xs ${exists ? "bg-[#E3F4EA] text-[#1F6B48]" : "bg-[var(--border)] text-[var(--ink-soft)]"}`}>
-          {exists ? "저장됨" : "아직 없음"}
-        </span>
-        {exists && (
-          <a href={childHref} target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--ink-soft)] underline">
-            아이 화면에서 보기
-          </a>
-        )}
+      <div className="flex flex-col gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-bold text-[var(--ink-soft)]">{editing ? "저장한 묶음 고치기" : "새 묶음"}</span>
+          {editing && (
+            <button type="button" onClick={() => open(null)} className="text-xs text-[var(--ink-soft)] underline">
+              + 새 묶음 만들기
+            </button>
+          )}
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="flex flex-col gap-1 text-xs text-[var(--ink-soft)]">
+            묶음 이름
+            <input value={title} maxLength={30} onChange={(e) => setTitle(e.target.value)} placeholder="예: 위치, 우리 몸" className={input} />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-[var(--ink-soft)]">
+            학습 지도에서 나올 자리
+            <select value={after} onChange={(e) => setAfter(e.target.value)} className={input}>
+              {PLACES.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
 
       <div className="flex flex-col gap-4">
@@ -319,6 +327,7 @@ export function HanjaAdmin() {
 
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-bold text-[var(--ink-soft)]">8급 한자에서 고르기 · {active + 1}번 칸에 들어가요</h2>
+        <p className="text-xs text-[var(--ink-faint)]">8급 한자를 넣으면 그 한자는 이 묶음 자리에서 먼저 배워요.</p>
         <div className="flex flex-wrap gap-1.5">
           {CATALOG_8.map((h) => {
             const used = slots.some((s) => s.char === h.char);
@@ -358,7 +367,7 @@ export function HanjaAdmin() {
           <button type="button" onClick={save} disabled={busy} className="flex-1 rounded-2xl bg-[#2F8F64] py-3.5 text-lg font-bold text-white disabled:opacity-50">
             저장하기
           </button>
-          {exists && (
+          {editing && (
             <button type="button" onClick={remove} disabled={busy} className="rounded-2xl border-2 border-[var(--border)] px-5 py-3.5 font-bold text-[var(--ink-soft)] disabled:opacity-50">
               지우기
             </button>
@@ -367,23 +376,23 @@ export function HanjaAdmin() {
       </div>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-bold text-[var(--ink-soft)]">저장한 날</h2>
+        <h2 className="text-sm font-bold text-[var(--ink-soft)]">저장한 아빠 추천</h2>
         {saved.length === 0 ? (
-          <p className="text-sm text-[var(--ink-faint)]">아직 저장한 날이 없어요.</p>
+          <p className="text-sm text-[var(--ink-faint)]">아직 만든 묶음이 없어요.</p>
         ) : (
           <ul className="flex flex-col gap-1.5">
-            {saved.map((r) => (
-              <li key={r.date}>
+            {saved.map((p) => (
+              <li key={p.id}>
                 <button
                   type="button"
-                  onClick={() => setDate(r.date)}
-                  className={`flex w-full items-center justify-between rounded-xl border px-4 py-2 text-left text-sm ${r.date === date ? "border-[#E2B53A] bg-[#E2B53A]/15" : "border-[var(--border)] bg-[var(--surface)]"}`}
+                  onClick={() => open(p)}
+                  className={`flex w-full flex-wrap items-center justify-between gap-x-3 rounded-xl border px-4 py-2 text-left text-sm ${p.id === editing ? "border-[#E2B53A] bg-[#E2B53A]/15" : "border-[var(--border)] bg-[var(--surface)]"}`}
                 >
-                  <span className="font-mono-num text-[var(--ink-soft)]">
-                    {r.date}
-                    {r.date === dateKey() && <span className="ml-2 text-xs text-[#1F6B48]">오늘</span>}
+                  <span className="flex flex-col">
+                    <b className="text-[var(--ink)]">⭐ {p.title}</b>
+                    <span className="text-xs text-[var(--ink-faint)]">{placeLabel(p.after)}</span>
                   </span>
-                  <span className="font-display text-lg text-[var(--ink)]">{r.chars.map((h) => h.char).join(" ")}</span>
+                  <span className="font-display text-lg text-[var(--ink)]">{p.chars.map((h) => h.char).join(" ")}</span>
                 </button>
               </li>
             ))}

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { HanjaTabs } from "@/components/hanja/HanjaTabs";
 
 export const metadata = { title: "어린이 한자 · 기본기 학교" };
 
@@ -12,6 +13,7 @@ export default function HanjaLayout({ children }: { children: ReactNode }) {
         </Link>
         <span className="text-xs text-[var(--ink-faint)]">튜터 자룡이와 함께</span>
       </header>
+      <HanjaTabs />
       {children}
       <footer className="pt-6 text-center text-[11px] leading-relaxed text-[var(--ink-faint)]">
         획순 데이터: Make Me a Hanzi / hanzi-writer-data (Arphic Public License)

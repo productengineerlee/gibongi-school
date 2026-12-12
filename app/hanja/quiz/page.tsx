@@ -1,9 +1,9 @@
 import { HanjaQuiz } from "@/components/hanja/HanjaQuiz";
-import { parseDate, parseDay } from "../day";
+import { parseChars } from "../day";
 
-type Search = { day?: string | string[]; date?: string | string[] };
+type Search = { c?: string | string[] };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Search> }) {
-  const { day, date } = await searchParams;
-  return <HanjaQuiz dayParam={parseDay(day)} dateParam={parseDate(date)} />;
+  const { c } = await searchParams;
+  return <HanjaQuiz charsParam={parseChars(c)} />;
 }

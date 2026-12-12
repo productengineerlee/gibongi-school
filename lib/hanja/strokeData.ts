@@ -2,7 +2,8 @@ import { HANJA } from "./data";
 
 /** 사이트에 넣어 둔 기본 글자 밖의 획순은 jsDelivr(npm 공개 CDN)에서 받는다. */
 const CDN = "https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1";
-const LOCAL = new Set(HANJA.map((h) => h.char));
+/** 敎는 공개 데이터에 없어 爻·子·攵 조각을 이어 만든 것을 사이트에 둔다. */
+const LOCAL = new Set([...HANJA.map((h) => h.char), "敎"]);
 
 type CharData = { strokes: string[]; medians: number[][][] };
 
