@@ -105,7 +105,7 @@ function Home({ name, source, onRename }: { name: string; source: HanjaSet; onRe
 
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-xl font-bold text-[var(--ink)]">{setTitle(source)}</h2>
-        <div className="grid grid-cols-3 gap-3">
+        <div className={`grid gap-3 ${set.length > 3 ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-3"}`}>
           {set.map((h) => (
             <div key={h.char} className="flex flex-col items-center gap-1 rounded-2xl border-2 border-[#E9C46A] bg-[#FFFDF6] py-5">
               <span className="font-display text-[56px] leading-none text-[#1C2A3A]">{h.char}</span>

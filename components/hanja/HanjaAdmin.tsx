@@ -4,31 +4,47 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { CATALOG_8 } from "@/lib/hanja/catalog";
-import { HANJA, PER_DAY, type Hanja } from "@/lib/hanja/data";
+import { HANJA, MAX_PER_DAY, PER_DAY, type Hanja, type HanjaBasic } from "@/lib/hanja/data";
 import { clearDailyCache, normalizeChars, type DailyRow } from "@/lib/hanja/sets";
 import { dateKey } from "@/lib/hanja/store";
 import { strokeCount } from "@/lib/hanja/strokeData";
 import { StrokeBoard } from "./StrokeBoard";
 
 type WordDraft = { word: string; hanja: string; meaning: string };
-type Slot = { char: string; hun: string; eum: string; story: string; words: WordDraft[] };
+type Slot = { id: number; char: string; hun: string; eum: string; story: string; words: WordDraft[] };
 
 const WORDS_PER_CHAR = 2;
 const blankWords = (): WordDraft[] => Array.from({ length: WORDS_PER_CHAR }, () => ({ word: "", hanja: "", meaning: "" }));
-const blankSlot = (): Slot => ({ char: "", hun: "", eum: "", story: "", words: blankWords() });
+let nextId = 1;
+const blankSlot = (): Slot => ({ id: nextId++, char: "", hun: "", eum: "", story: "", words: blankWords() });
 const blankSlots = () => Array.from({ length: PER_DAY }, blankSlot);
 
 function fromHanja(h: Hanja): Slot {
   const words = [...h.words.map((w) => ({ ...w })), ...blankWords()].slice(0, WORDS_PER_CHAR);
-  return { char: h.char, hun: h.hun, eum: h.eum, story: h.story, words };
+  return { id: nextId++, char: h.char, hun: h.hun, eum: h.eum, story: h.story, words };
 }
 
 /** 글자를 넣으면 아는 글자일 때 훈·음(기본 글자면 설명·낱말까지)을 채운다. */
+const isKnown = (char: string) => HANJA.some((h) => h.char === char) || CATALOG_8.some((h) => h.char === char);
+
 function slotForChar(char: string): Slot {
   const full = HANJA.find((h) => h.char === char);
   if (full) return fromHanja(full);
   const basic = CATALOG_8.find((h) => h.char === char);
   return { ...blankSlot(), char, hun: basic?.hun ?? "", eum: basic?.eum ?? "" };
+}
+
+/** 훈·음으로 찾을 수 있는 한자 (기본 글자 + 8급 50자) */
+const POOL: HanjaBasic[] = [...new Map([...HANJA, ...CATALOG_8].map((x) => [x.char, x])).values()];
+const HANGUL = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
+
+/** 훈·음(또는 칸에 쓴 한글)과 맞는 한자 후보 */
+function suggest(s: Slot): HanjaBasic[] {
+  const typed = HANGUL.test(s.char) ? s.char : "";
+  const eum = (s.eum.trim() || typed).trim();
+  const hun = s.hun.trim();
+  if (!eum && !hun) return [];
+  return POOL.filter((x) => (!eum || x.eum === eum) && (!hun || x.hun.includes(hun))).slice(0, 8);
 }
 
 /** 저장된 날짜 목록 (미래 날짜 포함) */
@@ -78,7 +94,7 @@ export function HanjaAdmin() {
         if (!alive) return;
         const chars = data ? normalizeChars(data.chars) : null;
         setExists(!!chars);
-        setSlots(chars ? [...chars.map(fromHanja), ...blankSlots()].slice(0, PER_DAY) : blankSlots());
+        setSlots(chars ? chars.slice(0, MAX_PER_DAY).map(fromHanja) : blankSlots());
         setActive(0);
         setNotice(null);
       });
@@ -91,7 +107,7 @@ export function HanjaAdmin() {
   const chars = slots.map((s) => s.char).join("");
   useEffect(() => {
     for (const c of new Set(chars)) {
-      if (c in strokes) continue;
+      if (c in strokes || HANGUL.test(c)) continue;
       strokeCount(c).then((n) => setStrokes((prev) => ({ ...prev, [c]: n })));
     }
   }, [chars, strokes]);
@@ -100,22 +116,55 @@ export function HanjaAdmin() {
     setSlots((prev) => prev.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   }
 
+  /**
+   * 한자 칸에 쓴 값. 한글을 치는 중이면(한자 키로 바꾸기 전) 그대로 두고 훈·음은 건드리지 않는다.
+   * 한자가 들어오면 아는 글자의 훈·음을 채운다.
+   */
   function setChar(i: number, value: string) {
     const c = Array.from(value.trim()).slice(-1)[0] ?? "";
-    setSlots((prev) => prev.map((s, j) => (j === i ? (c ? slotForChar(c) : blankSlot()) : s)));
+    setSlots((prev) =>
+      prev.map((s, j) => {
+        if (j !== i) return s;
+        if (!c) return { ...s, char: "" };
+        if (HANGUL.test(c)) return { ...s, char: c };
+        return isKnown(c) ? { ...slotForChar(c), id: s.id } : { ...s, char: c };
+      }),
+    );
   }
 
+  function addSlot() {
+    if (slots.length >= MAX_PER_DAY) return;
+    setSlots((prev) => [...prev, blankSlot()]);
+    setActive(slots.length);
+  }
+
+  function removeSlot(i: number) {
+    if (slots.length <= 1) return;
+    setSlots((prev) => prev.filter((_, j) => j !== i));
+    setActive((a) => Math.max(0, a >= i ? a - 1 : a));
+  }
+
+  /** 8급 칩을 누르면 지금 칸에 넣고, 다음 빈 칸으로 옮긴다 (빈 칸이 없으면 칸을 하나 늘린다). */
   function pick(char: string) {
     setChar(active, char);
     const next = slots.findIndex((s, j) => j !== active && !s.char);
     if (next >= 0) setActive(next);
+    else if (slots.length < MAX_PER_DAY) {
+      setSlots((prev) => [...prev, blankSlot()]);
+      setActive(slots.length);
+    }
   }
 
+  /** 빈 칸은 빼고 저장한다. */
+  const filled = slots.filter((s) => s.char || s.hun.trim() || s.eum.trim());
+
   function validate(): string | null {
+    if (filled.length === 0) return "한자를 하나 이상 넣어 주세요.";
     const seen = new Set<string>();
-    for (const [i, s] of slots.entries()) {
-      const n = i + 1;
-      if (!s.char) return `${n}번 한자를 넣어 주세요.`;
+    for (const s of filled) {
+      const n = slots.indexOf(s) + 1;
+      if (!s.char) return `${n}번 칸에 한자를 넣어 주세요. 훈·음 아래 후보를 누르면 돼요.`;
+      if (HANGUL.test(s.char)) return `${n}번 칸의 '${s.char}'는 한글이에요. 한자로 바꿔 주세요.`;
       if (seen.has(s.char)) return `'${s.char}'가 두 번 들어 있어요.`;
       seen.add(s.char);
       if (!s.hun.trim() || !s.eum.trim()) return `${n}번 '${s.char}'의 훈과 음을 적어 주세요.`;
@@ -132,7 +181,7 @@ export function HanjaAdmin() {
       return;
     }
     setBusy(true);
-    const payload: Hanja[] = slots.map((s) => ({
+    const payload: Hanja[] = filled.map((s) => ({
       char: s.char,
       hun: s.hun.trim(),
       eum: s.eum.trim(),
@@ -178,7 +227,7 @@ export function HanjaAdmin() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h1 className="font-display text-2xl font-bold text-[var(--ink)]">오늘의 한자 관리</h1>
-        <p className="text-sm text-[var(--ink-faint)]">날짜를 고르고 한자 {PER_DAY}자를 넣어 저장하세요. 저장하지 않은 날은 기본 한자가 나와요.</p>
+        <p className="text-sm text-[var(--ink-faint)]">날짜를 고르고 한자를 1~{MAX_PER_DAY}자 넣어 저장하세요. 저장하지 않은 날은 기본 한자가 나와요.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -198,10 +247,12 @@ export function HanjaAdmin() {
 
       <div className="flex flex-col gap-4">
         {slots.map((s, i) => {
-          const n = s.char ? strokes[s.char] : undefined;
+          const isHangul = HANGUL.test(s.char);
+          const n = s.char && !isHangul ? strokes[s.char] : undefined;
+          const hints = !s.char || isHangul ? suggest(s) : [];
           return (
             <section
-              key={i}
+              key={s.id}
               onFocusCapture={() => setActive(i)}
               className={`flex flex-col gap-3 rounded-2xl border-2 p-4 sm:flex-row ${active === i ? "border-[#E2B53A] bg-[#E2B53A]/10" : "border-[var(--border)] bg-[var(--surface)]"}`}
             >
@@ -212,7 +263,7 @@ export function HanjaAdmin() {
                   </button>
                 ) : (
                   <div className="flex aspect-square w-full max-w-36 items-center justify-center rounded-2xl border-2 border-dashed border-[var(--border)] text-xs text-[var(--ink-faint)]">
-                    {s.char ? (n === null ? "획순 데이터 없음" : "확인 중…") : `${i + 1}번 한자`}
+                    {isHangul ? "한자로 바꿔 주세요" : s.char ? (n === null ? "획순 데이터 없음" : "확인 중…") : `${i + 1}번 한자`}
                   </div>
                 )}
                 {s.char && n ? <span className="text-xs text-[var(--ink-faint)]">총 {n}획 · 눌러서 다시 보기</span> : null}
@@ -224,6 +275,24 @@ export function HanjaAdmin() {
                   <input aria-label="훈(뜻)" value={s.hun} onChange={(e) => update(i, { hun: e.target.value })} placeholder="훈 (예: 나무)" className={input} />
                   <input aria-label="음(소리)" value={s.eum} onChange={(e) => update(i, { eum: e.target.value })} placeholder="음 (예: 목)" className={input} />
                 </div>
+                {(hints.length > 0 || isHangul || (!s.char && (s.hun.trim() || s.eum.trim()))) && (
+                  <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-[var(--surface)] px-2 py-1.5">
+                    <span className="text-xs text-[var(--ink-faint)]">{hints.length ? "이 한자인가요?" : "목록에서 찾지 못했어요. 한자 칸에 직접 넣어 주세요."}</span>
+                    {hints.map((h) => (
+                      <button
+                        key={h.char}
+                        type="button"
+                        onClick={() => setChar(i, h.char)}
+                        className="flex items-center gap-1 rounded-lg border border-[#E2B53A] bg-[#E2B53A]/10 px-2 py-1 text-sm text-[var(--ink)]"
+                      >
+                        <span className="font-display text-lg leading-none">{h.char}</span>
+                        <span className="text-xs">
+                          {h.hun} {h.eum}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <input aria-label="한 줄 이야기" value={s.story} onChange={(e) => update(i, { story: e.target.value })} placeholder="한 줄 이야기 (예: 땅에 뿌리를 내린 나무 모양이에요.)" className={input} />
                 {s.words.map((w, k) => (
                   <div key={k} className="grid grid-cols-[1fr_1fr_1.6fr] gap-2">
@@ -232,10 +301,20 @@ export function HanjaAdmin() {
                     <input aria-label={`낱말 ${k + 1} 뜻`} value={w.meaning} onChange={(e) => update(i, { words: s.words.map((x, j) => (j === k ? { ...x, meaning: e.target.value } : x)) })} placeholder="뜻" className={input} />
                   </div>
                 ))}
+                {slots.length > 1 && (
+                  <button type="button" onClick={() => removeSlot(i)} className="self-end text-xs text-[var(--ink-faint)] underline">
+                    {i + 1}번 칸 빼기
+                  </button>
+                )}
               </div>
             </section>
           );
         })}
+        {slots.length < MAX_PER_DAY && (
+          <button type="button" onClick={addSlot} className="rounded-2xl border-2 border-dashed border-[var(--border)] py-3 text-sm font-bold text-[var(--ink-soft)]">
+            + 한자 칸 추가 ({slots.length} / {MAX_PER_DAY})
+          </button>
+        )}
       </div>
 
       <section className="flex flex-col gap-2">
@@ -256,7 +335,7 @@ export function HanjaAdmin() {
             );
           })}
         </div>
-        <p className="text-xs text-[var(--ink-faint)]">목록에 없는 한자는 칸에 직접 입력하세요. 획순 데이터가 있는 글자만 저장돼요.</p>
+        <p className="text-xs text-[var(--ink-faint)]">목록에 없는 한자는 한자 칸에 직접 넣으세요. 한글로 음을 친 뒤 키보드의 [한자] 키(맥은 Option+Enter)로 바꾸거나, 사전에서 복사해 붙여 넣으면 돼요. 획순 데이터가 있는 글자만 저장돼요.</p>
       </section>
 
       <div className="flex flex-col gap-2">

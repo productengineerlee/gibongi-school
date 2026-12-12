@@ -60,8 +60,8 @@ function Learn({ set, name, quizHref }: { set: Hanja[]; name: string; quizHref: 
   if (index >= set.length) {
     return (
       <div className="flex flex-col items-center gap-6">
-        <TutorBubble message={message} mood={mood} gems={set.length} onTap={() => say(message)} />
-        <div className="grid w-full grid-cols-3 gap-3">
+        <TutorBubble message={message} mood={mood} gems={4} onTap={() => say(message)} />
+        <div className="grid w-full grid-cols-3 gap-3 sm:grid-cols-5">
           {set.map((x) => (
             <div key={x.char} className="hj-pop flex flex-col items-center rounded-2xl border-2 border-[#E9C46A] bg-[#FFFDF6] py-4">
               <span className="font-display text-5xl text-[#1C2A3A]">{x.char}</span>
@@ -87,14 +87,14 @@ function Learn({ set, name, quizHref }: { set: Hanja[]; name: string; quizHref: 
         <span>
           {index + 1} / {set.length}
         </span>
-        <div className="flex gap-1.5">
+        <div className="flex max-w-[70%] flex-1 justify-end gap-1">
           {set.map((x, i) => (
-            <span key={x.char} className={`h-2 w-8 rounded-full ${i < index ? "bg-[#2F8F64]" : i === index ? "bg-[#E2B53A]" : "bg-[var(--border)]"}`} />
+            <span key={x.char} className={`h-2 max-w-8 flex-1 rounded-full ${i < index ? "bg-[#2F8F64]" : i === index ? "bg-[#E2B53A]" : "bg-[var(--border)]"}`} />
           ))}
         </div>
       </div>
 
-      <TutorBubble message={message} mood={mood} gems={index} onTap={() => say(message)} size={100} />
+      <TutorBubble message={message} mood={mood} gems={Math.round((index / set.length) * 4)} onTap={() => say(message)} size={100} />
 
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
         <div className="flex-1" ref={shakeRef}>

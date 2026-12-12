@@ -25,18 +25,35 @@ function distractors(h: Hanja, rand: () => number): HanjaBasic[] {
   return shuffle([h, ...shuffle(others, rand).slice(0, 3)], rand);
 }
 
+/** 한자가 많으면(6자 이상) 고르기 문제를 한 글자에 하나씩만 낸다. */
+const BOTH_CHOICES_UP_TO = 5;
+/** 연결하기 한 판에 넣는 최대 글자 수 */
+const MATCH_SIZE = 5;
+
 function buildStages(set: Hanja[], seed: number): Stage[] {
   const rand = seededRandom(seed);
   const strokes: Stage[] = set.map((h) => ({ type: "stroke", h }));
+  const both = set.length <= BOTH_CHOICES_UP_TO;
   const choices: Stage[] = shuffle(
-    set.flatMap((h): Stage[] => [
-      { type: "meaning", h, options: distractors(h, rand) },
-      { type: "char", h, options: distractors(h, rand) },
-    ]),
+    set.flatMap((h): Stage[] => {
+      const meaning: Stage = { type: "meaning", h, options: distractors(h, rand) };
+      const char: Stage = { type: "char", h, options: distractors(h, rand) };
+      return both ? [meaning, char] : [rand() < 0.5 ? meaning : char];
+    }),
     rand,
   );
-  const match: Stage = { type: "match", items: shuffle(set, rand), right: shuffle(set, rand) };
-  return [...strokes, ...choices, match];
+  // 연결하기: 글자가 많으면 고르게 나눠 여러 판으로 (예: 6자 → 3+3, 10자 → 5+5). 1자면 내지 않는다.
+  const matches: Stage[] = [];
+  if (set.length >= 2) {
+    const groups = Math.ceil(set.length / MATCH_SIZE);
+    const size = Math.ceil(set.length / groups);
+    const mixed = shuffle(set, rand);
+    for (let i = 0; i < mixed.length; i += size) {
+      const items = mixed.slice(i, i + size);
+      matches.push({ type: "match", items, right: shuffle(items, rand) });
+    }
+  }
+  return [...strokes, ...choices, ...matches];
 }
 
 function prompt(s: Stage) {

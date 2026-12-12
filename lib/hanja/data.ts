@@ -85,6 +85,8 @@ export const HANJA: Hanja[] = [
 ];
 
 export const PER_DAY = 3;
+/** 관리자가 하루에 넣을 수 있는 최대 글자 수 */
+export const MAX_PER_DAY = 10;
 export const DAY_COUNT = Math.ceil(HANJA.length / PER_DAY);
 
 export function hanjaForDay(day: number): Hanja[] {
