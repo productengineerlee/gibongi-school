@@ -5,6 +5,8 @@ import type HanziWriterType from "hanzi-writer";
 import { loadChar } from "@/lib/hanja/strokeData";
 
 export type BoardMode = "watch" | "trace" | "test";
+/** 따라 쓰기 보조선: 진하게 · 흐리게 · 없음(기억해서 쓰기) */
+export type Guide = "full" | "faint" | "none";
 
 export type BoardEvents = {
   onCorrect?: (strokeNum: number, mistakesOnStroke: number, strokesRemaining: number) => void;
@@ -24,8 +26,9 @@ export function StrokeBoard({
   mode,
   runId = 0,
   maxSize = 400,
+  guide = "full",
   ...events
-}: { char: string; mode: BoardMode; runId?: number; maxSize?: number } & BoardEvents) {
+}: { char: string; mode: BoardMode; runId?: number; maxSize?: number; guide?: Guide } & BoardEvents) {
   const boxRef = useRef<HTMLDivElement>(null);
   const targetRef = useRef<HTMLDivElement>(null);
   const eventsRef = useRef(events);
@@ -57,8 +60,8 @@ export function StrokeBoard({
           });
         },
         showCharacter: false,
-        showOutline: mode !== "test",
-        outlineColor: "#D5DAE6",
+        showOutline: mode === "watch" || (mode === "trace" && guide !== "none"),
+        outlineColor: mode === "trace" && guide === "faint" ? "#EEF1F6" : "#D5DAE6",
         strokeColor: "#1C2A3A",
         drawingColor: "#2F5DA8",
         drawingWidth: Math.max(14, Math.round(size / 16)),
@@ -71,8 +74,8 @@ export function StrokeBoard({
         return;
       }
       writer.quiz({
-        leniency: mode === "trace" ? 1.5 : 1.25,
-        showHintAfterMisses: mode === "trace" ? 1 : 2,
+        leniency: mode === "trace" && guide !== "none" ? 1.5 : 1.25,
+        showHintAfterMisses: mode === "trace" && guide !== "none" ? 1 : 2,
         markStrokeCorrectAfterMisses: 3,
         highlightOnComplete: true,
         onCorrectStroke: (d) => eventsRef.current.onCorrect?.(d.strokeNum, d.mistakesOnStroke, d.strokesRemaining),
@@ -86,7 +89,7 @@ export function StrokeBoard({
       writer?.cancelQuiz();
       target.innerHTML = "";
     };
-  }, [char, mode, runId, maxSize]);
+  }, [char, mode, runId, maxSize, guide]);
 
   return (
     // 쓰는 중(trace/test)에는 판 위에서 화면이 움직이지 않으므로, 휴대폰에서는 판을 조금 줄여
