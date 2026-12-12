@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { CATALOG_8 } from "@/lib/hanja/catalog";
@@ -67,7 +66,7 @@ export function HanjaAdmin() {
   const [saved, setSaved] = useState<DailyRow[]>([]);
   const [exists, setExists] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string; view?: boolean } | null>(null);
   const [preview, setPreview] = useState(0);
 
   const loadSaved = useCallback(() => {
@@ -201,7 +200,7 @@ export function HanjaAdmin() {
     }
     clearDailyCache();
     setExists(true);
-    setNotice({ ok: true, text: `${date} 한자를 저장했어요.` });
+    setNotice({ ok: true, text: `${date} 한자를 저장했어요.`, view: true });
     loadSaved();
   }
 
@@ -239,9 +238,9 @@ export function HanjaAdmin() {
           {exists ? "저장됨" : "아직 없음"}
         </span>
         {exists && (
-          <Link href={childHref} className="text-xs text-[var(--ink-soft)] underline">
+          <a href={childHref} target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--ink-soft)] underline">
             아이 화면에서 보기
-          </Link>
+          </a>
         )}
       </div>
 
@@ -340,7 +339,21 @@ export function HanjaAdmin() {
       </section>
 
       <div className="flex flex-col gap-2">
-        {notice && <p className={`text-sm ${notice.ok ? "text-[#1F6B48]" : "text-[var(--redpen)]"}`}>{notice.text}</p>}
+        {notice && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className={`text-sm ${notice.ok ? "text-[#1F6B48]" : "text-[var(--redpen)]"}`}>{notice.text}</p>
+            {notice.view && (
+              <a
+                href={childHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl border-2 border-[#2F8F64] px-4 py-2 text-sm font-bold text-[#2F8F64]"
+              >
+                아이 화면에서 보기 →
+              </a>
+            )}
+          </div>
+        )}
         <div className="flex gap-3">
           <button type="button" onClick={save} disabled={busy} className="flex-1 rounded-2xl bg-[#2F8F64] py-3.5 text-lg font-bold text-white disabled:opacity-50">
             저장하기
