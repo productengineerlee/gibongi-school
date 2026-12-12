@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type HanziWriterType from "hanzi-writer";
+import { loadChar } from "@/lib/hanja/strokeData";
 
 export type BoardMode = "watch" | "trace" | "test";
 
@@ -10,12 +11,6 @@ export type BoardEvents = {
   onMistake?: (strokeNum: number, mistakesOnStroke: number) => void;
   onComplete?: (totalMistakes: number) => void;
 };
-
-async function loadChar(char: string) {
-  const res = await fetch(`/hanja/strokes/${encodeURIComponent(char)}.json`);
-  if (!res.ok) throw new Error(`획순 데이터를 불러오지 못했어요: ${char}`);
-  return res.json();
-}
 
 /**
  * 한자 획순 판.
@@ -34,6 +29,7 @@ export function StrokeBoard({
   const boxRef = useRef<HTMLDivElement>(null);
   const targetRef = useRef<HTMLDivElement>(null);
   const eventsRef = useRef(events);
+  const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
     eventsRef.current = events;
   });
@@ -55,7 +51,10 @@ export function StrokeBoard({
         height: size,
         padding: Math.round(size * 0.08),
         charDataLoader: (c, onLoad, onError) => {
-          loadChar(c).then(onLoad, onError);
+          loadChar(c).then(onLoad, (e) => {
+            if (!cancelled) setFailed(c);
+            onError(e);
+          });
         },
         showCharacter: false,
         showOutline: mode !== "test",
@@ -100,6 +99,11 @@ export function StrokeBoard({
           <line x1="100" y1="0" x2="0" y2="100" stroke="#F6D5CB" strokeWidth="0.4" strokeDasharray="2 2" />
         </svg>
         <div ref={targetRef} className="relative flex h-full w-full items-center justify-center" style={{ touchAction: "none" }} />
+        {failed === char && (
+          <p className="absolute inset-x-4 top-1/2 -translate-y-1/2 text-center text-sm text-[var(--ink-soft)]">
+            획순을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.
+          </p>
+        )}
       </div>
     </div>
   );

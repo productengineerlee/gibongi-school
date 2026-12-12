@@ -2,21 +2,27 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import { HANJA, hanjaForDay, label, todayIndex, type Hanja } from "@/lib/hanja/data";
+import { CATALOG_8 } from "@/lib/hanja/catalog";
+import { HANJA, label, type Hanja, type HanjaBasic } from "@/lib/hanja/data";
+import { setQuery, setSeed, useHanjaSet, type HanjaSet } from "@/lib/hanja/sets";
 import { average, seededRandom, shuffle, strokePoints, strokeScore } from "@/lib/hanja/scoring";
 import { callName, josa } from "@/lib/hanja/speech";
 import { dateKey, saveRecord, useChildName, useMounted } from "@/lib/hanja/store";
 import { StrokeBoard } from "./StrokeBoard";
-import { TutorBubble, useTutor } from "./Tutor";
+import { Loading, TutorBubble, useTutor } from "./Tutor";
 
 type Stage =
   | { type: "stroke"; h: Hanja }
-  | { type: "meaning"; h: Hanja; options: Hanja[] }
-  | { type: "char"; h: Hanja; options: Hanja[] }
+  | { type: "meaning"; h: Hanja; options: HanjaBasic[] }
+  | { type: "char"; h: Hanja; options: HanjaBasic[] }
   | { type: "match"; items: Hanja[]; right: Hanja[] };
 
-function distractors(h: Hanja, rand: () => number) {
-  return shuffle([h, ...shuffle(HANJA.filter((x) => x.char !== h.char), rand).slice(0, 3)], rand);
+/** 오답 보기 후보: 기본 한자 + 8급 50자 (글자 중복 없이) */
+const POOL: HanjaBasic[] = [...new Map([...HANJA, ...CATALOG_8].map((x) => [x.char, x])).values()];
+
+function distractors(h: Hanja, rand: () => number): HanjaBasic[] {
+  const others = POOL.filter((x) => x.char !== h.char && label(x) !== label(h));
+  return shuffle([h, ...shuffle(others, rand).slice(0, 3)], rand);
 }
 
 function buildStages(set: Hanja[], seed: number): Stage[] {
@@ -53,20 +59,26 @@ const STAGE_NAME: Record<Stage["type"], string> = {
   match: "연결하기",
 };
 
-export function HanjaQuiz({ dayParam }: { dayParam: number | null }) {
+export function HanjaQuiz({ dayParam, dateParam }: { dayParam: number | null; dateParam: string | null }) {
   const mounted = useMounted();
   const [name] = useChildName();
   if (!mounted) return <div className="h-60" />;
-  const day = dayParam ?? todayIndex();
-  return <Quiz day={day} name={name || "친구"} homeHref={dayParam === null ? "/hanja" : `/hanja?day=${day}`} />;
+  return <QuizLoader dayParam={dayParam} dateParam={dateParam} name={name || "친구"} />;
+}
+
+function QuizLoader({ dayParam, dateParam, name }: { dayParam: number | null; dateParam: string | null; name: string }) {
+  const s = useHanjaSet(dayParam, dateParam);
+  if (!s) return <Loading />;
+  return <Quiz key={s.set.map((h) => h.char).join("")} source={s} name={name} homeHref={`/hanja${setQuery(s)}`} />;
 }
 
 type Result = { strokeScores: number[]; hits: number; total: number };
 
-function Quiz({ day, name, homeHref }: { day: number; name: string; homeHref: string }) {
-  const set = useMemo(() => hanjaForDay(day), [day]);
+function Quiz({ source, name, homeHref }: { source: HanjaSet; name: string; homeHref: string }) {
+  const set = source.set;
+  const seed = setSeed(source.ref);
   const [attempt, setAttempt] = useState(0);
-  const stages = useMemo(() => buildStages(set, day * 7919 + attempt * 104729 + 1), [set, day, attempt]);
+  const stages = useMemo(() => buildStages(set, seed + attempt * 104729 + 1), [set, seed, attempt]);
   const [step, setStep] = useState(-1);
   const [result, setResult] = useState<Result>({ strokeScores: [], hits: 0, total: 0 });
   const { message, mood, say } = useTutor(`${callName(name)}, 퀴즈 준비됐어? 시작을 누르면 시작할게!`);
@@ -89,7 +101,11 @@ function Quiz({ day, name, homeHref }: { day: number; name: string; homeHref: st
     const strokeTotal = average(r.strokeScores);
     const quizTotal = r.total ? Math.round((r.hits / r.total) * 100) : 0;
     const total = average([strokeTotal, quizTotal]);
-    saveRecord({ date: dateKey(), day, strokeScore: strokeTotal, quizScore: quizTotal, total });
+    saveRecord({
+      date: dateKey(),
+      day: source.ref.kind === "day" ? source.ref.day : -1,
+      chars: set.map((h) => h.char).join(""),
+      strokeScore: strokeTotal, quizScore: quizTotal, total });
     const cheer = total >= 90 ? "최고야! 한자 박사님이네!" : total >= 70 ? "정말 잘했어!" : "괜찮아, 다시 하면 더 잘할 수 있어!";
     say(`${callName(name)}, 오늘 점수는 ${total}점이야! ${cheer}`, total >= 70 ? "happy" : "idle");
   }
@@ -273,7 +289,7 @@ function ChoiceQuestion({
   const [right, setRight] = useState(false);
   const isMeaning = stage.type === "meaning";
 
-  function choose(o: Hanja) {
+  function choose(o: HanjaBasic) {
     if (right || wrong.includes(o.char)) return;
     if (o.char === stage.h.char) {
       setRight(true);

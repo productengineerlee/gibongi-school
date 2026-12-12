@@ -4,12 +4,16 @@ export type HanjaWord = {
   meaning: string;
 };
 
-export type Hanja = {
+/** 글자와 훈·음만 있는 최소 정보 */
+export type HanjaBasic = {
   char: string;
   /** 훈 (뜻) */
   hun: string;
   /** 음 (소리) */
   eum: string;
+};
+
+export type Hanja = HanjaBasic & {
   strokes: number;
   /** 어린이용 한 줄 설명 */
   story: string;
@@ -98,4 +102,4 @@ export function findHanja(char: string) {
   return HANJA.find((h) => h.char === char);
 }
 
-export const label = (h: Hanja) => `${h.hun} ${h.eum}`;
+export const label = (h: HanjaBasic) => `${h.hun} ${h.eum}`;

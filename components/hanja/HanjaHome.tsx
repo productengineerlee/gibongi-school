@@ -1,18 +1,45 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { DAY_COUNT, hanjaForDay, label, todayIndex } from "@/lib/hanja/data";
+import { useEffect, useState } from "react";
+import { DAY_COUNT, hanjaForDay, label } from "@/lib/hanja/data";
+import { fetchRecentDaily, setQuery, useHanjaSet, type DailyRow, type HanjaSet } from "@/lib/hanja/sets";
 import { callName } from "@/lib/hanja/speech";
-import { parseRecords, useChildName, useMounted, useRecordsRaw } from "@/lib/hanja/store";
-import { TutorBubble, useTutor } from "./Tutor";
+import { dateKey, parseRecords, useChildName, useMounted, useRecordsRaw } from "@/lib/hanja/store";
+import { Loading, TutorBubble, useTutor } from "./Tutor";
 
-export function HanjaHome({ dayParam }: { dayParam: number | null }) {
+export function HanjaHome({ dayParam, dateParam }: { dayParam: number | null; dateParam: string | null }) {
   const mounted = useMounted();
   const [name, setName] = useChildName();
   if (!mounted) return <div className="h-60" />;
   if (!name) return <NameForm onSave={setName} />;
-  return <Home name={name} day={dayParam ?? todayIndex()} isToday={dayParam === null} onRename={() => setName("")} />;
+  return <HomeLoader name={name} dayParam={dayParam} dateParam={dateParam} onRename={() => setName("")} />;
+}
+
+function HomeLoader({ name, dayParam, dateParam, onRename }: { name: string; dayParam: number | null; dateParam: string | null; onRename: () => void }) {
+  const s = useHanjaSet(dayParam, dateParam);
+  if (!s) return <Loading />;
+  return <Home key={`${s.ref.kind}:${s.set.map((h) => h.char).join("")}`} name={name} source={s} onRename={onRename} />;
+}
+
+function setTitle(s: HanjaSet) {
+  if (s.isToday) return "오늘의 한자";
+  if (s.ref.kind === "day") return `${s.ref.day + 1}일째 한자`;
+  const [, m, d] = s.ref.date.split("-").map(Number);
+  return `${m}월 ${d}일 한자`;
+}
+
+/** 관리자가 고른 지난 묶음들 */
+function useRecentDaily() {
+  const [rows, setRows] = useState<DailyRow[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetchRecentDaily().then((r) => alive && setRows(r));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return rows;
 }
 
 function NameForm({ onSave }: { onSave: (n: string) => void }) {
@@ -60,12 +87,14 @@ function NameForm({ onSave }: { onSave: (n: string) => void }) {
   );
 }
 
-function Home({ name, day, isToday, onRename }: { name: string; day: number; isToday: boolean; onRename: () => void }) {
-  const set = hanjaForDay(day);
+function Home({ name, source, onRename }: { name: string; source: HanjaSet; onRename: () => void }) {
+  const { set, isToday, ref } = source;
+  const recent = useRecentDaily();
+  const today = dateKey();
   const greeting = `${callName(name)}, ${isToday ? "오늘의" : "이"} 한자 공부할까?`;
   const { message, mood, say } = useTutor(greeting);
   const records = parseRecords(useRecordsRaw());
-  const q = isToday ? "" : `?day=${day}`;
+  const q = setQuery(source);
 
   return (
     <div className="flex flex-col gap-8">
@@ -75,7 +104,7 @@ function Home({ name, day, isToday, onRename }: { name: string; day: number; isT
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-display text-xl font-bold text-[var(--ink)]">{isToday ? "오늘의 한자" : `${day + 1}일째 한자`}</h2>
+        <h2 className="font-display text-xl font-bold text-[var(--ink)]">{setTitle(source)}</h2>
         <div className="grid grid-cols-3 gap-3">
           {set.map((h) => (
             <div key={h.char} className="flex flex-col items-center gap-1 rounded-2xl border-2 border-[#E9C46A] bg-[#FFFDF6] py-5">
@@ -97,12 +126,20 @@ function Home({ name, day, isToday, onRename }: { name: string; day: number; isT
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-bold text-[var(--ink-soft)]">다른 날 한자</h2>
         <div className="flex flex-wrap gap-2">
+          {recent.map((r) => {
+            const active = ref.kind === "date" && ref.date === r.date;
+            const [, m, d] = r.date.split("-").map(Number);
+            return (
+              <Link key={r.date} href={r.date === today ? "/hanja" : `/hanja?date=${r.date}`} className={chip(active)}>
+                <span className="mr-1 text-xs opacity-70">
+                  {m}/{d}
+                </span>
+                {r.chars.map((h) => h.char).join(" ")}
+              </Link>
+            );
+          })}
           {Array.from({ length: DAY_COUNT }, (_, d) => (
-            <Link
-              key={d}
-              href={d === todayIndex() ? "/hanja" : `/hanja?day=${d}`}
-              className={`rounded-full border px-3 py-1.5 text-sm ${d === day ? "border-[#E2B53A] bg-[#FFF5D6] text-[#5B4A1A]" : "border-[var(--border)] text-[var(--ink-soft)]"}`}
-            >
+            <Link key={d} href={`/hanja?day=${d}`} className={chip(ref.kind === "day" && ref.day === d)}>
               {hanjaForDay(d).map((h) => h.char).join(" ")}
             </Link>
           ))}
@@ -117,7 +154,7 @@ function Home({ name, day, isToday, onRename }: { name: string; day: number; isT
               <li key={i} className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm">
                 <div className="flex flex-col">
                   <span className="text-[var(--ink)]">
-                    {hanjaForDay(r.day).map((h) => h.char).join(" ")} <span className="text-xs text-[var(--ink-faint)]">{r.date}</span>
+                    {(r.chars ? [...r.chars] : hanjaForDay(r.day).map((h) => h.char)).join(" ")} <span className="text-xs text-[var(--ink-faint)]">{r.date}</span>
                   </span>
                   <span className="text-xs text-[var(--ink-faint)]">
                     획순 {r.strokeScore}점 · 퀴즈 {r.quizScore}점
@@ -136,3 +173,6 @@ function Home({ name, day, isToday, onRename }: { name: string; day: number; isT
     </div>
   );
 }
+
+const chip = (active: boolean) =>
+  `rounded-full border px-3 py-1.5 text-sm ${active ? "border-[#E2B53A] bg-[#FFF5D6] text-[#5B4A1A]" : "border-[var(--border)] text-[var(--ink-soft)]"}`;

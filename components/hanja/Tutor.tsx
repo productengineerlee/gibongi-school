@@ -69,3 +69,7 @@ export function TutorBubble({
     </div>
   );
 }
+
+export function Loading() {
+  return <p className="py-16 text-center text-sm text-[var(--ink-faint)]">자룡이가 오늘의 한자를 가져오고 있어요…</p>;
+}

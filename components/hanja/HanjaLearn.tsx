@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { hanjaForDay, label, todayIndex, type Hanja } from "@/lib/hanja/data";
+import { label, type Hanja } from "@/lib/hanja/data";
+import { setQuery, useHanjaSet } from "@/lib/hanja/sets";
 import { callName, josa } from "@/lib/hanja/speech";
 import { useChildName, useMounted } from "@/lib/hanja/store";
 import { StrokeBoard, type BoardMode } from "./StrokeBoard";
-import { TutorBubble, useTutor } from "./Tutor";
+import { Loading, TutorBubble, useTutor } from "./Tutor";
 
 const OOPS = ["앗, 아쉬워! 다시 써 볼까?", "괜찮아, 반짝이는 획을 보고 다시 해 보자!", "순서가 달라! 한 번 더!"];
 const NICE = ["좋아!", "멋져!", "바로 그거야!", "잘하고 있어!"];
@@ -19,12 +20,18 @@ function shakeIt(el: HTMLElement | null) {
 }
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 
-export function HanjaLearn({ dayParam }: { dayParam: number | null }) {
+export function HanjaLearn({ dayParam, dateParam }: { dayParam: number | null; dateParam: string | null }) {
   const mounted = useMounted();
   const [name] = useChildName();
   if (!mounted) return <div className="h-60" />;
-  const day = dayParam ?? todayIndex();
-  return <Learn set={hanjaForDay(day)} name={name || "친구"} quizHref={dayParam === null ? "/hanja/quiz" : `/hanja/quiz?day=${day}`} />;
+  return <LearnLoader dayParam={dayParam} dateParam={dateParam} name={name || "친구"} />;
+}
+
+function LearnLoader({ dayParam, dateParam, name }: { dayParam: number | null; dateParam: string | null; name: string }) {
+  const s = useHanjaSet(dayParam, dateParam);
+  if (!s) return <Loading />;
+  const key = s.set.map((h) => h.char).join("");
+  return <Learn key={key} set={s.set} name={name} quizHref={`/hanja/quiz${setQuery(s)}`} />;
 }
 
 function intro(h: Hanja) {

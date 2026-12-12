@@ -9,6 +9,8 @@ const EVENT = "hanja-store";
 export type QuizRecord = {
   date: string;
   day: number;
+  /** 푼 한자들 (예: "一二三"). 예전 기록에는 없다. */
+  chars?: string;
   strokeScore: number;
   quizScore: number;
   total: number;
