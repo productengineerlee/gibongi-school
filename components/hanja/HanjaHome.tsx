@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { DAY_COUNT, hanjaForDay, label } from "@/lib/hanja/data";
+import { hanjaForDay, label } from "@/lib/hanja/data";
 import { fetchRecentDaily, setQuery, useHanjaSet, type DailyRow, type HanjaSet } from "@/lib/hanja/sets";
 import { callName } from "@/lib/hanja/speech";
 import { dateKey, parseRecords, useChildName, useMounted, useRecordsRaw } from "@/lib/hanja/store";
@@ -36,17 +36,29 @@ function setTitle(s: HanjaSet) {
   return `${m}월 ${d}일 한자`;
 }
 
-/** 관리자가 고른 지난 묶음들 */
-function useRecentDaily() {
-  const [rows, setRows] = useState<DailyRow[]>([]);
+/** 오늘 다음으로 관리자가 고른 가장 가까운 날의 묶음 */
+function useNextDaily() {
+  const [next, setNext] = useState<DailyRow | null>(null);
   useEffect(() => {
     let alive = true;
-    fetchRecentDaily().then((r) => alive && setRows(r));
+    fetchRecentDaily(1, { upcoming: true }).then((r) => alive && setNext(r[0] ?? null));
     return () => {
       alive = false;
     };
   }, []);
-  return rows;
+  return next;
+}
+
+/** 예: 12월 13일 (일) */
+function shortDate(key: string) {
+  const [y, m, d] = key.split("-").map(Number);
+  return `${m}월 ${d}일 (${WEEKDAYS[new Date(y, m - 1, d).getDay()]})`;
+}
+
+function tomorrowKey() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return dateKey(d);
 }
 
 function NameForm({ onSave }: { onSave: (n: string) => void }) {
@@ -95,9 +107,9 @@ function NameForm({ onSave }: { onSave: (n: string) => void }) {
 }
 
 function Home({ name, source, onRename }: { name: string; source: HanjaSet; onRename: () => void }) {
-  const { set, isToday, ref } = source;
-  const recent = useRecentDaily();
-  const today = dateKey();
+  const { set, isToday } = source;
+  const next = useNextDaily();
+  const tomorrow = tomorrowKey();
   const greeting = `${callName(name)}, ${isToday ? "오늘의" : "이"} 한자 공부할까?`;
   const { message, mood, say } = useTutor(greeting, { auto: true });
   const records = parseRecords(useRecordsRaw());
@@ -143,30 +155,29 @@ function Home({ name, source, onRename }: { name: string; source: HanjaSet; onRe
 
       <section className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-bold text-[var(--ink-soft)]">다른 날 한자</h2>
+          <h2 className="text-sm font-bold text-[var(--ink-soft)]">{next && next.date === tomorrow ? "내일의 한자" : "다음 한자"}</h2>
           <Link href="/hanja/days" className="text-sm font-bold text-[#2F8F64]">
             날짜별로 모아 보기 ›
           </Link>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {recent.slice(0, 5).map((r) => {
-            const active = ref.kind === "date" && ref.date === r.date;
-            const [, m, d] = r.date.split("-").map(Number);
-            return (
-              <Link key={r.date} href={r.date === today ? "/hanja" : `/hanja?date=${r.date}`} className={chip(active)}>
-                <span className="mr-1 text-xs opacity-70">
-                  {m}/{d}
+        {next ? (
+          <Link
+            href={`/hanja?date=${next.date}`}
+            className="flex items-center gap-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-3"
+          >
+            <span className="shrink-0 text-sm font-bold text-[var(--ink-soft)]">{shortDate(next.date)}</span>
+            <span className="font-display flex min-w-0 flex-1 flex-wrap gap-x-2 text-2xl leading-tight text-[var(--ink)]">
+              {next.chars.map((h) => (
+                <span key={h.char} title={label(h)}>
+                  {h.char}
                 </span>
-                {r.chars.map((h) => h.char).join(" ")}
-              </Link>
-            );
-          })}
-          {Array.from({ length: DAY_COUNT }, (_, d) => (
-            <Link key={d} href={`/hanja?day=${d}`} className={chip(ref.kind === "day" && ref.day === d)}>
-              {hanjaForDay(d).map((h) => h.char).join(" ")}
-            </Link>
-          ))}
-        </div>
+              ))}
+            </span>
+            <span className="shrink-0 text-lg text-[var(--ink-faint)]">›</span>
+          </Link>
+        ) : (
+          <p className="text-sm text-[var(--ink-faint)]">아직 정해진 다음 한자가 없어요.</p>
+        )}
       </section>
 
       {records.length > 0 && (
@@ -196,6 +207,3 @@ function Home({ name, source, onRename }: { name: string; source: HanjaSet; onRe
     </div>
   );
 }
-
-const chip = (active: boolean) =>
-  `rounded-full border px-3 py-1.5 text-sm ${active ? "border-[#E2B53A] bg-[#FFF5D6] text-[#5B4A1A]" : "border-[var(--border)] text-[var(--ink-soft)]"}`;
