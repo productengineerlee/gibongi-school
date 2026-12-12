@@ -89,7 +89,9 @@ export function StrokeBoard({
   }, [char, mode, runId, maxSize]);
 
   return (
-    <div ref={boxRef} className="mx-auto w-full" style={{ maxWidth: maxSize }}>
+    // 쓰는 중(trace/test)에는 판 위에서 화면이 움직이지 않으므로, 휴대폰에서는 판을 조금 줄여
+    // 양옆을 밀어 스크롤할 수 있게 남긴다. 보기(watch) 때는 판 위에서도 스크롤된다.
+    <div ref={boxRef} className="mx-auto w-full" style={{ maxWidth: mode === "watch" ? maxSize : `min(${maxSize}px, 84vw)` }}>
       <div className="relative aspect-square w-full overflow-hidden rounded-2xl border-2 border-[#E9C46A] bg-[#FFFDF6]">
         {/* 田자 칸 */}
         <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
@@ -98,7 +100,7 @@ export function StrokeBoard({
           <line x1="0" y1="0" x2="100" y2="100" stroke="#F6D5CB" strokeWidth="0.4" strokeDasharray="2 2" />
           <line x1="100" y1="0" x2="0" y2="100" stroke="#F6D5CB" strokeWidth="0.4" strokeDasharray="2 2" />
         </svg>
-        <div ref={targetRef} className="relative flex h-full w-full items-center justify-center" style={{ touchAction: "none" }} />
+        <div ref={targetRef} className="relative flex h-full w-full items-center justify-center" style={{ touchAction: mode === "watch" ? "pan-y" : "none" }} />
         {failed === char && (
           <p className="absolute inset-x-4 top-1/2 -translate-y-1/2 text-center text-sm text-[var(--ink-soft)]">
             획순을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.
