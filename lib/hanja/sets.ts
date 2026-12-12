@@ -75,16 +75,18 @@ export function fetchDaily(date: string): Promise<Hanja[] | null> {
   return p;
 }
 
-/** 오늘(포함) 이전에 관리자가 고른 묶음들, 최근 것부터. */
-export async function fetchRecentDaily(limit = 10): Promise<DailyRow[]> {
+/**
+ * 관리자가 고른 묶음들.
+ * 기본은 오늘(포함) 이전, 최근 것부터. upcoming이면 내일부터, 가까운 날짜부터.
+ */
+export async function fetchRecentDaily(limit = 10, opts: { upcoming?: boolean } = {}): Promise<DailyRow[]> {
   if (!isSupabaseConfigured()) return [];
   try {
-    const { data, error } = await createClient()
-      .from("hanja_daily")
-      .select("date, chars")
-      .lte("date", dateKey())
-      .order("date", { ascending: false })
-      .limit(limit);
+    const base = createClient().from("hanja_daily").select("date, chars");
+    const query = opts.upcoming
+      ? base.gt("date", dateKey()).order("date", { ascending: true })
+      : base.lte("date", dateKey()).order("date", { ascending: false });
+    const { data, error } = await query.limit(limit);
     if (error || !data) return [];
     return data.flatMap((row) => {
       const chars = normalizeChars(row.chars);

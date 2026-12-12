@@ -30,10 +30,12 @@ export function HanjaDays() {
   const mounted = useMounted();
   const records = parseRecords(useRecordsRaw());
   const [daily, setDaily] = useState<DailyRow[] | null>(null);
+  const [upcoming, setUpcoming] = useState<DailyRow[]>([]);
 
   useEffect(() => {
     let alive = true;
     fetchRecentDaily(90).then((rows) => alive && setDaily(rows));
+    fetchRecentDaily(7, { upcoming: true }).then((rows) => alive && setUpcoming(rows));
     return () => {
       alive = false;
     };
@@ -82,6 +84,17 @@ export function HanjaDays() {
         <Stat label="최고 점수 평균" value={avgBest === null ? "-" : `${avgBest}점`} />
       </div>
 
+      {upcoming.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm font-bold text-[var(--ink-soft)]">곧 만날 한자</h2>
+          <ul className="flex flex-col gap-2">
+            {upcoming.map((d) => (
+              <UpcomingRow key={d.date} date={d.date} count={d.chars.length} />
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-bold text-[var(--ink-soft)]">날짜별</h2>
         {dated.length === 0 ? (
@@ -104,6 +117,30 @@ export function HanjaDays() {
         </ul>
       </section>
     </div>
+  );
+}
+
+/** 아직 오지 않은 날: 한자는 가리고 날짜와 글자 수만 흐리게 보여 준다. */
+function UpcomingRow({ date, count }: { date: string; count: number }) {
+  return (
+    <li
+      aria-label={`${dateLabel(date)}에 한자 ${count}자를 만나요`}
+      className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-[var(--border)] px-4 py-3 opacity-60 sm:flex-row sm:items-center"
+    >
+      <div className="flex shrink-0 items-center gap-2 sm:w-36">
+        <span className="text-sm font-bold text-[var(--ink-soft)]">{dateLabel(date)}</span>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-wrap gap-1.5" aria-hidden>
+        {Array.from({ length: count }, (_, i) => (
+          <span key={i} className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border)] text-sm text-[var(--ink-faint)]">
+            ?
+          </span>
+        ))}
+      </div>
+      <span className="shrink-0 self-start rounded-full bg-[var(--border)] px-2.5 py-1 text-xs font-bold text-[var(--ink-soft)] sm:self-center">
+        🔒 곧 만나요
+      </span>
+    </li>
   );
 }
 
