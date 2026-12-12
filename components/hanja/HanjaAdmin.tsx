@@ -249,7 +249,8 @@ export function HanjaAdmin() {
         {slots.map((s, i) => {
           const isHangul = HANGUL.test(s.char);
           const n = s.char && !isHangul ? strokes[s.char] : undefined;
-          const hints = !s.char || isHangul ? suggest(s) : [];
+          // 한자를 넣은 뒤에 훈·음을 다른 글자 것으로 고쳐도 그 글자를 후보로 보여 준다.
+          const hints = suggest(s).filter((h) => h.char !== s.char);
           return (
             <section
               key={s.id}
