@@ -142,9 +142,14 @@ function Home({ name, source, onRename }: { name: string; source: HanjaSet; onRe
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-bold text-[var(--ink-soft)]">다른 날 한자</h2>
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-sm font-bold text-[var(--ink-soft)]">다른 날 한자</h2>
+          <Link href="/hanja/days" className="text-sm font-bold text-[#2F8F64]">
+            날짜별로 모아 보기 ›
+          </Link>
+        </div>
         <div className="flex flex-wrap gap-2">
-          {recent.map((r) => {
+          {recent.slice(0, 5).map((r) => {
             const active = ref.kind === "date" && ref.date === r.date;
             const [, m, d] = r.date.split("-").map(Number);
             return (

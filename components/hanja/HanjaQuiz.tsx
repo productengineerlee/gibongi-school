@@ -193,8 +193,17 @@ function Quiz({ source, name, homeHref }: { source: HanjaSet; name: string; home
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between text-sm">
-          <span className="rounded-full bg-[#FFF5D6] px-3 py-1 font-bold text-[#5B4A1A]">{STAGE_NAME[stage.type]}</span>
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <Link
+            href={homeHref}
+            onClick={(e) => {
+              if (!window.confirm("퀴즈를 그만하고 오늘의 한자로 돌아갈까요? 지금까지 푼 점수는 저장되지 않아요.")) e.preventDefault();
+            }}
+            className="rounded-full border border-[var(--border)] px-3 py-1 text-[var(--ink-soft)]"
+          >
+            ‹ 오늘의 한자
+          </Link>
+          <span className="mr-auto rounded-full bg-[#FFF5D6] px-3 py-1 font-bold text-[#5B4A1A]">{STAGE_NAME[stage.type]}</span>
           <span className="font-mono-num text-[var(--ink-faint)]">
             {step + 1} / {stages.length}
           </span>
