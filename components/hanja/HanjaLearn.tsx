@@ -20,18 +20,21 @@ function shakeIt(el: HTMLElement | null) {
 }
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 
-export function HanjaLearn({ dayParam, dateParam }: { dayParam: number | null; dateParam: string | null }) {
+type Params = { dayParam: number | null; dateParam: string | null; startParam: number | null };
+
+export function HanjaLearn(params: Params) {
   const mounted = useMounted();
   const [name] = useChildName();
   if (!mounted) return <div className="h-60" />;
-  return <LearnLoader dayParam={dayParam} dateParam={dateParam} name={name || "친구"} />;
+  return <LearnLoader {...params} name={name || "친구"} />;
 }
 
-function LearnLoader({ dayParam, dateParam, name }: { dayParam: number | null; dateParam: string | null; name: string }) {
+function LearnLoader({ dayParam, dateParam, startParam, name }: Params & { name: string }) {
   const s = useHanjaSet(dayParam, dateParam);
   if (!s) return <Loading />;
   const key = s.set.map((h) => h.char).join("");
-  return <Learn key={key} set={s.set} name={name} quizHref={`/hanja/quiz${setQuery(s)}`} />;
+  const start = startParam !== null && startParam < s.set.length ? startParam : 0;
+  return <Learn key={`${key}:${start}`} set={s.set} start={start} name={name} quizHref={`/hanja/quiz${setQuery(s)}`} />;
 }
 
 function intro(h: Hanja) {
@@ -39,14 +42,15 @@ function intro(h: Hanja) {
   return `이 한자는 '${l}'${josa(l, "이야", "야")}. 획순을 잘 봐!`;
 }
 
-function Learn({ set, name, quizHref }: { set: Hanja[]; name: string; quizHref: string }) {
-  const [index, setIndex] = useState(0);
+function Learn({ set, start, name, quizHref }: { set: Hanja[]; start: number; name: string; quizHref: string }) {
+  const [index, setIndex] = useState(start);
   const [mode, setMode] = useState<BoardMode>("watch");
   const [runId, setRunId] = useState(0);
   const [done, setDone] = useState(false);
-  const [traced, setTraced] = useState(0);
+  /** 한 번 이상 끝까지 따라 쓴 글자 */
+  const [learned, setLearned] = useState<number[]>([]);
   const shakeRef = useRef<HTMLDivElement>(null);
-  const { message, mood, say } = useTutor(intro(set[0]));
+  const { message, mood, say } = useTutor(intro(set[start]), { auto: true });
   const h = set[index];
 
   function goTo(i: number) {
@@ -83,18 +87,48 @@ function Learn({ set, name, quizHref }: { set: Hanja[]; name: string; quizHref: 
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-between text-sm text-[var(--ink-faint)]">
-        <span>
-          {index + 1} / {set.length}
-        </span>
-        <div className="flex max-w-[70%] flex-1 justify-end gap-1">
+      <nav aria-label="한자 고르기" className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => goTo(index - 1)}
+          disabled={index === 0}
+          aria-label="앞 한자"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--border)] text-xl font-bold text-[var(--ink-soft)] disabled:opacity-30"
+        >
+          ‹
+        </button>
+        <div className="flex flex-1 flex-wrap justify-center gap-1.5">
           {set.map((x, i) => (
-            <span key={x.char} className={`h-2 max-w-8 flex-1 rounded-full ${i < index ? "bg-[#2F8F64]" : i === index ? "bg-[#E2B53A]" : "bg-[var(--border)]"}`} />
+            <button
+              key={x.char}
+              type="button"
+              onClick={() => i !== index && goTo(i)}
+              aria-label={`${i + 1}번째 한자 ${label(x)}`}
+              aria-current={i === index ? "step" : undefined}
+              className={`font-display flex h-10 w-10 items-center justify-center rounded-xl border-2 text-xl ${
+                i === index
+                  ? "border-[#E2B53A] bg-[#FFF5D6] text-[#1C2A3A]"
+                  : learned.includes(i)
+                    ? "border-[#2F8F64] bg-[#E3F4EA] text-[#1F6B48]"
+                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-soft)]"
+              }`}
+            >
+              {x.char}
+            </button>
           ))}
         </div>
-      </div>
+        <button
+          type="button"
+          onClick={() => goTo(index + 1)}
+          disabled={index + 1 >= set.length}
+          aria-label="뒤 한자"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--border)] text-xl font-bold text-[var(--ink-soft)] disabled:opacity-30"
+        >
+          ›
+        </button>
+      </nav>
 
-      <TutorBubble message={message} mood={mood} gems={Math.round((index / set.length) * 4)} onTap={() => say(message)} size={100} />
+      <TutorBubble message={message} mood={mood} gems={Math.round((learned.length / set.length) * 4)} onTap={() => say(message)} size={100} />
 
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
         <div className="flex-1" ref={shakeRef}>
@@ -111,7 +145,7 @@ function Learn({ set, name, quizHref }: { set: Hanja[]; name: string; quizHref: 
             }}
             onComplete={() => {
               setDone(true);
-              setTraced((t) => t + 1);
+              setLearned((l) => (l.includes(index) ? l : [...l, index]));
               say(`${callName(name)}, 잘했어! '${h.char}'${josa(label(h), "을", "를")} 다 썼어!`, "happy");
             }}
           />
@@ -172,9 +206,8 @@ function Learn({ set, name, quizHref }: { set: Hanja[]; name: string; quizHref: 
           </button>
           <button
             type="button"
-            disabled={!done && traced === 0}
+            disabled={!done && !learned.includes(index)}
             onClick={() => {
-              setTraced(0);
               if (index + 1 >= set.length) {
                 setIndex(set.length);
                 say(`오늘의 한자를 다 배웠어! 이제 퀴즈로 실력을 보여줘!`, "happy");

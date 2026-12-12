@@ -4,8 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Jaryong, type Mood } from "./Jaryong";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
 
-/** 튜터의 말풍선/표정/목소리를 함께 다룬다. */
-export function useTutor(initial: string) {
+/**
+ * 튜터의 말풍선/표정/목소리를 함께 다룬다.
+ * auto: 화면이 열리면 첫 말을 소리로도 들려준다. 브라우저는 사용자가 한 번이라도
+ * 화면을 누른 뒤에만 소리를 내 주므로, 아직 누른 적이 없으면 첫 터치 때 말한다.
+ */
+export function useTutor(initial: string, opts: { auto?: boolean } = {}) {
   const [message, setMessage] = useState(initial);
   const [mood, setMood] = useState<Mood>("idle");
   const [talking, setTalking] = useState(false);
@@ -31,6 +35,37 @@ export function useTutor(initial: string) {
     },
     [],
   );
+
+  const messageRef = useRef(message);
+  useEffect(() => {
+    messageRef.current = message;
+  }, [message]);
+
+  const auto = opts.auto ?? false;
+  useEffect(() => {
+    if (!auto) return;
+    const run = () =>
+      speak(messageRef.current, {
+        onStart: () => setTalking(true),
+        onEnd: () => setTalking(false),
+      });
+    const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+    if (!activation || activation.hasBeenActive) {
+      run();
+      return;
+    }
+    const once = () => {
+      remove();
+      run();
+    };
+    const remove = () => {
+      window.removeEventListener("pointerdown", once);
+      window.removeEventListener("keydown", once);
+    };
+    window.addEventListener("pointerdown", once);
+    window.addEventListener("keydown", once);
+    return remove;
+  }, [auto]);
 
   // 말하는 중에는 기본 표정 대신 입을 움직인다.
   const shownMood: Mood = talking && mood === "idle" ? "talk" : mood;

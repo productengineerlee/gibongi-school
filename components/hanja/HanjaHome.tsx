@@ -22,6 +22,13 @@ function HomeLoader({ name, dayParam, dateParam, onRename }: { name: string; day
   return <Home key={`${s.ref.kind}:${s.set.map((h) => h.char).join("")}`} name={name} source={s} onRename={onRename} />;
 }
 
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+/** 예: 12월 12일 토요일 */
+function todayLabel(d = new Date()) {
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS[d.getDay()]}요일`;
+}
+
 function setTitle(s: HanjaSet) {
   if (s.isToday) return "오늘의 한자";
   if (s.ref.kind === "day") return `${s.ref.day + 1}일째 한자`;
@@ -45,7 +52,7 @@ function useRecentDaily() {
 function NameForm({ onSave }: { onSave: (n: string) => void }) {
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
-  const { message, mood, say } = useTutor("안녕! 나는 한자 수호룡 자룡이야. 네 이름은 뭐야?");
+  const { message, mood, say } = useTutor("안녕! 나는 한자 수호룡 자룡이야. 네 이름은 뭐야?", { auto: true });
 
   return (
     <div className="flex flex-col gap-6">
@@ -92,7 +99,7 @@ function Home({ name, source, onRename }: { name: string; source: HanjaSet; onRe
   const recent = useRecentDaily();
   const today = dateKey();
   const greeting = `${callName(name)}, ${isToday ? "오늘의" : "이"} 한자 공부할까?`;
-  const { message, mood, say } = useTutor(greeting);
+  const { message, mood, say } = useTutor(greeting, { auto: true });
   const records = parseRecords(useRecordsRaw());
   const q = setQuery(source);
 
@@ -104,13 +111,24 @@ function Home({ name, source, onRename }: { name: string; source: HanjaSet; onRe
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-display text-xl font-bold text-[var(--ink)]">{setTitle(source)}</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 className="font-display text-xl font-bold text-[var(--ink)]">
+            {setTitle(source)}
+            {isToday && <span className="ml-2 text-base font-medium text-[var(--ink-soft)]">{todayLabel()}</span>}
+          </h2>
+          <span className="text-xs text-[var(--ink-faint)]">한자를 누르면 그 한자부터 배워요</span>
+        </div>
         <div className={`grid gap-3 ${set.length > 3 ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-3"}`}>
-          {set.map((h) => (
-            <div key={h.char} className="flex flex-col items-center gap-1 rounded-2xl border-2 border-[#E9C46A] bg-[#FFFDF6] py-5">
+          {set.map((h, i) => (
+            <Link
+              key={h.char}
+              href={`/hanja/learn${q}${q ? "&" : "?"}i=${i}`}
+              aria-label={`${label(h)} 배우기`}
+              className="flex flex-col items-center gap-1 rounded-2xl border-2 border-[#E9C46A] bg-[#FFFDF6] py-5 transition-transform hover:-translate-y-0.5 active:scale-95"
+            >
               <span className="font-display text-[56px] leading-none text-[#1C2A3A]">{h.char}</span>
               <span className="text-[15px] font-medium text-[#5B4A1A]">{label(h)}</span>
-            </div>
+            </Link>
           ))}
         </div>
         <div className="grid grid-cols-2 gap-3">

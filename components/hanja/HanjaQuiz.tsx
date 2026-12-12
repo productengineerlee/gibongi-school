@@ -98,7 +98,7 @@ function Quiz({ source, name, homeHref }: { source: HanjaSet; name: string; home
   const stages = useMemo(() => buildStages(set, seed + attempt * 104729 + 1), [set, seed, attempt]);
   const [step, setStep] = useState(-1);
   const [result, setResult] = useState<Result>({ strokeScores: [], hits: 0, total: 0 });
-  const { message, mood, say } = useTutor(`${callName(name)}, 퀴즈 준비됐어? 시작을 누르면 시작할게!`);
+  const { message, mood, say } = useTutor(`${callName(name)}, 퀴즈 준비됐어? 시작을 누르면 시작할게!`, { auto: true });
 
   function begin() {
     setResult({ strokeScores: [], hits: 0, total: 0 });
