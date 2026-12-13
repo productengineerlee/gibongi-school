@@ -7,7 +7,7 @@ import { RediagnoseButton } from "@/components/tutor/RediagnoseButton";
 import { listAssessments } from "@/lib/tutor/diagnosis-store";
 import { getParent, listChildren } from "@/lib/tutor/server";
 
-/** 부모님 화면: 지금은 아이별 설정만. 보고서·대본 검토는 다음 단계에서 붙는다. */
+/** 부모님 화면: 진단보고서, 수업 대본 검토로 가는 길, 아이별 설정. */
 export default async function ParentPage() {
   const gate = await getParent();
   if (!gate.ok) return <GateNotice reason={gate.reason} redirect="/tutor/parent" />;
@@ -23,8 +23,17 @@ export default async function ParentPage() {
         eyebrow="부모님 화면"
         back={{ href: "/tutor", label: "아이 고르기" }}
         title="부모님 화면"
-        lede="진단보고서를 보고, 아이별 설정을 바꿀 수 있어요. 주간·결과 보고서와 수업 대본 검토는 다음 단계에서 이곳에 생겨요."
+        lede="진단보고서와 수업 대본을 보고, 아이별 설정을 바꿀 수 있어요. 주간·결과 보고서는 다음 단계에서 이곳에 생겨요."
       />
+
+      <Panel>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[var(--ink-soft)]">자룡이 수업에 쓰는 차시별 대본을 읽고, 고치고, 승인해요.</p>
+          <Link href="/tutor/parent/scripts" className="text-sm font-semibold text-[var(--composite)] hover:underline">
+            수업 대본 검토 →
+          </Link>
+        </div>
+      </Panel>
 
       {children.length === 0 && (
         <Panel>
