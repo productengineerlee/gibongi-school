@@ -67,7 +67,7 @@ export function WeekNav({ base, report, thisMonday }: { base: string; report: We
 export function WeekReportView({ report: r }: { report: WeekReport }) {
   if (r.empty) {
     return (
-      <Section title="이번 주 기록이 없어요">
+      <Section title="기록이 없는 주예요">
         <p className="break-keep text-sm text-[var(--ink-soft)]">이 주에는 수업한 기록이 없어요. 지난주를 보거나, 아이가 자룡이 홈에서 오늘의 수업을 시작하면 여기에 쌓여요.</p>
       </Section>
     );
@@ -255,7 +255,7 @@ export function WeekReportView({ report: r }: { report: WeekReport }) {
 export function SummaryBox({ text, by, pending }: { text: string; by: "ai" | "code"; pending?: boolean }) {
   return (
     <section className="flex flex-col gap-2 rounded-2xl border-2 border-[var(--prime)] bg-[var(--surface)] p-6">
-      <h2 className="font-display text-lg font-bold text-[var(--ink)]">이번 주 요약</h2>
+      <h2 className="font-display text-lg font-bold text-[var(--ink)]">한 주 요약</h2>
       <p className="break-keep text-[15px] leading-relaxed text-[var(--ink)]">{text}</p>
       <p className="text-xs text-[var(--ink-faint)]">
         {pending

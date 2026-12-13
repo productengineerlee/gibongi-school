@@ -446,7 +446,8 @@ export function templateSummary(r: WeekReport): string | null {
   if (r.empty) return null;
   const s: string[] = [];
   const firstLearned = r.learned[0] ? calcOf(r.learned[0]) : null;
-  s.push(
+  if (r.lessons.length === 0) s.push(r.playedDays > 0 ? `이번 주에는 ${r.playedDays}일 자룡이를 만났지만 수업 기록은 없었어요.` : "이번 주에는 수업이 없었어요.");
+  else s.push(
     `이번 주에는 ${r.playedDays}일${r.minutes > 0 ? `, 모두 ${r.minutes}분 동안` : " 동안"} 자룡이와 ${r.lessons.length}번 수업했어요.` +
       (firstLearned ? ` ‘${firstLearned}’${r.learned.length > 1 ? ` 등 ${r.learned.length}개 목표` : " 목표"}를 새로 끝냈어요.` : ""),
   );
