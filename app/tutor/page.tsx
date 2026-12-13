@@ -5,6 +5,7 @@ import { GateNotice, Panel, TutorHeader, TutorPage } from "@/components/tutor/Tu
 import { Jaryong } from "@/components/hanja/Jaryong";
 import { gradeLabel, MAX_CHILDREN } from "@/lib/tutor/children";
 import { getParent, listChildren } from "@/lib/tutor/server";
+import { unseenFlagCounts } from "@/lib/tutor/lesson-store";
 
 /** 아이 고르기·추가 */
 export default async function TutorPickPage() {
@@ -13,6 +14,8 @@ export default async function TutorPickPage() {
 
   const { children, tableMissing } = await listChildren(gate);
   if (tableMissing) return <GateNotice reason="table_missing" redirect="/tutor" />;
+  // 아이도 보는 화면이라 내용은 쓰지 않고, 부모님이 확인할 알림 수만 보여 준다
+  const notices = [...(await unseenFlagCounts(gate)).values()].reduce((n, x) => n + x, 0);
 
   return (
     <TutorPage>
@@ -59,6 +62,11 @@ export default async function TutorPickPage() {
         <Link href="/tutor/parent" className="text-[var(--composite)] hover:underline">
           부모님 화면 (설정·보고서)
         </Link>
+        {notices > 0 && (
+          <span className="ml-2 rounded-full bg-[var(--redpen)] px-2 py-0.5 text-xs font-semibold text-white" title="부모님 화면에서 확인할 알림이 있어요">
+            확인할 알림 {notices}
+          </span>
+        )}
       </p>
     </TutorPage>
   );

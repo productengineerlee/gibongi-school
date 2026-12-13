@@ -1,33 +1,15 @@
 import { OBJECTIVES, STAGES, UNITS, objectiveById } from "@/lib/tutor/curriculum";
 import { itemOf, judgeRow, type DiagnosisResult, type ItemRow } from "@/lib/tutor/assessment";
-import { josa, type Level, type ObjectiveStatus, type Status } from "@/lib/tutor/diagnosis";
+import { josa, type ObjectiveStatus } from "@/lib/tutor/diagnosis";
+import { StatusChip } from "./StatusChip";
 
 /** 진단보고서 (부모 전용, 서버 컴포넌트). 결과는 진단이 끝날 때 저장한 것, 문항 기록은 다시 채점해 보여 준다 */
 
-const LEVEL_LABEL: Record<Level, string> = { can: "할 수 있어요", practicing: "연습 중", not_yet: "아직" };
-const LEVEL_COLOR: Record<Level, string> = { can: "#2F9E6E", practicing: "#E0A100", not_yet: "#D9534F" };
 const STOP_LABEL: Record<string, string> = {
   wrong_streak: "연속으로 어려워해서 쉬운 문제로 마무리했어요",
   refused: "아이가 '그만할래'를 두 번 눌러 멈췄어요",
   hesitation: "오래 머뭇거린 문제가 많아 일찍 멈췄어요",
 };
-
-function Chip({ status, kind }: { status: Status; kind: "계산" | "생각" }) {
-  if (status.evidence === "unknown")
-    return <span className="rounded-full border border-dashed border-[var(--border)] px-2 py-0.5 text-[11px] text-[var(--ink-faint)]">{kind} ?</span>;
-  const color = LEVEL_COLOR[status.level];
-  const inferred = status.evidence === "inferred";
-  return (
-    <span
-      className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
-      style={inferred ? { border: `1.5px dashed ${color}`, color } : { background: color, color: "#fff" }}
-      title={inferred ? "추정됨: 더 어려운 문제를 맞혀서 할 수 있다고 봄" : "확인됨: 진단 문제로 직접 확인"}
-    >
-      {kind} {LEVEL_LABEL[status.level]}
-      {inferred ? " (추정)" : ""}
-    </span>
-  );
-}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -141,8 +123,8 @@ export function ReportView({ result, rows }: { result: DiagnosisResult; rows: It
                         {o.id === sp.startObjective && <b className="ml-1 text-[var(--composite)]">← 출발</b>}
                       </span>
                       <span className="flex flex-wrap gap-1.5">
-                        <Chip status={statuses[o.id].calc} kind="계산" />
-                        <Chip status={statuses[o.id].think} kind="생각" />
+                        <StatusChip status={statuses[o.id].calc} kind="계산" />
+                        <StatusChip status={statuses[o.id].think} kind="생각" />
                       </span>
                     </li>
                   ))}

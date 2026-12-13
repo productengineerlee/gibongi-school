@@ -67,3 +67,17 @@ export async function deleteChild(_prev: FormState, form: FormData): Promise<For
   revalidatePath("/tutor", "layout");
   redirect("/tutor/parent");
 }
+
+/** 걱정 이야기를 부모가 확인했다고 표시한다 (그 아이의 아직 확인하지 않은 것 모두). RLS로 자기 아이 것만 바뀐다 */
+export async function markFlagsSeen(_prev: FormState, form: FormData): Promise<FormState> {
+  const gate = await getParent();
+  if (!gate.ok) return { error: "로그인이 필요해요." };
+  const id = String(form.get("id") ?? "");
+  if (!isUuid(id)) return { error: "아이를 찾지 못했어요." };
+
+  const { error } = await gate.supabase.from("tutor_flags").update({ seen_at: new Date().toISOString() }).eq("child_id", id).is("seen_at", null);
+  if (error) return { error: "저장하지 못했어요. 잠시 뒤에 다시 해 주세요." };
+
+  revalidatePath("/tutor", "layout");
+  return { error: null, saved: true };
+}

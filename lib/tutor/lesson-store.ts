@@ -411,11 +411,27 @@ export async function lessonScript(gate: Gate, scriptId: string): Promise<Script
   return parsed.success ? parsed.data : null;
 }
 
-/** 수업 중 아이가 쓴 걱정 이야기 (개인정보를 가린 한 줄). 최근 30일, 10개까지 */
-export async function recentFlags(gate: Gate, childId: string, now = new Date()): Promise<{ id: number; excerpt: string | null; created_at: string }[]> {
+export type FlagRow = { id: number; excerpt: string | null; seen_at: string | null; created_at: string };
+
+/** 수업 중 아이가 쓴 걱정 이야기 (개인정보를 가린 한 줄). 아직 확인하지 않은 것은 모두, 확인한 것은 최근 30일 것만. 20개까지 */
+export async function recentFlags(gate: Gate, childId: string, now = new Date()): Promise<FlagRow[]> {
   const since = new Date(now.getTime() - 30 * 24 * 3600 * 1000).toISOString();
-  const { data } = await gate.supabase.from("tutor_flags").select("id, excerpt, created_at").eq("child_id", childId).gte("created_at", since).order("created_at", { ascending: false }).limit(10);
-  return (data ?? []) as { id: number; excerpt: string | null; created_at: string }[];
+  const { data } = await gate.supabase
+    .from("tutor_flags")
+    .select("id, excerpt, seen_at, created_at")
+    .eq("child_id", childId)
+    .or(`seen_at.is.null,created_at.gte.${since}`)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  return (data ?? []) as FlagRow[];
+}
+
+/** 아이별 아직 확인하지 않은 걱정 이야기 수 (RLS로 자기 아이 것만) */
+export async function unseenFlagCounts(gate: Gate): Promise<Map<string, number>> {
+  const { data } = await gate.supabase.from("tutor_flags").select("child_id").is("seen_at", null).limit(500);
+  const counts = new Map<string, number>();
+  for (const r of (data ?? []) as { child_id: string }[]) counts.set(r.child_id, (counts.get(r.child_id) ?? 0) + 1);
+  return counts;
 }
 
 /** 수업(복습 놀이·미리보기 제외)을 통과한 목표 */

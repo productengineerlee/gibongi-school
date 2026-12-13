@@ -5,7 +5,9 @@ import { Jaryong } from "@/components/hanja/Jaryong";
 import { josa } from "@/lib/tutor/diagnosis";
 import { getChild, getParent } from "@/lib/tutor/server";
 import { diagnosisState } from "@/lib/tutor/diagnosis-store";
-import { todayView } from "@/lib/tutor/lesson-store";
+import { loadMastery, todayView } from "@/lib/tutor/lesson-store";
+import { buildProgressMap } from "@/lib/tutor/progress-map";
+import { StarMap } from "@/components/tutor/StarMap";
 import { TodayCard, todayLine } from "@/components/tutor/TodayCard";
 
 /** 자룡이 홈: 진단 놀이, 진단을 마친 뒤에는 서버가 고른 오늘의 수업 (lib/tutor/progression.ts). */
@@ -19,6 +21,7 @@ export default async function ChildHomePage({ params }: { params: Promise<{ chil
   const state = await diagnosisState(gate, child.id);
   const done = state.phase === "finished";
   const today = done ? await todayView(gate, child) : null;
+  const stages = done ? buildProgressMap((await loadMastery(gate, child.id)).map, child.max_stage) : null;
 
   return (
     <TutorPage>
@@ -58,6 +61,8 @@ export default async function ChildHomePage({ params }: { params: Promise<{ chil
           </p>
         </Panel>
       )}
+
+      {stages && <StarMap stages={stages} />}
 
       <p className="text-center text-sm text-[var(--ink-faint)]">
         <Link href="/tutor/parent" className="text-[var(--composite)] hover:underline">
