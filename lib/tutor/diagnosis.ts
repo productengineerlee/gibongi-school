@@ -127,7 +127,8 @@ const countTemplate =
       objectiveId,
       target: "calc",
       format: "count",
-      say: `${josa(thing, "이", "가")} 모두 몇 개인지, 하나씩 눌러서 세어 볼까?`,
+      // 하나씩 세라고 시키지 않는다: 바로 아는지(강한 정답) 보려는 문항이다. 세는 아이는 눌러서 셀 수 있다
+      say: `${josa(thing, "이", "가")} 모두 몇 개일까? 눌러서 세어 봐도 좋아.`,
       text: `${josa(thing, "은", "는")} 모두 몇 개?`,
       scene: { kind: "objects", thing, count: n, layout },
       choices: null,
@@ -799,13 +800,19 @@ export function nextModule(done: ModuleResult[]): ModuleId | null {
   return unusedIn(target) ?? unusedIn(stage) ?? unusedIn(stage - 1) ?? unusedIn(stage + 1);
 }
 
+export type StopReason = "wrong_streak" | "refused" | "hesitation";
+
 /** 지친 신호: 연속 3문항 오답·무응답, "싫어/그만" 2번, 30초 넘게 머뭇거림 2번 */
-export function shouldStopEarly(judged: Judged[]): boolean {
+export function stopReason(judged: Judged[]): StopReason | null {
+  if (judged.filter((j) => j.refused).length >= 2) return "refused";
   const tail = judged.slice(-3);
-  if (tail.length === 3 && tail.every((j) => j.verdict === "wrong")) return true;
-  if (judged.filter((j) => j.refused).length >= 2) return true;
-  if (judged.filter((j) => j.seconds > 30).length >= 2) return true;
-  return false;
+  if (tail.length === 3 && tail.every((j) => j.verdict === "wrong")) return "wrong_streak";
+  if (judged.filter((j) => j.seconds > 30).length >= 2) return "hesitation";
+  return null;
+}
+
+export function shouldStopEarly(judged: Judged[]): boolean {
+  return stopReason(judged) !== null;
 }
 
 /**

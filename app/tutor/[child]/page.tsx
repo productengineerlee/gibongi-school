@@ -4,6 +4,7 @@ import { GateNotice, Panel, TutorPage } from "@/components/tutor/TutorChrome";
 import { Jaryong } from "@/components/hanja/Jaryong";
 import { josa } from "@/lib/tutor/diagnosis";
 import { getChild, getParent } from "@/lib/tutor/server";
+import { diagnosisState } from "@/lib/tutor/diagnosis-store";
 
 /** 자룡이 홈. 진단 놀이와 수업은 다음 개발 단계에서 붙는다. */
 export default async function ChildHomePage({ params }: { params: Promise<{ child: string }> }) {
@@ -13,6 +14,8 @@ export default async function ChildHomePage({ params }: { params: Promise<{ chil
 
   const child = await getChild(gate, childId);
   if (!child) notFound();
+  const state = await diagnosisState(gate, child.id);
+  const done = state.phase === "finished";
 
   return (
     <TutorPage>
@@ -27,19 +30,27 @@ export default async function ChildHomePage({ params }: { params: Promise<{ chil
         <h1 className="font-display text-[clamp(28px,5vw,40px)] font-bold leading-tight text-[var(--ink)]">
           안녕, {josa(child.nickname, "아", "야")}! 나는 자룡이야.
         </h1>
-        <p className="max-w-[40ch] text-[17px] leading-relaxed text-[var(--ink-soft)]">우리 먼저 재미있는 숫자 놀이를 해 볼까? 틀려도 괜찮아. 네가 어떻게 생각하는지 궁금해!</p>
-        <button
-          type="button"
-          disabled
-          className="rounded-2xl bg-[var(--prime)] px-8 py-4 font-display text-xl font-bold text-[var(--surface)] opacity-50"
-        >
-          숫자 놀이 시작 (준비 중)
-        </button>
+        <p className="max-w-[40ch] break-keep text-[17px] leading-relaxed text-[var(--ink-soft)]">
+          {done
+            ? "첫 숫자 놀이를 끝까지 해 줘서 고마워! 다음에는 같이 수업해 보자."
+            : state.phase === "in_progress"
+              ? "하던 숫자 놀이가 있어. 이어서 해 볼까?"
+              : "우리 먼저 재미있는 숫자 놀이를 해 볼까? 틀려도 괜찮아. 네가 어떻게 생각하는지 궁금해!"}
+        </p>
+        {done ? (
+          <button type="button" disabled className="rounded-2xl bg-[var(--prime)] px-8 py-4 font-display text-xl font-bold text-[var(--surface)] opacity-50">
+            수업 (준비 중)
+          </button>
+        ) : (
+          <Link href={`/tutor/${child.id}/diagnosis`} className="rounded-2xl bg-[var(--prime)] px-8 py-4 font-display text-xl font-bold text-[var(--surface)] shadow-[var(--shadow)]">
+            {state.phase === "in_progress" ? "숫자 놀이 이어 하기" : "숫자 놀이 시작"}
+          </Link>
+        )}
       </div>
 
       <Panel title="오늘의 수업">
-        <p className="text-sm leading-relaxed text-[var(--ink-soft)]">
-          첫 숫자 놀이(진단)를 마치면 여기에 오늘의 수업과 단원 지도가 나타나요. 하루 수업 시간은 {child.daily_minutes}분이에요.
+        <p className="break-keep text-sm leading-relaxed text-[var(--ink-soft)]">
+          {done ? "수업은 다음 개발 단계에서 열려요." : "첫 숫자 놀이(진단)를 마치면 여기에 오늘의 수업과 단원 지도가 나타나요."} 하루 수업 시간은 {child.daily_minutes}분이에요.
         </p>
       </Panel>
 

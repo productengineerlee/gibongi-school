@@ -66,3 +66,10 @@ export function parseChildForm(form: FormData): { ok: true; value: ChildInput } 
 
   return { ok: true, value: { nickname, grade: grade as Grade, voice_mode: voiceMode as VoiceMode, daily_minutes: minutes, max_stage: maxStage } };
 }
+
+/** 이름 뒤 부르는 말: 받침이 있으면 "아", 없으면 "야" (로하야, 지민아) */
+export function callName(name: string) {
+  const code = name.trim().slice(-1).charCodeAt(0) - 0xac00;
+  if (code < 0 || code > 11171) return name;
+  return `${name}${code % 28 === 0 ? "야" : "아"}`;
+}
