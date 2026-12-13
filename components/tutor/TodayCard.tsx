@@ -3,6 +3,7 @@ import { objectiveById } from "@/lib/tutor/curriculum";
 import type { TodayView } from "@/lib/tutor/lesson-store";
 import { LESSON_KIND_LABEL } from "@/lib/tutor/progression";
 import { isScriptObjective } from "@/lib/tutor/script";
+import { TIME_UP } from "@/lib/tutor/feelings";
 import { Panel } from "./TutorChrome";
 
 const BIG_BUTTON = "rounded-2xl bg-[var(--prime)] px-8 py-4 font-display text-xl font-bold text-[var(--surface)] shadow-[var(--shadow)]";
@@ -10,9 +11,9 @@ const BIG_BUTTON = "rounded-2xl bg-[var(--prime)] px-8 py-4 font-display text-xl
 /** 아이에게 하는 말 (자룡이 말풍선 아래 큰 글씨) */
 export function todayLine(view: Extract<TodayView, { ok: true }>): string {
   const { plan, script, minutesLeft } = view;
-  if (minutesLeft <= 0) return "오늘은 열심히 했어! 자룡이가 졸려. 내일 또 만나!";
+  if (minutesLeft <= 0) return TIME_UP;
   if (plan.kind === "lesson" && script) return `오늘은 '${script.title}' 해 볼까?`;
-  if (plan.kind === "lesson") return "자룡이가 다음 수업을 준비하고 있어! 그동안 배운 걸로 놀이하자.";
+  if (plan.kind === "lesson") return view.practiceItems > 0 ? "자룡이가 다음 수업을 준비하고 있어! 그동안 배운 걸로 놀이하자." : "자룡이가 다음 수업을 준비하고 있어! 조금만 기다려 줘.";
   return "와, 정말 많이 배웠구나! 오늘은 배운 걸로 재미있는 놀이를 하자.";
 }
 
@@ -40,7 +41,11 @@ export function TodayCard({ view, childId }: { view: TodayView; childId: string 
   return (
     <Panel title="오늘의 수업">
       <div className="flex flex-col items-center gap-3 text-center">
-        {hasLesson ? (
+        {timeUp ? (
+          <button type="button" disabled className={`${BIG_BUTTON} opacity-50`}>
+            내일 또 만나!
+          </button>
+        ) : hasLesson ? (
           <Link href={`/tutor/${childId}/lesson`} className={BIG_BUTTON}>
             수업 시작
           </Link>

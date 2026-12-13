@@ -14,6 +14,7 @@
 import { josa, type Scene } from "./diagnosis";
 import type { LessonKind } from "./progression";
 import type { LessonOutcome } from "./quiz";
+import type { EndReason, Mood } from "./feelings";
 import { sceneData, type Script } from "./script";
 
 type Step = Script["steps"][number];
@@ -83,6 +84,9 @@ export function lessonBeats(script: Script, kind: LessonKind, blocks: { warmup: 
       return [...warmup, ...review, goal, story, ...steps, think, ...ways, doubt, ...quiz, closing];
   }
 }
+
+/** 마무리 단계 번호 (없으면 -1: 복습 놀이) */
+export const closingAt = (beats: Beat[]) => beats.findIndex((b) => b.kind === "closing");
 
 /** 문제 칸인지 (warmup·quiz) */
 export const isItemBeat = (b: Beat): b is Extract<Beat, { kind: "items" | "quiz" }> => b.kind === "items" || b.kind === "quiz";
@@ -233,6 +237,14 @@ export type LessonState = {
   sound?: number;
   /** 퀴즈를 마쳤을 때의 결과 (학습목표는 그때 바로 갱신한다) */
   outcome?: LessonOutcome | null;
+  /** 지친 신호 (lib/tutor/feelings.ts) */
+  mood?: Mood;
+  /** 쉬기를 물어보고 답을 기다리는 중 */
+  rest?: boolean;
+  /** 시간이 되거나 그만하기로 해서 마무리 문제로 건너뛰었을 때, 다음에 이어 할 자리 */
+  resume?: { at: number; part: DoubtPart | null; item: { idx: number; hint: number } | null } | null;
+  /** 왜 일찍 마무리하는지 */
+  endReason?: EndReason | null;
 };
 
 export function freshState(preview = false, blocks: { warmup: boolean; quiz: boolean } = { warmup: false, quiz: false }): LessonState {

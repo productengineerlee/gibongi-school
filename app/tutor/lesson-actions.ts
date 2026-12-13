@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  closingAt,
   freshState,
   isItemBeat,
   judgeBeat,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/tutor/lesson";
 import {
   approvedScript,
+  endSession,
   ensureSession,
   getLesson,
   insertItems,
@@ -30,6 +32,7 @@ import {
   saveItemAnswer,
   stopOpenLessons,
   stopPreviewLessons,
+  tickSession,
   todayView,
   updateMastery,
   type LessonRow,
@@ -57,11 +60,30 @@ import { hasBank } from "@/lib/tutor/items";
 import { isScriptObjective, type Script } from "@/lib/tutor/script";
 import { isAdmin } from "@/lib/tutor/script-store";
 import { getChild, getParent, isUuid } from "@/lib/tutor/server";
+import {
+  calmMood,
+  DEFAULT_STUCK,
+  DEFAULT_TIRED,
+  moodAction,
+  noteMood,
+  PAUSE_BYE,
+  REST_ASK,
+  REST_MORE,
+  SLEEPY_BYE,
+  SLEEPY_LEAD,
+  SLEEPY_PRACTICE_BYE,
+  STOP_LEAD,
+  TIME_UP,
+  type EndReason,
+  type MoodSignal,
+} from "@/lib/tutor/feelings";
 
 /**
  * 수업 서버 액션. 오늘 할 것은 서버가 정하고(진도 엔진: 수업, 또는 수업이 없는 날의 복습 놀이),
  * 아이 답의 판정·힌트 단계·진행 위치·생각 기록·학습목표 갱신도 서버가 한다.
  * 화면은 단계 목록(beats)과 서버가 돌려준 말·위치·지금 문제(정답 없음)만 따른다.
+ * 하루 수업 시간과 지친 신호(lib/tutor/feelings.ts)도 서버가 본다: 시간이 되거나 그만하기로 하면
+ * 맞힐 수 있는 마무리 문제로 끝내고, 하던 자리는 남겨 두었다가 다음에 이어 한다.
  */
 
 type Gate = Extract<Awaited<ReturnType<typeof getParent>>, { ok: true }>;
@@ -81,8 +103,14 @@ export type LessonStart =
       preview: boolean;
       /** 끝 인사 */
       bye: string;
+      /** 쉬기를 제안하는 말 ('그만할래'를 눌렀을 때) */
+      tired: string;
+      /** 지난번에 멈춘 수업을 이어 하는지 */
+      resumed: boolean;
     }
-  | { ok: false; error: string; reason?: "no_script" | "not_ready" };
+  | { ok: false; error: string; reason?: StartFail };
+
+type StartFail = "no_script" | "not_ready" | "time_up";
 
 export type StepReply =
   | {
@@ -97,10 +125,16 @@ export type StepReply =
       stars: number | null;
       /** 끝났을 때 오늘 목표를 해냈는지 (복습 놀이·퀴즈 없는 수업은 null) */
       passed: boolean | null;
+      /** 쉬기를 물어봤다 (화면은 '조금 더 할래'·'그만할래'를 보인다) */
+      rest: boolean;
+      /** 끝났지만 하던 수업은 다음에 이어 한다 */
+      paused: boolean;
+      /** 끝 인사를 바꿀 때 (시간이 됨·그만함) */
+      bye: string | null;
     }
   | { ok: false; error: string; at?: number; part?: DoubtPart | null; item?: ItemView | null };
 
-const fail = (error: string, reason?: "no_script" | "not_ready"): LessonStart => ({ ok: false, error, reason });
+const fail = (error: string, reason?: StartFail): LessonStart => ({ ok: false, error, reason });
 
 type LessonShape = Pick<LessonRow, "kind" | "objective_id" | "seed"> & { state: Pick<LessonState, "warmup" | "quiz"> };
 
@@ -114,7 +148,32 @@ function beatsOf(lesson: LessonShape, script: Script | null): Beat[] {
 function phaseOf(beats: Beat[], state: LessonState): string {
   const b = beats[state.at];
   if (!b) return "done";
-  return isItemBeat(b) && state.item ? `${b.key}#${state.item.idx}.${state.item.hint}` : b.key;
+  const here = isItemBeat(b) && state.item ? `${b.key}#${state.item.idx}.${state.item.hint}` : b.key;
+  return state.rest ? `${here}!rest` : here;
+}
+
+/**
+ * 일찍 마무리: 마무리 문제(맞힐 수 있는 쉬운 문제)로 건너뛰고, 지금 자리는 다음에 이어 하도록 남긴다.
+ * 복습 놀이처럼 마무리 단계가 없으면 바로 끝낸다. 이미 마무리 중이면 그대로 둔다.
+ */
+function wrapUp(beats: Beat[], state: LessonState, reason: EndReason): { state: LessonState; lead: string } {
+  const closing = closingAt(beats);
+  const lead = reason === "time" ? SLEEPY_LEAD : STOP_LEAD;
+  const base: LessonState = { ...state, rest: false, endReason: reason };
+  if (closing < 0) return { state: { ...base, at: beats.length, part: null, item: null }, lead: "" };
+  if (state.at >= closing || state.resume) return { state: base, lead: "" };
+  return {
+    state: { ...base, at: closing, part: null, item: null, resume: { at: state.at, part: state.part, item: state.item ?? null } },
+    lead,
+  };
+}
+
+/** 끝 인사: 일찍 마무리했으면 바꾼다 (null이면 대본 그대로) */
+function byeFor(kind: PlayKind, state: LessonState, paused: boolean): string | null {
+  if (!state.endReason) return null;
+  if (kind === "practice") return state.endReason === "time" ? SLEEPY_PRACTICE_BYE : PRACTICE_BYE;
+  if (!paused) return null;
+  return state.endReason === "time" ? SLEEPY_BYE : PAUSE_BYE;
 }
 
 /** 화면이 보내는 단계 열쇠 */
@@ -194,6 +253,7 @@ export async function startLesson(childId: string, previewObjective?: string): P
 
   let lesson: LessonRow | null = null;
   let script: Script | null = null;
+  let resumed = false;
 
   if (previewObjective) {
     if (!isScriptObjective(previewObjective)) return fail("대본 차시가 아니에요.");
@@ -209,12 +269,14 @@ export async function startLesson(childId: string, previewObjective?: string): P
     if (!today.ok) return fail("수업 표가 아직 없어요. supabase/tutor.sql을 다시 실행해 주세요.");
     const plan = today.plan;
     if (plan.kind === "needs_diagnosis") return fail("먼저 숫자 놀이를 해요.", "not_ready");
+    if (today.minutesLeft <= 0) return fail(TIME_UP, "time_up");
     const { map } = await loadMastery(gate, child.id);
 
     if (plan.kind === "lesson" && today.script) {
       script = await lessonScript(gate, today.script.id);
       if (!script) return fail("수업 대본을 읽지 못했어요.");
       lesson = await openLesson(gate, child.id, { objectiveId: plan.objectiveId, scriptId: today.script.id });
+      resumed = Boolean(lesson);
       if (!lesson) {
         await stopOpenLessons(gate, child.id);
         lesson = await createLesson(gate, child.id, {
@@ -227,6 +289,7 @@ export async function startLesson(childId: string, previewObjective?: string): P
       }
     } else if (today.practiceItems > 0) {
       lesson = await openLesson(gate, child.id, "practice");
+      resumed = Boolean(lesson);
       if (!lesson) {
         await stopOpenLessons(gate, child.id);
         const first = warmupSpecs(plan.verify, plan.reviews, map, 1, WARMUP_IN_PRACTICE)[0];
@@ -245,6 +308,8 @@ export async function startLesson(childId: string, previewObjective?: string): P
     }
   }
   if (!lesson) return fail("수업을 시작하지 못했어요. 잠시 뒤에 다시 해 주세요.");
+  // 들어온 때부터 하루 시간을 잰다 (들어오기 전 시간은 더하지 않는다)
+  if (!previewObjective) await tickSession(gate, child.id, new Date(), false);
 
   const beats = beatsOf(lesson, script);
   const state: LessonState = { ...freshState(), ...lesson.state };
@@ -263,6 +328,8 @@ export async function startLesson(childId: string, previewObjective?: string): P
     item: row && beats[state.at] && isItemBeat(beats[state.at]) ? itemView(row) : null,
     preview: Boolean(state.preview),
     bye: script?.closing.bye ?? PRACTICE_BYE,
+    tired: script?.feelings.tired ?? DEFAULT_TIRED,
+    resumed: resumed && (state.at ?? 0) > 0,
   };
 }
 
@@ -276,8 +343,9 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
   if (!isUuid(lessonId) || !Number.isInteger(at)) return { ok: false, error: "수업을 찾지 못했어요." };
 
   const lesson = await getLesson(gate, lessonId);
-  if (!lesson || !(await getChild(gate, lesson.child_id))) return { ok: false, error: "수업을 찾지 못했어요." };
-  if (lesson.status !== "in_progress") return { ok: true, result: "ok", line: "", at, part: null, item: null, done: true, stars: null, passed: null };
+  const child = lesson ? await getChild(gate, lesson.child_id) : null;
+  if (!lesson || !child) return { ok: false, error: "수업을 찾지 못했어요." };
+  if (lesson.status !== "in_progress") return finishedReply(at);
   let script: Script | null = null;
   if (lesson.kind !== "practice") {
     script = lesson.script_id ? await lessonScript(gate, lesson.script_id) : null;
@@ -285,7 +353,9 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
   }
 
   const beats = beatsOf(lesson, script);
-  const state: LessonState = { ...freshState(), ...lesson.state };
+  const loaded: LessonState = { ...freshState(), ...lesson.state };
+  // 쉬기를 물어본 뒤 답 대신 문제를 풀면 '조금 더 할래'로 본다
+  const state: LessonState = loaded.rest ? { ...loaded, rest: false, mood: { ...(loaded.mood ?? calmMood()), restOffered: true } } : loaded;
   const beat = beats[state.at];
   const rows = beats.some(isItemBeat) ? await lessonItems(gate, lesson.id) : [];
   const staleReply = (s: LessonState, list: ItemRow[]): StepReply => {
@@ -312,6 +382,8 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
   let answered: { row: ItemRow; hint: number; misconceptionId: string | null; countedOneByOne: boolean; finished: ItemRow | null } | null = null;
   let scriptTrace: ReturnType<typeof judgeBeat>["trace"] = null;
   let quizFinished = false;
+  /** 지친 신호로 볼 답 (듣기·다음은 없음) */
+  let signal: MoodSignal | null = null;
 
   if (isItemBeat(beat)) {
     const row = rowOf(rows, state.item?.idx);
@@ -322,6 +394,7 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
     const misconceptionId = row.misconceptionId ?? att.misconceptionId;
     line = att.line;
     result = att.correct ? "right" : att.done ? "shown" : "not_yet";
+    signal = { finished: att.done, solved: att.correct, answered: clean.given !== null, seconds: clean.seconds };
     if (!att.done) {
       answered = { row, hint: att.hint, misconceptionId, countedOneByOne: counted, finished: null };
       next = { ...state, item: { idx: row.idx, hint: att.hint } };
@@ -348,6 +421,9 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
     line = outcome.line;
     scriptTrace = outcome.trace;
     next = nextState(state, beat, outcome);
+    if (result === "right" || result === "not_yet" || result === "shown") {
+      signal = { finished: outcome.advance, solved: result === "right", answered: clean.given !== null, seconds: clean.seconds };
+    }
     if (outcome.trace?.sound === true && (beat.kind === "think" || (beat.kind === "doubt" && part === "claim"))) next.sound = (state.sound ?? 0) + 1;
   }
 
@@ -366,7 +442,33 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
     }
   }
 
+  // 지친 신호와 하루 시간: 문제(단계)를 마친 자리에서만 마무리로 건너뛴다
+  const moodBefore = state.mood ?? calmMood();
+  const moodAfter = signal ? noteMood(moodBefore, signal) : moodBefore;
+  next.mood = moodAfter;
+  let rest = false;
+  const used = state.preview ? 0 : await tickSession(gate, child.id, now);
+  const timeUp = !state.preview && used >= child.daily_minutes * 60;
+  const boundary = next.at !== state.at || Boolean(answered?.finished);
+  if (next.at < beats.length) {
+    const act = moodAction(moodBefore, moodAfter);
+    if (timeUp && boundary) {
+      const w = wrapUp(beats, next, "time");
+      next = w.state;
+      if (w.lead) line = `${line} ${w.lead}`;
+    } else if (act === "rest" && beats[next.at].kind !== "closing" && !next.resume) {
+      rest = true;
+      next = { ...next, rest: true, mood: { ...moodAfter, restOffered: true } };
+      line = `${line} ${script?.feelings.tired ?? DEFAULT_TIRED} ${REST_ASK}`;
+    } else if (act === "stuck" && next.item) {
+      line = `${line} ${script?.feelings.stuck ?? DEFAULT_STUCK}`;
+    }
+  }
+
   const done = next.at >= beats.length;
+  // 일찍 마무리한 수업은 끝나도 닫지 않고, 남겨 둔 자리로 돌려 두었다가 다음에 이어 한다 (미리보기는 그냥 닫는다)
+  const paused = done && Boolean(next.resume) && !state.preview;
+  const saved: LessonState = paused ? { ...next, ...next.resume!, resume: null, rest: false, endReason: null, mood: calmMood() } : next;
   const outcome = next.outcome ?? null;
   const practiceRight = newRows.filter((r) => r.verdict === "strong" || r.verdict === "weak").length;
   const finalResult =
@@ -381,10 +483,10 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
   const { data: updated, error } = await gate.supabase
     .from("tutor_lessons")
     .update({
-      state: next,
-      phase: phaseOf(beats, next),
-      ...(quizFinished || done ? { result: finalResult } : {}),
-      ...(done ? { status, finished_at: now.toISOString() } : {}),
+      state: saved,
+      phase: phaseOf(beats, saved),
+      ...(quizFinished || (done && !paused) ? { result: finalResult } : {}),
+      ...(done && !paused ? { status, finished_at: now.toISOString() } : {}),
     })
     .eq("id", lesson.id)
     .eq("status", "in_progress")
@@ -464,6 +566,7 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
       });
     }
   }
+  if (done && !state.preview) await endSession(gate, child.id, next.endReason ?? "done", now);
   if (done || masteryChanged) revalidatePath("/tutor", "layout");
 
   const nextRow = rowOf(newRows, next.item?.idx);
@@ -475,7 +578,84 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
     part: next.part,
     item: nextRow && !done && isItemBeat(beats[next.at]) ? itemView(nextRow) : null,
     done,
-    stars: done ? (lesson.kind === "practice" ? 3 : (outcome?.stars ?? 3)) : null,
-    passed: done ? (outcome ? outcome.passed : null) : null,
+    stars: done && !paused ? (lesson.kind === "practice" ? 3 : (outcome?.stars ?? 3)) : null,
+    passed: done && !paused ? (outcome ? outcome.passed : null) : null,
+    rest,
+    paused,
+    bye: done ? byeFor(lesson.kind, next, paused) : null,
+  };
+}
+
+const finishedReply = (at: number): StepReply => ({ ok: true, result: "ok", line: "", at, part: null, item: null, done: true, stars: null, passed: null, rest: false, paused: false, bye: null });
+
+/**
+ * 쉬기 고르기: '조금 더 할래'면 지금 문제를 계속하고, '그만할래'면 마무리 문제로 건너뛴다 (하던 자리는 다음에 이어 한다).
+ * 아이가 언제든 '그만할래'를 누를 수 있다.
+ */
+export async function lessonRest(lessonId: string, choice: "more" | "stop"): Promise<StepReply> {
+  const gate = await getParent();
+  if (!gate.ok) return { ok: false, error: "로그인이 필요해요." };
+  if (!isUuid(lessonId) || (choice !== "more" && choice !== "stop")) return { ok: false, error: "수업을 찾지 못했어요." };
+  const lesson = await getLesson(gate, lessonId);
+  const child = lesson ? await getChild(gate, lesson.child_id) : null;
+  if (!lesson || !child) return { ok: false, error: "수업을 찾지 못했어요." };
+  const state: LessonState = { ...freshState(), ...lesson.state };
+  if (lesson.status !== "in_progress") return finishedReply(state.at);
+  const script = lesson.kind !== "practice" && lesson.script_id ? await lessonScript(gate, lesson.script_id) : null;
+  if (lesson.kind !== "practice" && !script) return { ok: false, error: "수업 대본이 바뀌었어요. 처음 화면에서 다시 시작해 주세요." };
+  const beats = beatsOf(lesson, script);
+  const now = new Date();
+  if (!state.preview) await tickSession(gate, child.id, now);
+
+  let next: LessonState;
+  let line: string;
+  if (choice === "more") {
+    // 자룡이가 먼저 물어본 것이면 이번 수업에서 다시 묻지 않는다 (아이가 스스로 누른 '그만할래'는 세지 않는다)
+    const m = state.mood ?? calmMood();
+    next = { ...state, rest: false, mood: { ...m, streak: 0, slow: 0, restOffered: m.restOffered || Boolean(state.rest) } };
+    line = REST_MORE;
+  } else {
+    const w = wrapUp(beats, state, "tired");
+    next = w.state;
+    line = w.lead || (next.at < beats.length ? STOP_LEAD : "");
+  }
+  const done = next.at >= beats.length;
+  const paused = done && Boolean(next.resume) && !state.preview;
+  const saved: LessonState = paused ? { ...next, ...next.resume!, resume: null, rest: false, endReason: null, mood: calmMood() } : next;
+  const rows = beats.some(isItemBeat) ? await lessonItems(gate, lesson.id) : [];
+  const right = rows.filter((r) => r.verdict === "strong" || r.verdict === "weak").length;
+
+  const { data: updated, error } = await gate.supabase
+    .from("tutor_lessons")
+    .update({
+      state: saved,
+      phase: phaseOf(beats, saved),
+      // 마무리 단계가 없는 복습 놀이는 여기서 끝난다 (푼 문제는 이미 학습목표에 들어갔다)
+      ...(done && !paused ? { status: lesson.kind === "practice" ? "passed" : "stopped", finished_at: now.toISOString(), result: lesson.kind === "practice" ? { practice: true, right, total: rows.length } : { scriptDone: false, quiz: null } } : {}),
+    })
+    .eq("id", lesson.id)
+    .eq("status", "in_progress")
+    .eq("phase", lesson.phase)
+    .select("id");
+  if (error) return { ok: false, error: "기록을 저장하지 못했어요." };
+  const current: LessonState = updated?.length ? next : { ...freshState(), ...((await getLesson(gate, lesson.id))?.state ?? state) };
+  if (done && !state.preview) {
+    await endSession(gate, child.id, "tired", now);
+    revalidatePath("/tutor", "layout");
+  }
+  const row = rowOf(rows, current.item?.idx);
+  return {
+    ok: true,
+    result: "ok",
+    line,
+    at: current.at,
+    part: current.part,
+    item: row && !done && beats[current.at] && isItemBeat(beats[current.at]) ? itemView(row) : null,
+    done,
+    stars: null,
+    passed: null,
+    rest: false,
+    paused,
+    bye: done ? byeFor(lesson.kind, next, paused) : null,
   };
 }

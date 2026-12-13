@@ -15,6 +15,7 @@ import { ScriptSchema, type Script } from "./script";
 import { BANKS } from "./items";
 import { WARMUP_IN_PRACTICE, warmupSpecs, type ItemRow, type ItemSpec } from "./quiz";
 import type { Verdict } from "./diagnosis";
+import { activeDelta, type EndReason } from "./feelings";
 
 type Gate = Extract<ParentGate, { ok: true }>;
 
@@ -244,16 +245,41 @@ export async function ensureSession(gate: Gate, childId: string, now = new Date(
   return (data as { id: string } | null)?.id ?? null;
 }
 
+type SessionRow = { id: string; active_seconds: number; last_seen_at: string };
+
+/**
+ * 하루 활동 시간을 쌓는다: 지난 요청부터 지금까지 (최대 IDLE_CAP_SECONDS). 오늘 쓴 초를 돌려준다.
+ * add=false면 시간을 더하지 않고 '지금 보고 있음'만 남긴다 (새로 들어온 때).
+ */
+export async function tickSession(gate: Gate, childId: string, now = new Date(), add = true): Promise<number> {
+  const day = kstDay(now);
+  await gate.supabase.from("tutor_sessions").upsert({ child_id: childId, day, last_seen_at: now.toISOString() }, { onConflict: "child_id,day", ignoreDuplicates: true });
+  const { data } = await gate.supabase.from("tutor_sessions").select("id, active_seconds, last_seen_at").eq("child_id", childId).eq("day", day).maybeSingle();
+  const row = data as SessionRow | null;
+  if (!row) return 0;
+  const active = row.active_seconds + (add ? activeDelta(row.last_seen_at, now) : 0);
+  await gate.supabase.from("tutor_sessions").update({ active_seconds: active, last_seen_at: now.toISOString() }).eq("id", row.id);
+  return active;
+}
+
+/** 오늘 수업을 어떻게 마쳤는지 (시간이 됨·지쳐서·다 함). 마지막 것으로 덮는다 */
+export async function endSession(gate: Gate, childId: string, reason: EndReason, now = new Date()): Promise<void> {
+  await gate.supabase.from("tutor_sessions").update({ end_reason: reason }).eq("child_id", childId).eq("day", kstDay(now));
+}
+
 export async function getLesson(gate: Gate, lessonId: string): Promise<LessonRow | null> {
   const { data } = await gate.supabase.from("tutor_lessons").select(LESSON_COLUMNS).eq("id", lessonId).maybeSingle();
   return (data as LessonRow | null) ?? null;
 }
 
+/** 멈춘 수업을 이어서 할 수 있는 시간 (시간이 돼서 멈춘 수업을 다음 날 이어 하도록 넉넉히) */
+export const RESUME_HOURS = 72;
+
 /**
- * 이어 할 수업: 같은 종류(수업은 같은 목표·같은 대본, 복습 놀이는 오늘 시작한 것)로 24시간 안에 시작했고 아직 안 끝난 것 (미리보기 제외)
+ * 이어 할 수업: 같은 종류(수업은 같은 목표·같은 대본, 복습 놀이는 오늘 시작한 것)로 RESUME_HOURS 안에 시작했고 아직 안 끝난 것 (미리보기 제외)
  */
 export async function openLesson(gate: Gate, childId: string, match: { objectiveId: string; scriptId: string } | "practice"): Promise<LessonRow | null> {
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const since = new Date(Date.now() - RESUME_HOURS * 3600 * 1000).toISOString();
   let q = gate.supabase.from("tutor_lessons").select(LESSON_COLUMNS).eq("child_id", childId).eq("status", "in_progress").gte("started_at", since);
   q = match === "practice" ? q.eq("kind", "practice") : q.eq("objective_id", match.objectiveId).eq("script_id", match.scriptId).neq("kind", "practice");
   const { data } = await q.order("started_at", { ascending: false }).limit(5);

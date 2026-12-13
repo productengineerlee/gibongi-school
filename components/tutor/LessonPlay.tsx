@@ -10,19 +10,22 @@ import type { ItemView } from "@/lib/tutor/quiz";
 import type { Scene as SceneData } from "@/lib/tutor/diagnosis";
 import { Scene } from "./Scene";
 import { ChoicePad, NumberPad } from "./AnswerPad";
+import { REST_ASK, RESUME_HELLO } from "@/lib/tutor/feelings";
 
 /**
  * 수업 화면 (대본 재생과 문제, AI 없음). 판정·힌트·진행 위치는 서버가 정하고, 화면은 돌려받은 말을 하고 다음 단계를 보여 준다.
  * 문제 칸(복습·빠른 확인·혼자 해 보기)은 서버가 보내 준 지금 문제(정답 없음)를 그린다.
  * 음성 중심 모드는 글을 숨기고 '다시 듣기'만, 글 모드는 자룡이 말을 글로도 보여 준다 (아이가 바꿀 수 있다).
+ * 지쳐 보이면(서버가 판단) 또는 아이가 '그만할래'를 누르면 쉬기를 묻는다: '조금 더 할래' / '오늘은 그만할래'.
  */
 
 export type LessonApi = {
   start: () => Promise<LessonStart>;
   step: (lessonId: string, at: number, key: string, input: BeatInput) => Promise<StepReply>;
+  rest: (lessonId: string, choice: "more" | "stop") => Promise<StepReply>;
 };
 
-type Phase = "intro" | "loading" | "beat" | "done" | "error";
+type Phase = "intro" | "loading" | "beat" | "rest" | "done" | "error";
 type Ready = Extract<LessonStart, { ok: true }>;
 
 const BIG = "rounded-3xl bg-[var(--prime)] px-10 py-5 font-display text-2xl font-bold text-[var(--surface)] shadow-[var(--shadow)] active:scale-95 disabled:opacity-50";
@@ -72,6 +75,11 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
   const [item, setItem] = useState<ItemView | null>(null);
   const [stars, setStars] = useState(3);
   const [passed, setPassed] = useState<boolean | null>(null);
+  const [paused, setPaused] = useState(false);
+  /** 다시 해 봐도 되는 오류인지 (시간이 다 됨·할 것 없음은 아니다) */
+  const [retryable, setRetryable] = useState(true);
+  /** 끝 인사를 바꿀 때 (시간이 됨·그만함) */
+  const byeOverride = useRef<string | null>(null);
 
   const readyAt = useRef(0);
 
@@ -112,7 +120,7 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
 
   /** 단계 보여 주기: 자룡이가 말하고, 말이 끝난 때부터 시간을 잰다 */
   const present = useCallback(
-    (l: Ready, nextAt: number, nextPart: DoubtPart | null, nextItem: ItemView | null) => {
+    (l: Ready, nextAt: number, nextPart: DoubtPart | null, nextItem: ItemView | null, lead = "") => {
       setAt(nextAt);
       setPart(nextPart);
       setItem(nextItem);
@@ -123,12 +131,13 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
       if (nextAt >= l.beats.length) {
         setPhase("done");
         setMood("happy");
-        talk(l.bye);
+        talk(byeOverride.current ?? l.bye);
         return;
       }
       setPhase("beat");
       readyAt.current = Date.now();
-      talk(beatSay(l.beats[nextAt], nextPart, nextItem), () => (readyAt.current = Date.now()));
+      const say = beatSay(l.beats[nextAt], nextPart, nextItem);
+      talk(lead ? `${lead} ${say}` : say, () => (readyAt.current = Date.now()));
     },
     [talk],
   );
@@ -138,11 +147,48 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
     const res = await api.start();
     if (!res.ok) {
       setError(res.error);
+      setRetryable(!res.reason);
       setPhase("error");
+      // 시간이 다 됐으면 자룡이가 직접 말한다
+      if (res.reason === "time_up") talk(res.error);
       return;
     }
     setLesson(res);
-    present(res, res.at, res.part, res.item);
+    present(res, res.at, res.part, res.item, res.resumed ? RESUME_HELLO : "");
+  }
+
+  /** 끝났으면 끝 인사·별을 정해 둔다 */
+  function noteDone(reply: Extract<StepReply, { ok: true }>) {
+    if (!reply.done) return;
+    setStars(reply.stars ?? 3);
+    setPassed(reply.passed);
+    setPaused(reply.paused);
+    byeOverride.current = reply.bye;
+  }
+
+  /** '그만할래': 쉬기를 묻는다 */
+  function askRest() {
+    if (!lesson || busy) return;
+    stopSpeaking();
+    setPhase("rest");
+    setMood("idle");
+    talk(`${lesson.tired} ${REST_ASK}`);
+  }
+
+  async function chooseRest(choice: "more" | "stop") {
+    if (!lesson || busy) return;
+    setBusy(true);
+    stopSpeaking();
+    const reply = await api.rest(lesson.lessonId, choice);
+    if (!reply.ok) {
+      setError(reply.error);
+      setPhase("error");
+      return;
+    }
+    noteDone(reply);
+    const go = () => present(lesson, reply.at, reply.part, reply.item);
+    if (reply.line) talk(reply.line, () => window.setTimeout(go, 300));
+    else go();
   }
 
   async function send(given: string | null) {
@@ -164,11 +210,18 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
     }
     const good = reply.result === "right" || reply.result === "ask_count";
     setMood(good ? "happy" : "idle");
-    if (reply.done) {
-      setStars(reply.stars ?? 3);
-      setPassed(reply.passed);
-    }
+    noteDone(reply);
     const moveOn = () => {
+      if (reply.rest) {
+        // 쉬기를 물었다: 고를 때까지 기다린다 (자리는 서버가 그대로 두었다)
+        setAt(reply.at);
+        setPart(reply.part);
+        setItem(reply.item);
+        setBusy(false);
+        setMood("idle");
+        setPhase("rest");
+        return;
+      }
       if (reply.at !== at || reply.part !== part || (reply.item?.idx ?? null) !== (item?.idx ?? null)) present(lesson, reply.at, reply.part, reply.item);
       else {
         // 같은 단계 다시: 그림을 새로 그리고(누른 표시 지우기) 시간을 다시 잰다
@@ -199,9 +252,16 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
             ))}
           </div>
         )}
-        <button type="button" onClick={() => setShowText((v) => !v)} className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--ink-soft)]">
-          {showText ? "🔊 소리만" : "가 글도 보기"}
-        </button>
+        <div className="flex items-center gap-2">
+          {phase === "beat" && (
+            <button type="button" disabled={busy} onClick={askRest} className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--ink-soft)] disabled:opacity-50">
+              그만할래
+            </button>
+          )}
+          <button type="button" onClick={() => setShowText((v) => !v)} className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--ink-soft)]">
+            {showText ? "🔊 소리만" : "가 글도 보기"}
+          </button>
+        </div>
       </div>
 
       {lesson?.preview && <p className="rounded-lg bg-[#FFF3C4] px-3 py-2 text-center text-xs text-[#7A5B00]">관리자 미리보기: 이 수업은 진도와 보고서에 쓰지 않아요.</p>}
@@ -209,13 +269,13 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
       {/* 자룡이와 말풍선 */}
       <div className="flex items-end gap-3">
         <button type="button" onClick={() => talk(message)} aria-label="자룡이 말 다시 듣기" className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--prime)]">
-          <Jaryong mood={shownMood} size={phase === "beat" ? 96 : 140} />
+          <Jaryong mood={shownMood} size={phase === "beat" || phase === "rest" ? 96 : 140} />
         </button>
         <div
           aria-live="polite"
           className="relative mb-4 min-w-0 flex-1 break-keep rounded-2xl rounded-bl-sm border-2 border-[#E2B53A] bg-[var(--surface)] px-4 py-3 text-[18px] font-medium leading-snug text-[var(--ink)] shadow-[var(--shadow)]"
         >
-          {phase === "beat" && !showText ? (
+          {(phase === "beat" || phase === "rest") && !showText ? (
             <button type="button" onClick={() => talk(message)} className="flex items-center gap-2 text-[var(--composite)]">
               🔊 <span className="text-[var(--ink-soft)]">다시 듣기</span>
             </button>
@@ -239,12 +299,32 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
       {phase === "beat" && beat && isItemBeat(beat) && item && <ItemBeatView key={`${at}-${item.idx}-${attempt}`} item={item} busy={busy} onTaps={setTaps} send={send} />}
       {phase === "beat" && beat && !isItemBeat(beat) && <BeatView key={`${at}-${part}-${attempt}`} beat={beat} part={part} busy={busy} onTaps={setTaps} taps={taps} send={send} />}
 
+      {phase === "rest" && (
+        <div className="flex flex-col items-center gap-4 pt-6">
+          <button type="button" disabled={busy} onClick={() => chooseRest("more")} className={BIG}>
+            조금 더 할래 💪
+          </button>
+          <button type="button" disabled={busy} onClick={() => chooseRest("stop")} className="rounded-3xl border-2 border-[var(--border)] bg-[var(--surface)] px-8 py-4 font-display text-xl font-bold text-[var(--ink-soft)] disabled:opacity-50">
+            오늘은 그만할래 🌙
+          </button>
+        </div>
+      )}
+
       {phase === "done" && (
         <div className="flex flex-col items-center gap-6 pt-4">
-          <div className="text-5xl tracking-widest" aria-label={`별 ${stars}개`}>
-            {"⭐".repeat(stars)}
-          </div>
-          {passed !== null && <p className="text-base font-semibold text-[var(--ink-soft)]">{passed ? "오늘 목표를 해냈어요!" : "끝까지 열심히 했어요! 다음에 또 해 봐요."}</p>}
+          {paused ? (
+            <>
+              <div className="text-5xl" aria-label="오늘은 여기까지">
+                🌙
+              </div>
+              <p className="text-base font-semibold text-[var(--ink-soft)]">오늘은 여기까지! 다음에 이어서 해요.</p>
+            </>
+          ) : (
+            <div className="text-5xl tracking-widest" aria-label={`별 ${stars}개`}>
+              {"⭐".repeat(stars)}
+            </div>
+          )}
+          {!paused && passed !== null && <p className="text-base font-semibold text-[var(--ink-soft)]">{passed ? "오늘 목표를 해냈어요!" : "끝까지 열심히 했어요! 다음에 또 해 봐요."}</p>}
           <Link href={homeHref} onClick={() => stopSpeaking()} className="rounded-3xl bg-[var(--prime)] px-10 py-4 font-display text-xl font-bold text-[var(--surface)] shadow-[var(--shadow)]">
             처음으로
           </Link>
@@ -255,9 +335,11 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
         <div className="flex flex-col items-center gap-4 pt-6 text-center">
           <p className="break-keep text-[var(--ink-soft)]">{error}</p>
           <div className="flex gap-3">
-            <button type="button" onClick={begin} className="rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-6 py-3 font-semibold">
-              다시 해 보기
-            </button>
+            {retryable && (
+              <button type="button" onClick={begin} className="rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-6 py-3 font-semibold">
+                다시 해 보기
+              </button>
+            )}
             <Link href={homeHref} className="rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-6 py-3 font-semibold">
               처음으로
             </Link>

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { clientItem, computeResult, cleanAnswer, itemOf, itemSeed, judgeRow, planNext, type AnswerInput, type ClientItem, type ItemRow } from "@/lib/tutor/assessment";
 import { diagnosisState, getAssessment, getRows, isStale } from "@/lib/tutor/diagnosis-store";
+import { tickSession } from "@/lib/tutor/lesson-store";
 import { getChild, getParent, isUuid } from "@/lib/tutor/server";
 
 export type DiagnosisStep = { ok: true; assessmentId?: string; next: ClientItem | null; done: boolean } | { ok: false; error: string };
@@ -61,6 +62,8 @@ export async function startDiagnosis(childId: string): Promise<DiagnosisStep> {
   const state = await diagnosisState(gate, childId);
   if (state.phase === "table_missing") return fail("진단 표가 아직 없어요. supabase/tutor.sql을 다시 실행해 주세요.");
   if (state.phase === "finished") return { ok: true, next: null, done: true };
+  // 진단 놀이 시간도 하루 수업 시간에 넣는다 (들어온 때는 더하지 않는다)
+  await tickSession(gate, childId, new Date(), false);
 
   if (state.phase === "in_progress") {
     const a = state.assessment;
@@ -92,6 +95,7 @@ export async function answerDiagnosis(assessmentId: string, idx: number, input: 
   const rows = await getRows(gate, a.id);
   const row = rows.find((r) => r.idx === idx);
   if (!row) return fail("문제를 찾지 못했어요.");
+  await tickSession(gate, a.child_id);
 
   if (!row.answered_at) {
     const ans = cleanAnswer(input);
