@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { RULES, type Unit } from "@/lib/hanja/grade8";
-import { nextChars, rulesDone, usePath, type LearningPath } from "@/lib/hanja/path";
+import { nextChars, usePath, type LearningPath } from "@/lib/hanja/path";
 import { studyQuery } from "@/lib/hanja/sets";
 import { useMounted, useProgress, type Progress } from "@/lib/hanja/store";
 import { GradeProgress, UnitBadge } from "./Badges";
 import { Loading } from "./Tutor";
 
-/** 학습 지도: 필순 7원칙 → 8급 묶음(사이사이 아빠 추천) 순서로 보여 준다. */
+/** 학습 지도: 필순 7원칙(선택) · 8급 묶음(사이사이 아빠 추천) 순서로 보여 준다. */
 export function HanjaMap() {
   const mounted = useMounted();
   const { path, ready } = usePath();
@@ -18,7 +18,6 @@ export function HanjaMap() {
 }
 
 function MapView({ path, progress }: { path: LearningPath; progress: Progress }) {
-  const open = rulesDone(progress);
   const next = nextChars(path, progress, 1)[0];
   return (
     <div className="flex flex-col gap-6">
@@ -41,7 +40,7 @@ function MapView({ path, progress }: { path: LearningPath; progress: Progress })
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-lg">✍️</span>
             <b className="text-[var(--ink)]">필순 7원칙</b>
-            <span className="rounded-full bg-[#2BA3AE] px-2 py-0.5 text-[11px] font-bold text-white">필수</span>
+            <span className="rounded-full bg-[#2BA3AE]/15 px-2 py-0.5 text-[11px] font-bold text-[#1E7A83]">선택</span>
             <span className="font-mono-num ml-auto text-xs text-[var(--ink-soft)]">
               {progress.rules.length}/{RULES.length}
             </span>
@@ -60,21 +59,21 @@ function MapView({ path, progress }: { path: LearningPath; progress: Progress })
           </div>
         </li>
         {path.units.map((u) => (
-          <UnitRow key={u.id} unit={u} path={path} progress={progress} next={next} open={open} />
+          <UnitRow key={u.id} unit={u} path={path} progress={progress} next={next} />
         ))}
       </ol>
     </div>
   );
 }
 
-function UnitRow({ unit, path, progress, next, open }: { unit: Unit; path: LearningPath; progress: Progress; next?: string; open: boolean }) {
+function UnitRow({ unit, path, progress, next }: { unit: Unit; path: LearningPath; progress: Progress; next?: string }) {
   const chars = [...unit.chars];
   const learned = chars.filter((c) => progress.learned.includes(c)).length;
   const current = !!next && chars.includes(next);
   const q = studyQuery(unit.chars);
   return (
     <li
-      className={`flex flex-col gap-3 rounded-2xl border-2 p-4 ${current ? "border-[#E2B53A] bg-[#E2B53A]/10" : "border-[var(--border)] bg-[var(--surface)]"} ${open ? "" : "opacity-50"}`}
+      className={`flex flex-col gap-3 rounded-2xl border-2 p-4 ${current ? "border-[#E2B53A] bg-[#E2B53A]/10" : "border-[var(--border)] bg-[var(--surface)]"}`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-lg">{unit.emoji}</span>
@@ -109,18 +108,14 @@ function UnitRow({ unit, path, progress, next, open }: { unit: Unit; path: Learn
           );
         })}
       </div>
-      {open ? (
-        <div className="flex gap-2 text-sm font-bold">
-          <Link href={`/hanja/learn${q}`} className="rounded-xl border-2 border-[#2F8F64] px-3 py-1.5 text-[#2F8F64]">
-            {learned === chars.length ? "복습하기" : "이 묶음 배우기"}
-          </Link>
-          <Link href={`/hanja/quiz${q}`} className="rounded-xl border-2 border-[#E2B53A] px-3 py-1.5 text-[#8A6A10]">
-            퀴즈
-          </Link>
-        </div>
-      ) : (
-        <p className="text-xs text-[var(--ink-faint)]">🔒 필순 7원칙을 먼저 익히면 열려요</p>
-      )}
+      <div className="flex gap-2 text-sm font-bold">
+        <Link href={`/hanja/learn${q}`} className="rounded-xl border-2 border-[#2F8F64] px-3 py-1.5 text-[#2F8F64]">
+          {learned === chars.length ? "복습하기" : "이 묶음 배우기"}
+        </Link>
+        <Link href={`/hanja/quiz${q}`} className="rounded-xl border-2 border-[#E2B53A] px-3 py-1.5 text-[#8A6A10]">
+          퀴즈
+        </Link>
+      </div>
     </li>
   );
 }

@@ -105,6 +105,12 @@ export function Learn({
   const shakeRef = useRef<HTMLDivElement>(null);
   const restartTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(restartTimer.current), []);
+  const navRef = useRef<HTMLElement>(null);
+  // 휴대폰에서는 위 제목·메뉴를 넘겨 한자 고르기부터 보이게 한다. 그러면 판과 버튼이 한 화면에 들어온다.
+  useEffect(() => {
+    if (index >= set.length || !window.matchMedia("(max-width: 639px)").matches) return;
+    navRef.current?.scrollIntoView({ block: "start", behavior: index === start ? "auto" : "smooth" });
+  }, [index, set.length, start]);
   const isLearned = (i: number) => results[i].length >= reps || learnedBefore[i];
   const { message, mood, say } = useTutor(intro(set[start], rules?.[start], start + 1), { auto: true });
   const h = set[index];
@@ -134,9 +140,9 @@ export function Learn({
     }
     const nextGuide = guideFor(count, reps);
     if (nextGuide !== guideFor(count - 1, reps)) {
-      say(nextGuide === "faint" ? "좋아! 이제 글씨가 더 흐려져. 잘 보고 써 봐!" : "이제 안 보고 써 볼까? 틀리면 힌트가 나와!", "happy");
+      say(`${label(h)}! ` + (nextGuide === "faint" ? "좋아! 이제 글씨가 더 흐려져. 잘 보고 써 봐!" : "이제 안 보고 써 볼까? 틀리면 힌트가 나와!"), "happy");
     } else {
-      say(`${count}번 완성! ${reps - count}번 남았어.`, "happy", { voice: false });
+      say(`${label(h)}! ${count}번 완성, ${reps - count}번 남았어.`, "happy");
     }
     restartTimer.current = window.setTimeout(() => setRunId((r) => r + 1), 900);
   }
@@ -166,8 +172,8 @@ export function Learn({
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <nav aria-label="한자 고르기" className="flex items-center gap-2">
+    <div className="flex flex-col gap-3 sm:gap-5">
+      <nav ref={navRef} aria-label="한자 고르기" className="flex scroll-mt-[84px] items-center gap-2">
         <button
           type="button"
           onClick={() => goTo(index - 1)}
@@ -208,7 +214,7 @@ export function Learn({
         </button>
       </nav>
 
-      <TutorBubble message={message} mood={mood} gems={Math.round((set.filter((_, i) => isLearned(i)).length / set.length) * 4)} onTap={() => say(message)} size={100} />
+      <TutorBubble message={message} mood={mood} gems={Math.round((set.filter((_, i) => isLearned(i)).length / set.length) * 4)} onTap={() => say(message)} size={76} />
 
       {rules?.[index] && (
         <div className="flex items-center gap-3 rounded-2xl border-2 border-[#7FD8E0] bg-[#7FD8E0]/15 px-4 py-3">
@@ -219,21 +225,70 @@ export function Learn({
       )}
 
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-        <div className="flex-1" ref={shakeRef}>
-          <StrokeBoard
-            char={h.char}
-            mode={mode}
-            guide={guide}
-            runId={runId}
-            onCorrect={(_n, _m, remaining) => {
-              if (remaining > 0) say(`${pick(NICE)} ${remaining}획 남았어.`, "idle", { voice: false });
-            }}
-            onMistake={() => {
-              shakeIt(shakeRef.current);
-              say(pick(OOPS), "oops");
-            }}
-            onComplete={completeRep}
-          />
+        <div className="flex flex-1 flex-col gap-3">
+          <div ref={shakeRef}>
+            <StrokeBoard
+              char={h.char}
+              mode={mode}
+              guide={guide}
+              runId={runId}
+              onCorrect={(_n, _m, remaining) => {
+                if (remaining > 0) say(`${pick(NICE)} ${remaining}획 남았어.`, "idle", { voice: false });
+              }}
+              onMistake={() => {
+                shakeIt(shakeRef.current);
+                say(pick(OOPS), "oops");
+              }}
+              onComplete={completeRep}
+            />
+          </div>
+          {/* 버튼은 판 바로 아래: 휴대폰에서 판과 버튼이 한 화면에 들어오게 */}
+          {mode === "watch" ? (
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" onClick={() => setRunId((r) => r + 1)} className="rounded-2xl border-2 border-[var(--border)] py-3.5 text-lg font-bold text-[var(--ink-soft)]">
+                획순 다시 보기
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("trace");
+                  setRunId((r) => r + 1);
+                  const l = label(h);
+                  say(done ? `${l}! 또 써 볼까? 마음껏 연습해!` : `${l}! 따라 말해 봐, ${l}! 이제 순서대로 따라 써 보자. ${reps}번 쓰면 완성이야.`);
+                }}
+                className="rounded-2xl bg-[#2F8F64] py-3.5 text-lg font-bold text-white"
+              >
+                따라 쓰기
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  window.clearTimeout(restartTimer.current);
+                  setRunId((r) => r + 1);
+                  say("처음부터 다시 써 보자!", "idle", { voice: false });
+                }}
+                className="rounded-2xl border-2 border-[var(--border)] py-3.5 text-lg font-bold text-[var(--ink-soft)]"
+              >
+                다시 쓰기
+              </button>
+              <button
+                type="button"
+                disabled={!done && !learnedBefore[index]}
+                onClick={() => {
+                  if (index + 1 >= set.length) {
+                    setIndex(set.length);
+                    say(finish.say, "happy");
+                  } else goTo(index + 1);
+                }}
+                className="rounded-2xl bg-[#E2B53A] py-3.5 text-lg font-bold text-[#3D2E05] disabled:opacity-40"
+              >
+                {index + 1 >= set.length ? "다 배웠어요" : "다음 한자"}
+              </button>
+            </div>
+          )}
           <Worksheet
             char={h.char}
             reps={reps}
@@ -265,52 +320,6 @@ export function Learn({
           </ul>
         </div>
       </div>
-
-      {mode === "watch" ? (
-        <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={() => setRunId((r) => r + 1)} className="rounded-2xl border-2 border-[var(--border)] py-4 text-lg font-bold text-[var(--ink-soft)]">
-            획순 다시 보기
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("trace");
-              setRunId((r) => r + 1);
-              say(done ? "또 써 볼까? 마음껏 연습해!" : `이제 흐린 글자 위에 순서대로 따라 써 봐! ${reps}번 쓰면 완성이야.`);
-            }}
-            className="rounded-2xl bg-[#2F8F64] py-4 text-lg font-bold text-white"
-          >
-            따라 쓰기
-          </button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              window.clearTimeout(restartTimer.current);
-              setRunId((r) => r + 1);
-              say("처음부터 다시 써 보자!", "idle", { voice: false });
-            }}
-            className="rounded-2xl border-2 border-[var(--border)] py-4 text-lg font-bold text-[var(--ink-soft)]"
-          >
-            다시 쓰기
-          </button>
-          <button
-            type="button"
-            disabled={!done && !learnedBefore[index]}
-            onClick={() => {
-              if (index + 1 >= set.length) {
-                setIndex(set.length);
-                say(finish.say, "happy");
-              } else goTo(index + 1);
-            }}
-            className="rounded-2xl bg-[#E2B53A] py-4 text-lg font-bold text-[#3D2E05] disabled:opacity-40"
-          >
-            {index + 1 >= set.length ? "다 배웠어요" : "다음 한자"}
-          </button>
-        </div>
-      )}
     </div>
   );
 }
@@ -336,7 +345,7 @@ function Worksheet({
 }) {
   const perfect = results.filter((m) => m === 0).length;
   return (
-    <div className="mx-auto mt-3 flex w-full max-w-[400px] flex-col gap-2">
+    <div className="mx-auto flex w-full max-w-[400px] flex-col gap-2">
       <div className="flex items-center justify-between text-xs text-[var(--ink-soft)]">
         <span>
           <b className="font-mono-num text-sm text-[var(--ink)]">

@@ -16,7 +16,7 @@ export type BoardEvents = {
 
 /**
  * 한자 획순 판.
- * - watch: 획순 애니메이션을 보여준다.
+ * - watch: 획순 애니메이션을 보여준다. 판이 화면에 보일 때 시작한다.
  * - trace: 흐린 글자 위에 따라 쓴다 (판정을 너그럽게).
  * - test: 글자를 숨기고 기억해서 쓴다 (두 번 틀리면 힌트).
  * runId가 바뀌면 처음부터 다시 시작한다.
@@ -43,6 +43,7 @@ export function StrokeBoard({
     if (!box || !target) return;
     let cancelled = false;
     let writer: HanziWriterType | null = null;
+    let observer: IntersectionObserver | null = null;
 
     (async () => {
       const { default: HanziWriter } = await import("hanzi-writer");
@@ -70,7 +71,18 @@ export function StrokeBoard({
         delayBetweenStrokes: 400,
       });
       if (mode === "watch") {
-        writer.animateCharacter();
+        // 판이 화면에 충분히 보일 때 획순을 시작한다. 스크롤해서 내려오기 전에 끝나 버리지 않도록.
+        const w = writer;
+        observer = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((e) => e.isIntersecting)) {
+              observer?.disconnect();
+              w.animateCharacter();
+            }
+          },
+          { threshold: 0.6 },
+        );
+        observer.observe(box);
         return;
       }
       writer.quiz({
@@ -86,6 +98,7 @@ export function StrokeBoard({
 
     return () => {
       cancelled = true;
+      observer?.disconnect();
       writer?.cancelQuiz();
       target.innerHTML = "";
     };

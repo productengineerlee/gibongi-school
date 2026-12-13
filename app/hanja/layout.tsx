@@ -6,7 +6,7 @@ export const metadata = { title: "어린이 한자 · 기본기 학교" };
 
 export default function HanjaLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex max-w-[720px] flex-col gap-6 px-5 pb-20 pt-8">
+    <div className="mx-auto flex max-w-[720px] flex-col gap-4 px-5 pb-20 pt-5 sm:gap-6 sm:pt-8">
       <header className="flex items-baseline justify-between">
         <Link href="/hanja" className="font-display text-2xl font-bold text-[var(--ink)]">
           어린이 한자
