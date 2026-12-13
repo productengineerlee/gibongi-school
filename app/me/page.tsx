@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageContainer, Hero } from "@/components/layout/PageChrome";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import { signOut } from "./actions";
 
 export default async function MePage() {
   if (!isSupabaseConfigured()) {
@@ -36,6 +37,11 @@ export default async function MePage() {
   return (
     <PageContainer>
       <Hero eyebrow="내 점수" title="내 점수" lede={`${user.email}로 로그인되어 있어요.`} />
+      <form action={signOut}>
+        <button type="submit" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-soft)] hover:border-[var(--prime)]">
+          로그아웃
+        </button>
+      </form>
       {!attempts || attempts.length === 0 ? (
         <p className="text-sm text-[var(--ink-faint)]">아직 응시한 종합문제가 없어요.</p>
       ) : (
