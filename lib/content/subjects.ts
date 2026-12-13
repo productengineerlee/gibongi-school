@@ -121,6 +121,15 @@ export const subjects: Subject[] = [
     ],
   },
   {
+    // /tutor 는 전용 라우트(app/tutor)가 있어 [subject] 페이지 대신 그쪽이 열린다.
+    slug: "tutor",
+    name: "AI 튜터",
+    tagline: "AI 선생님 자룡이와 진단 놀이로 시작해, 1학년 산수를 원리와 생각하는 힘으로 배운다.",
+    courses: [
+      { slug: "math-g1", title: "자룡이 산수 교실", description: "진단 놀이, 차시별 수업, 부모 보고서.", placeholder: false, chapters: [] },
+    ],
+  },
+  {
     slug: "ai-basic",
     hidden: true,
     name: "AI기본",
