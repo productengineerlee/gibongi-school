@@ -19,6 +19,8 @@ export type Subject = {
   slug: string;
   name: string;
   tagline: string;
+  /** true면 상단 메뉴·첫 화면에서 숨긴다 (데이터와 주소는 그대로) */
+  hidden?: boolean;
   courses: Course[];
 };
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { subjects } from "@/lib/content/subjects";
+import { visibleSubjects } from "@/lib/content/subjects";
 import { SubjectLinks } from "./SubjectLinks";
 
 /**
@@ -20,7 +20,7 @@ export function TopNav() {
         >
           내 점수
         </Link>
-        <SubjectLinks subjects={subjects.map((s) => ({ slug: s.slug, name: s.name }))} />
+        <SubjectLinks subjects={visibleSubjects.map((s) => ({ slug: s.slug, name: s.name }))} />
       </div>
     </nav>
   );

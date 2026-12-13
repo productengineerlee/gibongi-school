@@ -1,17 +1,17 @@
 import Link from "next/link";
 import { PageContainer, Hero } from "@/components/layout/PageChrome";
-import { subjects } from "@/lib/content/subjects";
+import { visibleSubjects } from "@/lib/content/subjects";
 
 export default function HomePage() {
   return (
     <PageContainer>
       <Hero
         eyebrow="기본기 학교"
-        title="국어·영어·수학·AI, 기본기부터 다시"
+        title="수학·한자, 기본기부터 다시"
         lede="어려운 응용문제 대신 개념을 도식으로 이해하고, 짧은 퀴즈로 바로 확인합니다. 과목을 골라 시작하세요."
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {subjects.map((s) => (
+        {visibleSubjects.map((s) => (
           <Link
             key={s.slug}
             href={`/${s.slug}`}

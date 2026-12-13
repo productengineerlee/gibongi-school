@@ -91,6 +91,7 @@ export const subjects: Subject[] = [
   },
   {
     slug: "english-basic",
+    hidden: true,
     name: "영어기본",
     tagline: "문법과 어휘의 기초 체력을 만든다.",
     courses: [
@@ -101,6 +102,7 @@ export const subjects: Subject[] = [
   },
   {
     slug: "korean-basic",
+    hidden: true,
     name: "국어기본",
     tagline: "읽고 이해하는 힘, 기본기부터 다시.",
     courses: [
@@ -120,6 +122,7 @@ export const subjects: Subject[] = [
   },
   {
     slug: "ai-basic",
+    hidden: true,
     name: "AI기본",
     tagline: "AI를 도구로 쓰기 위한 최소한의 개념.",
     courses: [
@@ -129,6 +132,9 @@ export const subjects: Subject[] = [
     ],
   },
 ];
+
+/** 상단 메뉴와 첫 화면에 보이는 과목. hidden 과목은 주소로만 열린다. */
+export const visibleSubjects = subjects.filter((s) => !s.hidden);
 
 export function findSubject(slug: string) {
   return subjects.find((s) => s.slug === slug);
