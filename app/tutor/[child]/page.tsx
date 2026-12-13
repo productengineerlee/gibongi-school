@@ -4,7 +4,7 @@ import { GateNotice, Panel, TutorPage } from "@/components/tutor/TutorChrome";
 import { Jaryong } from "@/components/hanja/Jaryong";
 import { josa } from "@/lib/tutor/diagnosis";
 import { getChild, getParent } from "@/lib/tutor/server";
-import { diagnosisState } from "@/lib/tutor/diagnosis-store";
+import { diagnosisState, postState } from "@/lib/tutor/diagnosis-store";
 import { loadMastery, todayView } from "@/lib/tutor/lesson-store";
 import { buildProgressMap } from "@/lib/tutor/progress-map";
 import { StarMap } from "@/components/tutor/StarMap";
@@ -22,6 +22,9 @@ export default async function ChildHomePage({ params }: { params: Promise<{ chil
   const done = state.phase === "finished";
   const today = done ? await todayView(gate, child) : null;
   const stages = done ? buildProgressMap((await loadMastery(gate, child.id)).map, child.max_stage) : null;
+  // 부모가 연 '다시 재 보기'(사후 진단)
+  const post = done ? await postState(gate, child.id) : null;
+  const postOpen = post?.phase === "ready" && (post.open !== null || post.requested);
 
   return (
     <TutorPage>
@@ -51,6 +54,17 @@ export default async function ChildHomePage({ params }: { params: Promise<{ chil
           </Link>
         )}
       </div>
+
+      {postOpen && (
+        <Panel title="숫자 놀이 다시 하기">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <p className="break-keep text-[16px] text-[var(--ink-soft)]">처음 만났을 때 했던 숫자 놀이를 다시 해 볼까? 그동안 얼마나 자랐는지 자룡이가 궁금해!</p>
+            <Link href={`/tutor/${child.id}/post`} className="rounded-2xl bg-[var(--prime)] px-8 py-4 font-display text-xl font-bold text-[var(--surface)] shadow-[var(--shadow)]">
+              {post?.phase === "ready" && post.open ? "숫자 놀이 이어 하기" : "숫자 놀이 다시 하기"}
+            </Link>
+          </div>
+        </Panel>
+      )}
 
       {today ? (
         <TodayCard view={today} childId={child.id} />

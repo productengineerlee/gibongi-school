@@ -790,9 +790,14 @@ export function moduleMove(result: ModuleResult): Move {
   return "down";
 }
 
-/** 다음 묶음. 묶음 3개를 다 썼으면 null (마무리 문항으로) */
-export function nextModule(done: ModuleResult[]): ModuleId | null {
-  if (done.length === 0) return FIRST_MODULE;
+/** 그 단계의 첫 묶음 (사후 진단은 처음 진단의 경계 단계에서 시작한다) */
+export function firstModuleOf(stage: number): ModuleId {
+  return (MODULES.find((m) => m.stage === stage) ?? moduleById(FIRST_MODULE)).id;
+}
+
+/** 다음 묶음. 묶음 3개를 다 썼으면 null (마무리 문항으로). first: 첫 묶음 (사후 진단은 다를 수 있다) */
+export function nextModule(done: ModuleResult[], first: ModuleId = FIRST_MODULE): ModuleId | null {
+  if (done.length === 0) return first;
   if (done.length >= MODULES_PER_DIAGNOSIS) return null;
   const last = done[done.length - 1];
   const stage = moduleById(last.moduleId).stage;

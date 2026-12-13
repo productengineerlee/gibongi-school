@@ -4,8 +4,10 @@ import { DeleteChildButton } from "@/components/tutor/DeleteChildButton";
 import { GateNotice, Panel, TutorHeader, TutorPage } from "@/components/tutor/TutorChrome";
 import Link from "next/link";
 import { RediagnoseButton } from "@/components/tutor/RediagnoseButton";
-import { listAssessments } from "@/lib/tutor/diagnosis-store";
-import { kstDay, recentFlags } from "@/lib/tutor/lesson-store";
+import { listAssessments, postState } from "@/lib/tutor/diagnosis-store";
+import { kstDay, learnedObjectives, loadMastery, recentFlags } from "@/lib/tutor/lesson-store";
+import { PostBox } from "@/components/tutor/PostBox";
+import { finishedStages, postSuggestion } from "@/lib/tutor/post";
 import { FlagsSeenButton } from "@/components/tutor/FlagsSeenButton";
 import { gradeLabel } from "@/lib/tutor/children";
 import { loadWeekReport } from "@/lib/tutor/report-store";
@@ -23,11 +25,18 @@ export default async function ParentPage() {
   const { children, tableMissing } = await listChildren(gate);
   if (tableMissing) return <GateNotice reason="table_missing" redirect="/tutor/parent" />;
   const today = kstDay();
-  const [reports, flags, weeks, admin] = await Promise.all([
+  const [reports, flags, weeks, admin, posts] = await Promise.all([
     Promise.all(children.map(async (c) => (await listAssessments(gate, c.id)).filter((a) => a.status === "finished"))),
     Promise.all(children.map((c) => recentFlags(gate, c.id))),
     Promise.all(children.map((c) => loadWeekReport(gate, c, today))),
     isAdmin(gate),
+    Promise.all(
+      children.map(async (c) => {
+        const [state, mastery, taught] = await Promise.all([postState(gate, c.id), loadMastery(gate, c.id), learnedObjectives(gate, c.id)]);
+        const lastPost = state.phase === "ready" ? (state.finished[0]?.finished_at ?? null) : null;
+        return { state, suggestion: postSuggestion(finishedStages(mastery.map, taught, c.max_stage), lastPost) };
+      }),
+    ),
   ]);
   const unseen = (i: number) => flags[i].filter((f) => !f.seen_at).length;
   const waiting = children.map((c, i) => ({ c, n: unseen(i) })).filter((x) => x.n > 0);
@@ -95,6 +104,8 @@ export default async function ParentPage() {
                   </Link>
                 )}
               </nav>
+
+              {latest && <PostBox childId={c.id} state={posts[i].state} suggestion={posts[i].suggestion} admin={admin} />}
 
               {flags[i].length > 0 && (
                 <div className={`flex flex-col gap-2 rounded-xl border-2 p-4 ${unseen(i) ? "border-[var(--redpen)]" : "border-[var(--border)]"}`}>

@@ -13,6 +13,7 @@ import {
   makeItem,
   moduleById,
   moduleMove,
+  FIRST_MODULE,
   MODULES,
   nextModule,
   publicItem,
@@ -89,10 +90,10 @@ export function modulesDone(rows: ItemRow[]): ModuleResult[] {
  * 더 쉬운 문제에서 아는 것을 찾는 것이 진단의 목적이고, 아이도 쉬운 문제로 다시 성공한다.
  * 0단계에서도 연속으로 틀리면 그때 쉬운 마무리 문항으로 끝낸다.
  */
-function canStepDown(done: ModuleResult[]): boolean {
+function canStepDown(done: ModuleResult[], first: ModuleId): boolean {
   const last = done[done.length - 1];
   if (!last || moduleMove(last) !== "down") return false;
-  const next = nextModule(done);
+  const next = nextModule(done, first);
   return next !== null && moduleById(next).stage < moduleById(last.moduleId).stage;
 }
 
@@ -102,7 +103,7 @@ export type NextStep = { kind: "item"; module_id: string; slot_id: string } | { 
  * 모든 문항에 답한 기록을 받아 다음 문항(또는 끝)을 정한다.
  * - 지친 신호: 연속 오답이면 쉬운 마무리 문항으로 성공하고 끝낸다. 싫다고 하거나 오래 머뭇거리면 바로 끝낸다.
  */
-export function planNext(rows: ItemRow[]): NextStep {
+export function planNext(rows: ItemRow[], first: ModuleId = FIRST_MODULE): NextStep {
   if (rows.length === 0) return { kind: "item", module_id: "warmup", slot_id: "warmup" };
   const last = rows[rows.length - 1];
   const done = modulesDone(rows);
@@ -114,8 +115,8 @@ export function planNext(rows: ItemRow[]): NextStep {
 
   if (stop === "refused" || stop === "hesitation") return { kind: "done", stopReason: stop };
   if (stop === "wrong_streak") {
-    if (!canStepDown(done)) return { kind: "item", module_id: "finish", slot_id: finishSlot(done) };
-    const down = nextModule(done)!;
+    if (!canStepDown(done, first)) return { kind: "item", module_id: "finish", slot_id: finishSlot(done) };
+    const down = nextModule(done, first)!;
     return { kind: "item", module_id: down, slot_id: `${down}.1` };
   }
 
@@ -123,7 +124,7 @@ export function planNext(rows: ItemRow[]): NextStep {
     const inModule = rows.filter((r) => r.module_id === last.module_id).length;
     if (inModule < 3) return { kind: "item", module_id: last.module_id, slot_id: `${last.module_id}.${inModule + 1}` };
   }
-  const next = nextModule(done);
+  const next = nextModule(done, first);
   if (next) return { kind: "item", module_id: next, slot_id: `${next}.1` };
   return { kind: "item", module_id: "finish", slot_id: finishSlot(done) };
 }

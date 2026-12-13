@@ -25,11 +25,27 @@ const REFUSE_SAY = "알았어. 하나만 더 해 보고, 그래도 싫으면 또
 
 const pick = (xs: string[]) => xs[Math.floor(Math.random() * xs.length)];
 
-export function DiagnosisPlay({ name, voiceMode, api, homeHref }: { name: string; voiceMode: "voice" | "text"; api: DiagnosisApi; homeHref: string }) {
+export function DiagnosisPlay({
+  name,
+  voiceMode,
+  api,
+  homeHref,
+  intro,
+  doneNote = "부모님은 ‘부모님 화면’에서 진단보고서를 볼 수 있어요.",
+}: {
+  name: string;
+  voiceMode: "voice" | "text";
+  api: DiagnosisApi;
+  homeHref: string;
+  /** 첫 말 (사후 진단은 다르게) */
+  intro?: string;
+  /** 끝난 뒤 부모용 작은 글 */
+  doneNote?: string;
+}) {
   const [phase, setPhase] = useState<Phase>("intro");
   const [current, setCurrent] = useState<ClientItem | null>(null);
   const [pending, setPending] = useState<ClientItem | null>(null);
-  const [message, setMessage] = useState(`${name}, 우리 숫자 놀이 해 볼까? 틀려도 괜찮아. 네가 어떻게 생각하는지 궁금해!`);
+  const [message, setMessage] = useState(intro ?? `${name}, 우리 숫자 놀이 해 볼까? 틀려도 괜찮아. 네가 어떻게 생각하는지 궁금해!`);
   const [mood, setMood] = useState<Mood>("idle");
   const [talking, setTalking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -219,7 +235,7 @@ export function DiagnosisPlay({ name, voiceMode, api, homeHref }: { name: string
           <Link href={homeHref} className="rounded-3xl bg-[var(--prime)] px-10 py-4 font-display text-xl font-bold text-[var(--surface)] shadow-[var(--shadow)]">
             처음으로
           </Link>
-          <p className="text-sm text-[var(--ink-faint)]">부모님은 &lsquo;부모님 화면&rsquo;에서 진단보고서를 볼 수 있어요.</p>
+          <p className="break-keep text-center text-sm text-[var(--ink-faint)]">{doneNote}</p>
         </div>
       )}
 
