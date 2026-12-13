@@ -250,6 +250,23 @@ export function Scene({ scene, onTaps }: { scene: SceneData; onTaps?: (n: number
           </span>
         </div>
       );
+    case "line":
+      return (
+        <div className="flex items-end gap-1">
+          <span className="mb-3 mr-1 rounded-full bg-[var(--surface-soft)] px-2 py-0.5 text-sm font-bold text-[var(--ink-faint)]">앞 ◀</span>
+          {scene.things.map((t, i) => (
+            <span
+              key={i}
+              aria-label={i === scene.mark ? `${t} (표시)` : t}
+              className={`flex h-14 w-14 items-center justify-center rounded-full text-[36px] leading-none ${i === scene.mark ? "ring-4 ring-[var(--composite)]" : ""}`}
+            >
+              {EMOJI[t]}
+            </span>
+          ))}
+        </div>
+      );
+    case "figure":
+      return <ShapeIcon shape={scene.shape} rotation={scene.rotation} size={120} />;
     case "number_sentence":
       return <div className="font-display text-[clamp(40px,9vw,64px)] font-bold tracking-wide text-[var(--ink)]">{scene.text}</div>;
   }

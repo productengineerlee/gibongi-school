@@ -2,9 +2,10 @@ import Link from "next/link";
 import { GateNotice, Panel, TutorHeader, TutorPage } from "@/components/tutor/TutorChrome";
 import { STAGES } from "@/lib/tutor/curriculum";
 import { hasApiKey } from "@/lib/tutor/ai";
-import { scriptObjectives, STATUS_LABEL, unitTitle } from "@/lib/tutor/script";
+import { isScriptObjective, scriptObjectives, STATUS_LABEL, unitTitle } from "@/lib/tutor/script";
 import { isAdmin, listScriptSummaries } from "@/lib/tutor/script-store";
-import { getParent } from "@/lib/tutor/server";
+import { getParent, listChildren } from "@/lib/tutor/server";
+import { todayView } from "@/lib/tutor/lesson-store";
 
 /** 수업 대본 차시 목록 (관리자) */
 export default async function ScriptsPage() {
@@ -14,6 +15,18 @@ export default async function ScriptsPage() {
   const { rows, tableMissing } = await listScriptSummaries(gate);
   const objectives = scriptObjectives();
   const units = [...new Set(objectives.map((o) => `${o.stage}-${o.unit}`))];
+
+  // 아이마다 오늘 배울 차시에 승인된 대본이 있는지: 없으면 그 아이는 수업 대신 복습 놀이를 한다
+  const { children } = await listChildren(gate);
+  const needs = (
+    await Promise.all(
+      children.map(async (c) => {
+        const v = await todayView(gate, c);
+        return v.ok && v.plan.kind === "lesson" ? { nickname: c.nickname, objectiveId: v.plan.objectiveId, hasScript: Boolean(v.script) } : null;
+      }),
+    )
+  ).filter((x) => x !== null);
+  const nextFor = (id: string) => needs.filter((n) => n.objectiveId === id).map((n) => n.nickname);
 
   return (
     <TutorPage>
@@ -47,6 +60,28 @@ export default async function ScriptsPage() {
         </Panel>
       )}
 
+      {needs.some((n) => !n.hasScript) && (
+        <Panel title="다음 차시에 대본이 필요해요">
+          <ul className="flex flex-col gap-1 text-sm text-[var(--ink-soft)]">
+            {needs
+              .filter((n) => !n.hasScript)
+              .map((n) => (
+                <li key={n.nickname + n.objectiveId} className="break-keep">
+                  {n.nickname}: <span className="font-mono-num">{n.objectiveId}</span>{" "}
+                  {isScriptObjective(n.objectiveId) ? (
+                    <Link href={`/tutor/parent/scripts/${n.objectiveId}`} className="font-semibold text-[var(--composite)] hover:underline">
+                      대본 만들기·승인 →
+                    </Link>
+                  ) : (
+                    "(아직 대본 차시 목록에 없는 단원이에요)"
+                  )}
+                </li>
+              ))}
+          </ul>
+          <p className="text-xs text-[var(--ink-faint)]">승인될 때까지 아이는 자룡이 홈에서 수업 대신 복습 놀이를 해요.</p>
+        </Panel>
+      )}
+
       {units.map((key) => {
         const list = objectives.filter((o) => `${o.stage}-${o.unit}` === key);
         return (
@@ -61,6 +96,7 @@ export default async function ScriptsPage() {
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <span className="font-mono-num text-xs text-[var(--ink-faint)]">{o.id}</span>
                       <span className="break-keep text-[15px] text-[var(--ink)]">{o.calc}</span>
+                      {nextFor(o.id).length > 0 && <span className="text-xs font-semibold text-[var(--composite)]">다음 차시: {nextFor(o.id).join(", ")}</span>}
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="text-xs text-[var(--ink-soft)]">

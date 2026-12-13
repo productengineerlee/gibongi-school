@@ -2,8 +2,49 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DevDiagnosis, ItemGallery } from "@/components/tutor/DevDiagnosis";
 import { ScriptReview } from "@/components/tutor/ScriptReview";
+import { QuizGallery } from "@/components/tutor/QuizGallery";
 import { lintScript } from "@/lib/tutor/script";
 import { SAMPLE_OBJECTIVE, SAMPLE_SCRIPT } from "@/lib/tutor/script-sample";
+import { TodayCard, todayLine } from "@/components/tutor/TodayCard";
+import type { TodayView } from "@/lib/tutor/lesson-store";
+
+/** 오늘의 수업 카드 견본 (DB 없이 진도 엔진 결과 모양만) */
+const TODAY_SAMPLES: [string, Extract<TodayView, { ok: true }>][] = [
+  [
+    "대본 있음 · 빠른 확인",
+    {
+      ok: true,
+      minutesLeft: 15,
+      practiceItems: 3,
+      script: { id: "dev", version: 1, title: "사과를 하나씩 세어 봐요" },
+      plan: { kind: "lesson", objectiveId: "0-1-1", lessonKind: "quick_check", reason: "계산은 진단에서 확인됐지만 이유·방법 설명은 아직이라, 짧게 확인하고 생각 말하기 중심으로 해요.", backFrom: null, verify: [], reviews: ["0-1-6"], skipped: [] },
+    },
+  ],
+  [
+    "대본 없음",
+    {
+      ok: true,
+      minutesLeft: 8,
+      practiceItems: 3,
+      script: null,
+      plan: { kind: "lesson", objectiveId: "0-1-2", lessonKind: "normal", reason: "진단에서 아직 어려워해서 정상 수업으로 배워요.", backFrom: null, verify: ["0-1-1"], reviews: [], skipped: [] },
+    },
+  ],
+  [
+    "대본 차시 목록 밖 · 시간 다 씀",
+    {
+      ok: true,
+      minutesLeft: 0,
+      practiceItems: 3,
+      script: null,
+      plan: { kind: "lesson", objectiveId: "2-1-2", lessonKind: "normal", reason: "계산을 연습하는 중이라 정상 수업으로 배워요.", backFrom: null, verify: ["0-1-1", "0-1-2"], reviews: [], skipped: [] },
+    },
+  ],
+  [
+    "선행 상한",
+    { ok: true, minutesLeft: 15, practiceItems: 0, script: null, plan: { kind: "limit", reason: "부모님이 정한 선행 상한(1학년 1학기)까지 모두 배웠어요.", verify: [], reviews: [] } },
+  ],
+];
 
 /** 개발용 진단 미리보기. 배포 사이트(production)에서는 열리지 않는다 */
 export default function TutorDevPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
@@ -19,12 +60,27 @@ async function DevBody({ searchParams }: { searchParams: Promise<{ view?: string
         <Link href="/tutor/dev" className="underline">진단 돌려 보기</Link>
         <Link href="/tutor/dev?view=gallery" className="underline">문항 34종</Link>
         <Link href="/tutor/dev?view=script" className="underline">대본 검토 (견본)</Link>
+        <Link href="/tutor/dev?view=today" className="underline">오늘의 수업 카드</Link>
+        <Link href="/tutor/dev?view=items" className="underline">수업 퀴즈 문제</Link>
       </div>
       {view === "gallery" && <ItemGallery />}
+      {view === "items" && <QuizGallery />}
       {view === "script" && (
         <div className="flex flex-col gap-3 px-4">
           <p className="text-sm text-[var(--ink-soft)]">사람이 쓴 견본 대본({SAMPLE_OBJECTIVE})으로 본 검토 화면이에요. 여기서 저장하면 로그인 안내가 나와요.</p>
           <ScriptReview scriptId="dev" script={SAMPLE_SCRIPT} lint={lintScript(SAMPLE_SCRIPT, SAMPLE_OBJECTIVE)} editable />
+        </div>
+      )}
+      {view === "today" && (
+        <div className="flex flex-col gap-6 px-4">
+          {TODAY_SAMPLES.map(([label, v]) => (
+            <div key={label} className="flex flex-col gap-2">
+              <p className="text-sm font-semibold text-[var(--ink)]">
+                {label} — &ldquo;{todayLine(v)}&rdquo;
+              </p>
+              <TodayCard view={v} childId="dev" />
+            </div>
+          ))}
         </div>
       )}
       {!view && <DevDiagnosis />}

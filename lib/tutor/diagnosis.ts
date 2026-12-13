@@ -29,7 +29,11 @@ export type Scene =
   | { kind: "pencils"; lengths: [number, number]; offsets: [number, number] }
   | { kind: "clock"; hour: number; minute: 0 | 30 }
   | { kind: "pattern"; seq: ShapeKind[] }
-  | { kind: "number_sentence"; text: string };
+  | { kind: "number_sentence"; text: string }
+  /** 한 줄로 선 물건. mark번째(0부터)를 동그라미로 표시. 왼쪽이 '앞' */
+  | { kind: "line"; things: Thing[]; mark: number }
+  /** 모양 하나를 크게 (보기 버튼이 아니라 그림으로 보여 줄 때) */
+  | { kind: "figure"; shape: ShapeKind; rotation: number };
 
 export type ItemFormat = "count" | "number" | "choose" | "story" | "mistake" | "strategy";
 
