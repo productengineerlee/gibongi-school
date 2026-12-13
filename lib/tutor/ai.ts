@@ -12,6 +12,8 @@ export const MODELS = {
   script: "claude-opus-5-5",
   /** 수업 중 자룡이 말 (맞춤 힌트, 아이 글에 답하기): 싸고 빠르게 */
   chat: "claude-haiku-5-5",
+  /** 부모 보고서 요약 문장: 가끔, 글 품질 우선 */
+  report: "claude-sonnet-5-5",
 } as const;
 
 /** 100만 토큰당 달러 (2026-11 기준). 대체 모델로 처리된 경우를 위해 이전 모델도 둔다. */

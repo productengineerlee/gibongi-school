@@ -434,3 +434,34 @@ export function buildWeekReport(input: WeekInput): WeekReport {
     empty: lessons.length === 0 && played.length === 0 && flags.length === 0,
   };
 }
+
+// ───────────────────────── 요약 문장 (코드) ─────────────────────────
+
+/**
+ * 주간 보고서 맨 위의 짧은 요약. AI 요약이 없거나 실패했을 때, 그리고 아직 끝나지 않은 이번 주에 쓴다.
+ * 숫자에서 바로 만드는 문장이라 늘 맞다. 빈 주면 null.
+ */
+export function templateSummary(r: WeekReport): string | null {
+  if (r.empty) return null;
+  const s: string[] = [];
+  const firstLearned = r.learned[0] ? calcOf(r.learned[0]) : null;
+  s.push(
+    `이번 주에는 ${r.playedDays}일, 모두 ${r.minutes}분 동안 자룡이와 ${r.lessons.length}번 수업했어요.` +
+      (firstLearned ? ` ‘${firstLearned}’${r.learned.length > 1 ? ` 등 ${r.learned.length}개 목표` : " 목표"}를 새로 끝냈어요.` : ""),
+  );
+  const t = r.thinking;
+  if (t.choices > 0) {
+    s.push(
+      t.doubtFound > 0
+        ? `생각 고르기 ${t.choices}번 중 ${t.sound}번 이치에 맞는 생각을 골랐고, 자룡이가 일부러 한 실수도 ${t.doubtFound}번 알아챘어요.`
+        : `생각 고르기 ${t.choices}번 중 ${t.sound}번 이치에 맞는 생각을 골랐어요.`,
+    );
+  }
+  const open = r.misconceptions.filter((m) => !m.resolved);
+  const solved = r.misconceptions.filter((m) => m.resolved);
+  if (open.length) s.push(`‘${open[0].text}’ 같은 헷갈림이 아직 남아 있어서 다음 수업에서 다시 다뤄요.`);
+  else if (solved.length) s.push(`‘${solved[0].text}’ 같은 헷갈림은 다시 풀면서 스스로 고쳤어요.`);
+  if (r.tiredDays > 0) s.push(`힘들어해서 일찍 마친 날이 ${r.tiredDays}일 있었어요.`);
+  if (r.flags.length > 0) s.push(`수업 중 걱정 이야기가 ${r.flags.length}건 있었어요. 아래에서 확인해 주세요.`);
+  return s.join(" ");
+}

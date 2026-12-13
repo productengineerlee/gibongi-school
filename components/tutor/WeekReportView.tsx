@@ -250,3 +250,20 @@ export function WeekReportView({ report: r }: { report: WeekReport }) {
     </div>
   );
 }
+
+/** 보고서 맨 위 요약. AI가 쓴 것인지 숫자로 만든 것인지 밝혀 둔다 */
+export function SummaryBox({ text, by, pending }: { text: string; by: "ai" | "code"; pending?: boolean }) {
+  return (
+    <section className="flex flex-col gap-2 rounded-2xl border-2 border-[var(--prime)] bg-[var(--surface)] p-6">
+      <h2 className="font-display text-lg font-bold text-[var(--ink)]">이번 주 요약</h2>
+      <p className="break-keep text-[15px] leading-relaxed text-[var(--ink)]">{text}</p>
+      <p className="text-xs text-[var(--ink-faint)]">
+        {pending
+          ? "자룡이가 요약을 다듬고 있어요…"
+          : by === "ai"
+            ? "아래 기록의 숫자만 보고 AI(Claude)가 쓴 요약이에요. 판단과 진도는 서버 규칙으로 정해요."
+            : "아래 기록의 숫자로 만든 요약이에요. 주가 끝나면 자룡이가 더 자세한 요약을 써요."}
+      </p>
+    </section>
+  );
+}
