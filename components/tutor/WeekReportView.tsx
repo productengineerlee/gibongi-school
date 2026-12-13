@@ -23,7 +23,7 @@ const dayLabel = (day: string) => {
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "-");
 const mmss = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`);
 
-function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+export function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow)]">
       <h2 className="font-display text-lg font-bold text-[var(--ink)]">{title}</h2>
@@ -33,7 +33,7 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   );
 }
 
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+export function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="flex flex-col gap-1 rounded-xl border border-[var(--border)] p-3">
       <span className="text-xs text-[var(--ink-faint)]">{label}</span>
@@ -252,17 +252,30 @@ export function WeekReportView({ report: r }: { report: WeekReport }) {
 }
 
 /** 보고서 맨 위 요약. AI가 쓴 것인지 숫자로 만든 것인지 밝혀 둔다 */
-export function SummaryBox({ text, by, pending }: { text: string; by: "ai" | "code"; pending?: boolean }) {
+export function SummaryBox({
+  text,
+  by,
+  pending,
+  title = "한 주 요약",
+  codeNote = "아래 기록의 숫자로 만든 요약이에요. 주가 끝나면 자룡이가 더 자세한 요약을 써요.",
+}: {
+  text: string;
+  by: "ai" | "code";
+  pending?: boolean;
+  title?: string;
+  /** 숫자로 만든 요약일 때 아래 작은 글 */
+  codeNote?: string;
+}) {
   return (
     <section className="flex flex-col gap-2 rounded-2xl border-2 border-[var(--prime)] bg-[var(--surface)] p-6">
-      <h2 className="font-display text-lg font-bold text-[var(--ink)]">한 주 요약</h2>
+      <h2 className="font-display text-lg font-bold text-[var(--ink)]">{title}</h2>
       <p className="break-keep text-[15px] leading-relaxed text-[var(--ink)]">{text}</p>
       <p className="text-xs text-[var(--ink-faint)]">
         {pending
           ? "자룡이가 요약을 다듬고 있어요…"
           : by === "ai"
             ? "아래 기록의 숫자만 보고 AI(Claude)가 쓴 요약이에요. 판단과 진도는 서버 규칙으로 정해요."
-            : "아래 기록의 숫자로 만든 요약이에요. 주가 끝나면 자룡이가 더 자세한 요약을 써요."}
+            : codeNote}
       </p>
     </section>
   );

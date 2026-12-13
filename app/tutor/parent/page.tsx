@@ -7,6 +7,7 @@ import { RediagnoseButton } from "@/components/tutor/RediagnoseButton";
 import { listAssessments, postState } from "@/lib/tutor/diagnosis-store";
 import { kstDay, learnedObjectives, loadMastery, recentFlags } from "@/lib/tutor/lesson-store";
 import { PostBox } from "@/components/tutor/PostBox";
+import { listResults } from "@/lib/tutor/result-store";
 import { finishedStages, postSuggestion } from "@/lib/tutor/post";
 import { FlagsSeenButton } from "@/components/tutor/FlagsSeenButton";
 import { gradeLabel } from "@/lib/tutor/children";
@@ -34,7 +35,7 @@ export default async function ParentPage() {
       children.map(async (c) => {
         const [state, mastery, taught] = await Promise.all([postState(gate, c.id), loadMastery(gate, c.id), learnedObjectives(gate, c.id)]);
         const lastPost = state.phase === "ready" ? (state.finished[0]?.finished_at ?? null) : null;
-        return { state, suggestion: postSuggestion(finishedStages(mastery.map, taught, c.max_stage), lastPost) };
+        return { state, suggestion: postSuggestion(finishedStages(mastery.map, taught, c.max_stage), lastPost), results: await listResults(gate, c.id) };
       }),
     ),
   ]);
@@ -106,6 +107,22 @@ export default async function ParentPage() {
               </nav>
 
               {latest && <PostBox childId={c.id} state={posts[i].state} suggestion={posts[i].suggestion} admin={admin} />}
+
+              {(posts[i].results.units.length > 0 || posts[i].results.terms.length > 0) && (
+                <div className="flex flex-col gap-1.5 text-sm">
+                  <h3 className="font-semibold text-[var(--ink)]">결과보고서</h3>
+                  {posts[i].results.terms.map((t) => (
+                    <Link key={t.id} href={`/tutor/parent/result/term/${t.id}`} className="text-[var(--composite)] hover:underline">
+                      처음과 지금 비교 · {new Date(t.finishedAt).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" })} →
+                    </Link>
+                  ))}
+                  {posts[i].results.units.map((u) => (
+                    <Link key={u.unit} href={`/tutor/parent/result/unit/${c.id}/${u.unit}`} className="text-[var(--composite)] hover:underline">
+                      단원 결과 · {u.title}{u.passedNow ? "" : " (다시 배우는 중)"} →
+                    </Link>
+                  ))}
+                </div>
+              )}
 
               {flags[i].length > 0 && (
                 <div className={`flex flex-col gap-2 rounded-xl border-2 p-4 ${unseen(i) ? "border-[var(--redpen)]" : "border-[var(--border)]"}`}>
