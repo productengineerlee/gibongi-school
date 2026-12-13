@@ -1,3 +1,4 @@
+import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { CHILD_COLUMNS, type Child } from "./children";
@@ -11,7 +12,26 @@ export type ParentGate =
   | { ok: true; email: string; supabase: Awaited<ReturnType<typeof createClient>> }
   | { ok: false; reason: "not_configured" | "signed_out" };
 
+/**
+ * 로컬 개발 전용: 이메일 로그인 없이 지정한 부모 계정으로 연다.
+ * `next dev`(NODE_ENV=development)이고 .env.local에 TUTOR_DEV_EMAIL과 SUPABASE_SERVICE_ROLE_KEY가 모두 있을 때만 켜진다.
+ * 서비스 키는 RLS를 건너뛰므로 .env.local에만 두고 Vercel에는 절대 넣지 않는다 (배포는 production이라 여기서 꺼진다).
+ */
+export function devParentEmail(): string | null {
+  if (process.env.NODE_ENV !== "development") return null;
+  const email = process.env.TUTOR_DEV_EMAIL?.trim();
+  if (!email || !process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.NEXT_PUBLIC_SUPABASE_URL) return null;
+  return email;
+}
+
 export async function getParent(): Promise<ParentGate> {
+  const devEmail = devParentEmail();
+  if (devEmail) {
+    const supabase = createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    return { ok: true, email: devEmail, supabase: supabase as unknown as Awaited<ReturnType<typeof createClient>> };
+  }
   if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
   const supabase = await createClient();
   const {
