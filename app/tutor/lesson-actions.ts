@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  beatLine,
   closingAt,
   freshState,
   isItemBeat,
@@ -60,6 +61,10 @@ import { hasBank } from "@/lib/tutor/items";
 import { isScriptObjective, type Script } from "@/lib/tutor/script";
 import { isAdmin } from "@/lib/tutor/script-store";
 import { getChild, getParent, isUuid } from "@/lib/tutor/server";
+import { chatReply, CHILD_DAILY_CALLS, tailorHint } from "@/lib/tutor/chat-ai";
+import { hasMasked, maskChild, worryIn } from "@/lib/tutor/guard";
+import { objectiveById } from "@/lib/tutor/curriculum";
+import { callName } from "@/lib/tutor/children";
 import {
   calmMood,
   DEFAULT_STUCK,
@@ -394,10 +399,29 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
     const misconceptionId = row.misconceptionId ?? att.misconceptionId;
     line = att.line;
     result = att.correct ? "right" : att.done ? "shown" : "not_yet";
+    // 퀴즈 계산 문제에서 답을 냈는데 아직이면, 서버가 정한 다음 힌트를 AI가 아이 답에 맞게 바꿔 말한다 (안 되면 대본 힌트)
+    let guess = state.item.guess ?? null;
+    if (!att.done && clean.given !== null && (row.purpose === "quiz" || row.purpose === "retry") && item.target === "calc") {
+      const ai = await tailorHint(gate, {
+        childId: child.id,
+        objective: objectiveById(row.objectiveId),
+        question: item.say,
+        scene: item.scene ? JSON.stringify(item.scene).slice(0, 300) : "없음",
+        choices: item.choices,
+        answer: item.answer,
+        given: clean.given,
+        level: att.hint,
+        baseHint: att.line,
+      });
+      if (ai) {
+        line = ai.line;
+        guess = ai.misconceptionId ?? guess;
+      }
+    }
     signal = { finished: att.done, solved: att.correct, answered: clean.given !== null, seconds: clean.seconds };
     if (!att.done) {
       answered = { row, hint: att.hint, misconceptionId, countedOneByOne: counted, finished: null };
-      next = { ...state, item: { idx: row.idx, hint: att.hint } };
+      next = { ...state, item: { idx: row.idx, hint: att.hint, guess } };
     } else {
       const finished: ItemRow = { ...row, given: clean.given, seconds: clean.seconds, countedOneByOne: counted, hintLevel: att.hint, verdict: att.verdict, misconceptionId };
       answered = { row, hint: att.hint, misconceptionId, countedOneByOne: counted, finished };
@@ -543,6 +567,8 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
           seconds: Math.round(clean.seconds * 10) / 10,
           hint: finished.hintLevel,
           verdict: finished.verdict,
+          // AI가 추정한 원인 (확정 아님, 학습목표 상태에는 쓰지 않는다)
+          aiGuess: state.item?.guess ?? null,
         },
         chosen: clean.given,
         sound: think ? finished.verdict !== "wrong" : null,
@@ -658,4 +684,65 @@ export async function lessonRest(lessonId: string, choice: "more" | "stop"): Pro
     paused,
     bye: done ? byeFor(lesson.kind, next, paused) : null,
   };
+}
+
+export type AskReply = { ok: true; line: string } | { ok: false; error: string };
+
+const DEFAULT_OFF_TOPIC = "그렇구나! 그 이야기는 이따가 또 들려줘. 지금은 이 문제를 같이 해 볼까?";
+const DEFAULT_WORRY = "그건 엄마 아빠께 꼭 말해 보자. 자룡이도 응원할게.";
+const PRIVATE_LINE = "그런 건 자룡이한테 말하지 않아도 괜찮아. 우리 이 문제 같이 해 볼까?";
+const CHAT_TIRED = "자룡이가 이야기를 많이 해서 조금 숨이 차. 지금은 이 문제를 같이 해 볼까?";
+
+/**
+ * 글 모드에서 아이가 자룡이에게 쓴 말에 답한다. 개인정보는 가리고, 걱정 이야기는 AI에 묻지 않고 고정 문장으로 답하며
+ * 부모 화면에 표시한다. AI 답은 안전 검사를 통과해야 쓰고, 아니면 대본 문장으로 대신한다. 수업 진행은 바뀌지 않는다.
+ */
+export async function askJaryong(lessonId: string, text: string): Promise<AskReply> {
+  const gate = await getParent();
+  if (!gate.ok) return { ok: false, error: "로그인이 필요해요." };
+  if (!isUuid(lessonId) || typeof text !== "string") return { ok: false, error: "수업을 찾지 못했어요." };
+  const lesson = await getLesson(gate, lessonId);
+  const child = lesson ? await getChild(gate, lesson.child_id) : null;
+  if (!lesson || !child) return { ok: false, error: "수업을 찾지 못했어요." };
+  if (lesson.status !== "in_progress") return { ok: false, error: "수업이 끝났어요." };
+  const script = lesson.kind !== "practice" && lesson.script_id ? await lessonScript(gate, lesson.script_id) : null;
+  const state: LessonState = { ...freshState(), ...lesson.state };
+  const masked = maskChild(text, [child.nickname, callName(child.nickname)]);
+  if (!masked) return { ok: true, line: "응? 다시 한번 써 줄래?" };
+  if (!state.preview) await tickSession(gate, child.id);
+
+  const worry = async () => {
+    if (!state.preview) await gate.supabase.from("tutor_flags").insert({ child_id: child.id, lesson_id: lesson.id, kind: "worry", excerpt: masked.slice(0, 200) });
+    revalidatePath("/tutor/parent");
+    return { ok: true as const, line: script?.feelings.worry ?? DEFAULT_WORRY };
+  };
+  // 걱정 낱말은 AI에 보내지 않고 바로 고정 문장으로
+  if (worryIn(masked)) return worry();
+  // 개인정보를 말했으면 AI에 보내지 않고, 말하지 않아도 된다고 알려 준다 (가린 글도 남기지 않는다)
+  if (hasMasked(masked)) return { ok: true, line: PRIVATE_LINE };
+
+  const beats = beatsOf(lesson, script);
+  const beat = beats[state.at];
+  const rows = beat && isItemBeat(beat) ? await lessonItems(gate, lesson.id) : [];
+  const row = rowOf(rows, state.item?.idx);
+  const item = row && beat && isItemBeat(beat) ? buildItem(row) : null;
+  const objective = objectiveById(lesson.objective_id);
+  const r = await chatReply(gate, {
+    childId: child.id,
+    objectiveId: lesson.objective_id,
+    objectiveText: objective.calc,
+    onScreen: beat ? beatLine(beat, state.part, item?.say ?? null) : "",
+    childText: masked,
+    answers: item ? [item.answer] : [],
+  });
+  if (r?.kind === "worry") return worry();
+  if (r) return { ok: true, line: r.line };
+  return { ok: true, line: (await aiOff(gate, child.id)) ? CHAT_TIRED : (script?.feelings.offTopic ?? DEFAULT_OFF_TOPIC) };
+}
+
+/** AI를 쓸 수 없는 이유가 한도인지 (그때는 '숨이 차'로 말한다) */
+async function aiOff(gate: Gate, childId: string): Promise<boolean> {
+  const { data } = await gate.supabase.rpc("tutor_usage_today", { p_child: childId });
+  const row = (Array.isArray(data) ? data[0] : data) as { child_calls: number } | null | undefined;
+  return Boolean(row && row.child_calls >= CHILD_DAILY_CALLS);
 }

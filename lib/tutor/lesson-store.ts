@@ -407,3 +407,10 @@ export async function lessonScript(gate: Gate, scriptId: string): Promise<Script
   const parsed = ScriptSchema.safeParse((data as { script: unknown } | null)?.script);
   return parsed.success ? parsed.data : null;
 }
+
+/** 수업 중 아이가 쓴 걱정 이야기 (개인정보를 가린 한 줄). 최근 30일, 10개까지 */
+export async function recentFlags(gate: Gate, childId: string, now = new Date()): Promise<{ id: number; excerpt: string | null; created_at: string }[]> {
+  const since = new Date(now.getTime() - 30 * 24 * 3600 * 1000).toISOString();
+  const { data } = await gate.supabase.from("tutor_flags").select("id, excerpt, created_at").eq("child_id", childId).gte("created_at", since).order("created_at", { ascending: false }).limit(10);
+  return (data ?? []) as { id: number; excerpt: string | null; created_at: string }[];
+}

@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Jaryong, type Mood } from "@/components/hanja/Jaryong";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
-import { isItemBeat, type Beat, type BeatInput, type DoubtPart } from "@/lib/tutor/lesson";
-import type { LessonStart, StepReply } from "@/app/tutor/lesson-actions";
+import { beatLine, isItemBeat, type Beat, type BeatInput, type DoubtPart } from "@/lib/tutor/lesson";
+import type { AskReply, LessonStart, StepReply } from "@/app/tutor/lesson-actions";
 import type { ItemView } from "@/lib/tutor/quiz";
 import type { Scene as SceneData } from "@/lib/tutor/diagnosis";
 import { Scene } from "./Scene";
@@ -23,6 +23,8 @@ export type LessonApi = {
   start: () => Promise<LessonStart>;
   step: (lessonId: string, at: number, key: string, input: BeatInput) => Promise<StepReply>;
   rest: (lessonId: string, choice: "more" | "stop") => Promise<StepReply>;
+  /** 글 모드에서 자룡이에게 말하기 (없으면 말하기 칸을 보이지 않는다) */
+  ask?: (lessonId: string, text: string) => Promise<AskReply>;
 };
 
 type Phase = "intro" | "loading" | "beat" | "rest" | "done" | "error";
@@ -30,29 +32,6 @@ type Ready = Extract<LessonStart, { ok: true }>;
 
 const BIG = "rounded-3xl bg-[var(--prime)] px-10 py-5 font-display text-2xl font-bold text-[var(--surface)] shadow-[var(--shadow)] active:scale-95 disabled:opacity-50";
 const SOFT = "rounded-full border-2 border-[var(--border)] bg-[var(--surface)] px-5 py-2.5 text-base font-semibold text-[var(--ink-soft)] disabled:opacity-50";
-
-/** 이 단계에서 자룡이가 처음 하는 말 */
-function beatSay(beat: Beat, part: DoubtPart | null, item: ItemView | null): string {
-  switch (beat.kind) {
-    case "items":
-    case "quiz":
-      return item?.say ?? "";
-    case "goal":
-      return beat.say;
-    case "story":
-      return beat.lines.join(" ");
-    case "step":
-      return beat.step.say;
-    case "think":
-      return beat.think.question;
-    case "other_ways":
-      return "또 다른 방법도 있을까? 하나 골라 봐.";
-    case "doubt":
-      return part === "count" ? "그럼 몇 개일까? 하나씩 눌러서 세어 봐." : beat.doubt.say;
-    case "closing":
-      return beat.closing.say;
-  }
-}
 
 /** 세기 그림이면 눌러 센 수를 '다 셌어'로 낸다 */
 function countsByTap(scene: SceneData | null): boolean {
@@ -78,6 +57,8 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
   const [paused, setPaused] = useState(false);
   /** 다시 해 봐도 되는 오류인지 (시간이 다 됨·할 것 없음은 아니다) */
   const [retryable, setRetryable] = useState(true);
+  const [chat, setChat] = useState("");
+  const [chatBusy, setChatBusy] = useState(false);
   /** 끝 인사를 바꿀 때 (시간이 됨·그만함) */
   const byeOverride = useRef<string | null>(null);
 
@@ -136,7 +117,7 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
       }
       setPhase("beat");
       readyAt.current = Date.now();
-      const say = beatSay(l.beats[nextAt], nextPart, nextItem);
+      const say = beatLine(l.beats[nextAt], nextPart, nextItem?.say ?? null);
       talk(lead ? `${lead} ${say}` : say, () => (readyAt.current = Date.now()));
     },
     [talk],
@@ -155,6 +136,20 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
     }
     setLesson(res);
     present(res, res.at, res.part, res.item, res.resumed ? RESUME_HELLO : "");
+  }
+
+  /** 글 모드: 자룡이에게 말하기. 답을 들은 뒤 말풍선은 지금 문제로 돌아간다 */
+  async function sendChat() {
+    const text = chat.trim();
+    if (!lesson || !api.ask || !text || chatBusy) return;
+    setChatBusy(true);
+    const before = message;
+    const reply = await api.ask(lesson.lessonId, text);
+    setChatBusy(false);
+    if (!reply.ok) return;
+    setChat("");
+    stopSpeaking();
+    talk(reply.line, () => window.setTimeout(() => setMessage(before), 2500));
   }
 
   /** 끝났으면 끝 인사·별을 정해 둔다 */
@@ -298,6 +293,28 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
 
       {phase === "beat" && beat && isItemBeat(beat) && item && <ItemBeatView key={`${at}-${item.idx}-${attempt}`} item={item} busy={busy} onTaps={setTaps} send={send} />}
       {phase === "beat" && beat && !isItemBeat(beat) && <BeatView key={`${at}-${part}-${attempt}`} beat={beat} part={part} busy={busy} onTaps={setTaps} taps={taps} send={send} />}
+
+      {phase === "beat" && showText && api.ask && (
+        <form
+          className="mx-auto flex w-full max-w-[520px] items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void sendChat();
+          }}
+        >
+          <input
+            value={chat}
+            onChange={(e) => setChat(e.target.value)}
+            maxLength={100}
+            placeholder="자룡이에게 말하기 💬"
+            aria-label="자룡이에게 말하기"
+            className="min-w-0 flex-1 rounded-full border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-base text-[var(--ink)]"
+          />
+          <button type="submit" disabled={chatBusy || !chat.trim()} className={SOFT}>
+            {chatBusy ? "…" : "말하기"}
+          </button>
+        </form>
+      )}
 
       {phase === "rest" && (
         <div className="flex flex-col items-center gap-4 pt-6">

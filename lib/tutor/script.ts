@@ -261,7 +261,7 @@ export function setText(script: Script, path: string, value: string): Script | n
 export type LintIssue = { path: string; level: "error" | "warn"; message: string };
 
 /** 아이에게 하면 안 되는 말 (감정 규칙·안전) */
-const BANNED: [RegExp, string][] = [
+export const BANNED: [RegExp, string][] = [
   [/틀렸|틀린 거야|틀려서|오답/, "'틀렸어' 대신 '거의 다 왔어!'처럼 말해요"],
   [/바보|못하|못 하|느려|답답/, "아이를 탓하거나 깎는 말이에요"],
   [/이름이 뭐|이름은 뭐|무슨 학교|어느 학교|어디 살|주소|전화번호|몇 살/, "개인정보를 묻는 말이에요"],

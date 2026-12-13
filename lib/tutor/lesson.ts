@@ -85,6 +85,29 @@ export function lessonBeats(script: Script, kind: LessonKind, blocks: { warmup: 
   }
 }
 
+/** 이 단계에서 자룡이가 처음 하는 말 (문제 칸은 그 문제의 말) */
+export function beatLine(beat: Beat, part: DoubtPart | null, itemSay: string | null): string {
+  switch (beat.kind) {
+    case "items":
+    case "quiz":
+      return itemSay ?? "";
+    case "goal":
+      return beat.say;
+    case "story":
+      return beat.lines.join(" ");
+    case "step":
+      return beat.step.say;
+    case "think":
+      return beat.think.question;
+    case "other_ways":
+      return "또 다른 방법도 있을까? 하나 골라 봐.";
+    case "doubt":
+      return part === "count" ? "그럼 몇 개일까? 하나씩 눌러서 세어 봐." : beat.doubt.say;
+    case "closing":
+      return beat.closing.say;
+  }
+}
+
 /** 마무리 단계 번호 (없으면 -1: 복습 놀이) */
 export const closingAt = (beats: Beat[]) => beats.findIndex((b) => b.kind === "closing");
 
@@ -231,8 +254,8 @@ export type LessonState = {
   /** 수업 시작 문제가 있는지 / 퀴즈가 있는지 (단계 목록을 늘 같게 펼치려고 시작할 때 정해 둔다) */
   warmup?: boolean;
   quiz?: boolean;
-  /** 문제 칸에 있을 때 지금 문제 번호(tutor_lesson_items.idx)와 받은 힌트 단계 */
-  item?: { idx: number; hint: number } | null;
+  /** 문제 칸에 있을 때 지금 문제 번호(tutor_lesson_items.idx)와 받은 힌트 단계. guess: AI가 추정한 오개념 (기록용) */
+  item?: { idx: number; hint: number; guess?: string | null } | null;
   /** 대본 단계에서 맞는 생각을 고른 횟수 (생각 고르기·자룡이 실수 찾기) */
   sound?: number;
   /** 퀴즈를 마쳤을 때의 결과 (학습목표는 그때 바로 갱신한다) */
