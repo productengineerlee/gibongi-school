@@ -381,3 +381,14 @@ as $$
 $$;
 revoke all on function tutor_usage_today(uuid) from public;
 grant execute on function tutor_usage_today(uuid) to authenticated, service_role;
+
+-- ───────── 6-7 점검: 사용 기록은 자기 아이 것으로만 쓴다 ─────────
+-- 다른 집 아이 id로 기록을 넣어 그 아이의 하루 AI 횟수를 채우지 못하게 한다.
+drop policy if exists "tutor_usage: insert own" on tutor_usage;
+create policy "tutor_usage: insert own" on tutor_usage
+  for insert
+  to authenticated
+  with check (
+    created_by = auth.jwt() ->> 'email'
+    and (child_id is null or exists (select 1 from tutor_children c where c.id = child_id and c.parent_email = auth.jwt() ->> 'email'))
+  );

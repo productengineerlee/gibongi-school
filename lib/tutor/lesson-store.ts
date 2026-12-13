@@ -203,7 +203,10 @@ export async function todayView(gate: Gate, child: Child, now = new Date()): Pro
 
   const diag = await latestDiagnosis(gate, child.id);
   const map = diag ? await syncDiagnosis(gate, child.id, diag, loaded.map) : loaded.map;
-  const plan = planToday({ diagnosis: diag?.result ?? null, mastery: map, maxStage: child.max_stage, now, verifiable: VERIFIABLE });
+  const planned = planToday({ diagnosis: diag?.result ?? null, mastery: map, maxStage: child.max_stage, now, verifiable: VERIFIABLE });
+  // 수업을 마쳐서 끝난 목표는 '건너뛴 목표'가 아니다
+  const learned = planned.kind === "lesson" && planned.skipped.length ? await learnedObjectives(gate, child.id) : new Set<string>();
+  const plan: TodayPlan = planned.kind === "lesson" ? { ...planned, skipped: planned.skipped.filter((d) => !d.objectiveId || !learned.has(d.objectiveId)) } : planned;
 
   const script = plan.kind === "lesson" ? await approvedScript(gate, plan.objectiveId) : null;
   const decisions = planDecisions(plan);
@@ -413,4 +416,11 @@ export async function recentFlags(gate: Gate, childId: string, now = new Date())
   const since = new Date(now.getTime() - 30 * 24 * 3600 * 1000).toISOString();
   const { data } = await gate.supabase.from("tutor_flags").select("id, excerpt, created_at").eq("child_id", childId).gte("created_at", since).order("created_at", { ascending: false }).limit(10);
   return (data ?? []) as { id: number; excerpt: string | null; created_at: string }[];
+}
+
+/** 수업(복습 놀이·미리보기 제외)을 통과한 목표 */
+export async function learnedObjectives(gate: Gate, childId: string): Promise<Set<string>> {
+  const { data } = await gate.supabase.from("tutor_lessons").select("objective_id, state").eq("child_id", childId).eq("status", "passed").neq("kind", "practice");
+  const rows = (data ?? []) as { objective_id: string; state: LessonState | null }[];
+  return new Set(rows.filter((r) => !r.state?.preview).map((r) => r.objective_id));
 }

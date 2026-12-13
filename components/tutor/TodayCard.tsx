@@ -69,7 +69,7 @@ export function TodayCard({ view, childId }: { view: TodayView; childId: string 
               <span className="font-mono-num text-xs text-[var(--ink-faint)]">{o.id}</span> {o.calc} · {LESSON_KIND_LABEL[plan.lessonKind]}
             </span>
             <span className="break-keep">{plan.reason}</span>
-            {plan.skipped.length > 0 && <span className="break-keep">건너뛴 목표: {plan.skipped.map((d) => d.objectiveId).join(", ")} (진단에서 계산·설명 모두 확인됨)</span>}
+            {plan.skipped.length > 0 && <span className="break-keep">건너뛴 목표: {plan.skipped.map((d) => d.objectiveId).join(", ")} (진단이나 확인 문제에서 계산·설명 모두 확인됨)</span>}
             {!script && (
               <span className="break-keep text-[var(--redpen)]">
                 {isScriptObjective(o.id) ? (
