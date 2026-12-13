@@ -12,7 +12,11 @@ function LoginForm() {
   const redirect = params.get("redirect") ?? "/";
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    params.get("error") === "link"
+      ? "로그인을 마치지 못했어요. 링크가 만료됐거나 이미 쓴 링크일 수 있어요. 여기서 링크를 다시 받아 주세요."
+      : null,
+  );
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
@@ -32,7 +36,12 @@ function LoginForm() {
     });
     setLoading(false);
     if (error) {
-      setError(error.message);
+      // Supabase 기본 메일은 1시간에 몇 통만 보낼 수 있다
+      setError(
+        error.status === 429 || /rate limit/i.test(error.message)
+          ? "로그인 메일을 너무 자주 요청했어요. 잠시(최대 1시간) 뒤에 다시 받아 주세요. 앞서 받은 메일의 링크가 있다면 그것을 먼저 써 보세요."
+          : error.message,
+      );
     } else {
       setSent(true);
     }
