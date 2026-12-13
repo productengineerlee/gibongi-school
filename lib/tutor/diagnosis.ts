@@ -1,0 +1,913 @@
+/**
+ * AI 튜터 적응형 진단 (3문항 묶음 경로 방식).
+ * 설계 원본: plan/ai-tutor-curriculum.md 08장. 규칙을 고칠 때는 문서와 함께 고친다.
+ *
+ * 흐름: 준비 운동 1 → 묶음 3개(묶음마다 단계를 오르내림) → 마무리 1 = 10문항.
+ * 문항 생성·채점·길 바꾸기는 모두 코드가 한다 (AI 없음).
+ *
+ * 주의: DiagnosisItem에는 정답(answer)이 들어 있다. 화면에는 publicItem()으로 정답을 뺀 것만 보낸다.
+ */
+
+import { allPrerequisites, objectiveById, OBJECTIVES, orderOf, type StageId } from "./curriculum";
+
+// ───────────────────────── 문항 모양 ─────────────────────────
+
+export type Thing = "사과" | "별" | "쿠키" | "구슬" | "귤";
+export type ShapeKind = "circle" | "triangle" | "square";
+export type SolidKind = "box" | "cylinder" | "ball";
+
+/** 화면이 그릴 장면. 그림·조작 컴포넌트는 개발 4단계에서 만든다. */
+export type Scene =
+  | { kind: "objects"; thing: Thing; count: number; layout: "row" | "scattered" }
+  | { kind: "groups"; thing: Thing; left: number; right: number; spread: "left" | "right" }
+  | { kind: "split"; thing: Thing; total: number; known: number }
+  | { kind: "take_away"; thing: Thing; total: number; removed: number }
+  | { kind: "ten_frame"; filled: number }
+  | { kind: "bundles"; tens: number; ones: number }
+  | { kind: "shapes"; options: { shape: ShapeKind; rotation: number }[] }
+  | { kind: "solids"; options: SolidKind[] }
+  | { kind: "pencils"; lengths: [number, number]; offsets: [number, number] }
+  | { kind: "clock"; hour: number; minute: 0 | 30 }
+  | { kind: "pattern"; seq: ShapeKind[] }
+  | { kind: "number_sentence"; text: string };
+
+export type ItemFormat = "count" | "number" | "choose" | "story" | "mistake" | "strategy";
+
+export type DiagnosisItem = {
+  /** 묶음 번호 + 칸, 예: "A1.2". 준비 운동 "warmup", 마무리 "finish" */
+  slotId: string;
+  objectiveId: string;
+  /** 계산 문항인지, 이해 확인(생각) 문항인지 */
+  target: "calc" | "think";
+  format: ItemFormat;
+  /** 자룡이가 소리로 읽어 주는 말 */
+  say: string;
+  /** 짧은 글 모드에서 보여 줄 문장 */
+  text: string;
+  scene: Scene | null;
+  /** 고르기 문항의 선택지 (화면 표시용 값). 없으면 숫자 입력 */
+  choices: string[] | null;
+  /** 정답 (서버만) */
+  answer: string;
+  /** 알려진 실수 답 → 오개념 번호 (서버만) */
+  traps: Record<string, string>;
+  /** 이 시간(초) 안에 맞히면 '빠름'. 자룡이 말이 끝난 뒤부터 잰다 */
+  fastSeconds: number;
+};
+
+export type PublicItem = Omit<DiagnosisItem, "answer" | "traps">;
+
+export function publicItem(item: DiagnosisItem): PublicItem {
+  const rest: Partial<DiagnosisItem> = { ...item };
+  delete rest.answer;
+  delete rest.traps;
+  return rest as PublicItem;
+}
+
+// ───────────────────────── 난수 ─────────────────────────
+
+export type Rand = () => number;
+
+/** 같은 씨앗이면 같은 문항이 나온다 (기록 재현용) */
+export function seededRand(seed: number): Rand {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const int = (r: Rand, lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
+const pick = <T,>(r: Rand, xs: readonly T[]): T => xs[Math.floor(r() * xs.length)];
+function shuffled<T>(r: Rand, xs: readonly T[]): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/**
+ * 받침에 따라 조사를 붙인다. 숫자는 한자어 읽기(일, 이, 삼 …, 십)의 끝소리로 판단한다.
+ * 예: josa(5, "는", "은") → "5는", josa(3, "과", "와") → "3과", josa("별", "이", "가") → "별이"
+ */
+export function josa(word: string | number, withBatchim: string, withoutBatchim: string): string {
+  const w = String(word).trim();
+  const last = w.slice(-1);
+  let batchim: boolean;
+  if (/[0-9]/.test(last)) batchim = "013678".includes(last);
+  else {
+    const code = last.charCodeAt(0) - 0xac00;
+    batchim = code >= 0 && code < 11172 && code % 28 !== 0;
+  }
+  return w + (batchim ? withBatchim : withoutBatchim);
+}
+
+const FAST_CHOOSE = 8;
+const FAST_MANIPULATE = 15;
+const FAST_STORY = 20;
+
+const YES = "맞아";
+const NO = "틀려";
+
+// ───────────────────────── 문항 틀 ─────────────────────────
+
+type Template = (r: Rand) => Omit<DiagnosisItem, "slotId">;
+
+const countTemplate =
+  (objectiveId: string, things: Thing[], lo: number, hi: number, layout: "row" | "scattered"): Template =>
+  (r) => {
+    const n = int(r, lo, hi);
+    const thing = pick(r, things);
+    return {
+      objectiveId,
+      target: "calc",
+      format: "count",
+      say: `${josa(thing, "이", "가")} 모두 몇 개인지, 하나씩 눌러서 세어 볼까?`,
+      text: `${josa(thing, "은", "는")} 모두 몇 개?`,
+      scene: { kind: "objects", thing, count: n, layout },
+      choices: null,
+      answer: String(n),
+      // 목표마다 오개념 a = 하나 빠뜨림, b = 두 번 셈
+      traps: { [String(n - 1)]: `${objectiveId}:a`, [String(n + 1)]: `${objectiveId}:b` },
+      fastSeconds: FAST_MANIPULATE,
+    };
+  };
+
+/** 자룡이 말이 맞는지 고르기. 절반은 맞게, 절반은 틀리게 말한다 */
+function mistakeItem(r: Rand, objectiveId: string, scene: Scene | null, intro: string, right: string, wrong: string): Omit<DiagnosisItem, "slotId"> {
+  const correct = r() < 0.5;
+  const claim = correct ? right : wrong;
+  return {
+    objectiveId,
+    target: "think",
+    format: "mistake",
+    say: `${intro} ${claim} 자룡이 말이 맞을까?`,
+    text: `${claim} 맞을까?`,
+    scene,
+    choices: [YES, NO],
+    answer: correct ? YES : NO,
+    traps: {},
+    fastSeconds: FAST_STORY,
+  };
+}
+
+export const TEMPLATES: Record<string, Template> = {
+  warmup: countTemplate("0-1-1", ["사과"], 3, 4, "row"),
+
+  // ── 0단계 ──
+  "A0.1": countTemplate("0-1-1", ["별"], 4, 5, "scattered"),
+  "A0.2": (r) => {
+    const few = int(r, 2, 3);
+    const many = few + 2;
+    const fewSide = pick(r, ["left", "right"] as const);
+    const thing = pick(r, ["사과", "구슬"] as const);
+    return {
+      objectiveId: "0-1-3",
+      target: "calc",
+      format: "choose",
+      say: `${josa(thing, "이", "가")} 더 많은 쪽은 어느 쪽일까?`,
+      text: "더 많은 쪽은?",
+      scene: { kind: "groups", thing, left: fewSide === "left" ? few : many, right: fewSide === "left" ? many : few, spread: fewSide },
+      choices: ["왼쪽", "오른쪽"],
+      answer: fewSide === "left" ? "오른쪽" : "왼쪽",
+      traps: { [fewSide === "left" ? "왼쪽" : "오른쪽"]: "0-1-3:a" },
+      fastSeconds: FAST_CHOOSE,
+    };
+  },
+  "A0.3": (r) => {
+    const n = int(r, 3, 4);
+    return mistakeItem(r, "0-1-1", { kind: "objects", thing: "사과", count: n, layout: "row" }, `자룡이가 사과를 세었어.`, `"${n}개야!"`, `한 개를 두 번 세서 "${n + 1}개야!"`);
+  },
+
+  "B0.1": (r) => {
+    const total = int(r, 4, 5);
+    const known = int(r, 1, total - 1);
+    return {
+      objectiveId: "0-1-4",
+      target: "calc",
+      format: "number",
+      say: `${josa(total, "은", "는")} ${josa(known, "과", "와")} 몇으로 가를 수 있을까?`,
+      text: `${josa(total, "은", "는")} ${josa(known, "과", "와")} □`,
+      scene: { kind: "split", thing: "구슬", total, known },
+      choices: null,
+      answer: String(total - known),
+      traps: {},
+      fastSeconds: FAST_MANIPULATE,
+    };
+  },
+  "B0.2": (r) => {
+    const options = shuffled(r, [
+      { shape: "circle" as const, rotation: 0 },
+      { shape: "triangle" as const, rotation: pick(r, [90, 180]) },
+      { shape: "square" as const, rotation: 0 },
+    ]);
+    return {
+      objectiveId: "0-1-6",
+      target: "calc",
+      format: "choose",
+      say: "이 중에서 세모는 어느 것일까?",
+      text: "세모를 찾아봐",
+      scene: { kind: "shapes", options },
+      choices: options.map((o) => o.shape),
+      answer: "triangle",
+      traps: {},
+      fastSeconds: FAST_CHOOSE,
+    };
+  },
+  "B0.3": (r) => {
+    const n = int(r, 2, 4);
+    return {
+      objectiveId: "0-1-5",
+      target: "think",
+      format: "strategy",
+      say: `${n}보다 하나 더 큰 수는 ${josa(n + 1, "이야", "야")}. 이걸 어떻게 알 수 있을까?`,
+      text: `${n}보다 하나 더 큰 수, 어떻게 알까?`,
+      scene: { kind: "objects", thing: "별", count: n, layout: "row" },
+      choices: ["처음부터 다시 세어요", `${n} 다음 수를 말해요`],
+      answer: `${n} 다음 수를 말해요`,
+      traps: { "처음부터 다시 세어요": "0-1-5:a" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+
+  // ── 1단계 ──
+  "A1.1": countTemplate("1-1-2", ["사과", "별"], 6, 9, "scattered"),
+  "A1.2": (r) => {
+    const a = int(r, 2, 9);
+    let b = int(r, 2, 9);
+    while (b === a) b = int(r, 2, 9);
+    return {
+      objectiveId: "1-1-6",
+      target: "calc",
+      format: "choose",
+      say: `${josa(a, "과", "와")} ${b} 중에서 더 큰 수는 무엇일까?`,
+      text: `${a}, ${b} 중 더 큰 수는?`,
+      scene: null,
+      choices: [String(a), String(b)],
+      answer: String(Math.max(a, b)),
+      traps: {},
+      fastSeconds: FAST_CHOOSE,
+    };
+  },
+  "A1.3": (r) => {
+    const a = int(r, 2, 6);
+    const b = int(r, 1, Math.min(3, 9 - a));
+    return {
+      objectiveId: "1-3-2",
+      target: "think",
+      format: "story",
+      say: `사과 ${a}개가 있었는데, ${b}개를 더 받았어. 사과는 모두 몇 개일까?`,
+      text: `사과 ${a}개, ${b}개 더. 모두 몇 개?`,
+      scene: { kind: "objects", thing: "사과", count: a, layout: "row" },
+      choices: null,
+      answer: String(a + b),
+      traps: { [String(a - b)]: "1-3-7:a" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+
+  "B1.1": (r) => {
+    const total = int(r, 6, 9);
+    const known = int(r, 1, total - 1);
+    return {
+      objectiveId: "1-3-1",
+      target: "calc",
+      format: "number",
+      say: `${josa(total, "은", "는")} ${josa(known, "과", "와")} 몇으로 가를 수 있을까?`,
+      text: `${josa(total, "은", "는")} ${josa(known, "과", "와")} □`,
+      scene: { kind: "split", thing: "구슬", total, known },
+      choices: null,
+      answer: String(total - known),
+      traps: {},
+      fastSeconds: FAST_MANIPULATE,
+    };
+  },
+  "B1.2": (r) => {
+    const n = int(r, 3, 9);
+    return {
+      objectiveId: "1-1-4",
+      target: "calc",
+      format: "number",
+      say: `${n}보다 1 작은 수는 무엇일까?`,
+      text: `${n}보다 1 작은 수는?`,
+      scene: null,
+      choices: null,
+      answer: String(n - 1),
+      traps: { [String(n + 1)]: "1-1-4:a", [String(n - 2)]: "1-1-4:a" },
+      fastSeconds: FAST_CHOOSE,
+    };
+  },
+  "B1.3": (r) => {
+    const a = int(r, 3, 6);
+    const b = int(r, 2, 3);
+    const right = Array.from({ length: b }, (_, i) => a + 1 + i);
+    const wrong = Array.from({ length: b }, (_, i) => a + i);
+    return mistakeItem(
+      r,
+      "1-3-3",
+      { kind: "number_sentence", text: `${a} + ${b}` },
+      `자룡이가 ${a} + ${josa(b, "을", "를")} 이어 세기로 했어.`,
+      `"${a} 다음부터 ${right.join(", ")}! 그래서 ${josa(a + b, "이야", "야")}."`,
+      `"${wrong.join(", ")}! 그래서 ${josa(a + b - 1, "이야", "야")}."`,
+    );
+  },
+
+  "C1.1": (r) => {
+    const total = int(r, 4, 9);
+    const removed = int(r, 1, total - 1);
+    const thing = pick(r, ["쿠키", "사과"] as const);
+    return {
+      objectiveId: "1-3-5",
+      target: "calc",
+      format: "number",
+      say: `${thing} ${total}개 중에서 ${removed}개를 먹었어. 몇 개 남았을까?`,
+      text: `${total} − ${removed} = □`,
+      scene: { kind: "take_away", thing, total, removed },
+      choices: null,
+      answer: String(total - removed),
+      traps: { [String(total - removed + 1)]: "1-3-5:a", [String(total - removed - 1)]: "1-3-5:a" },
+      fastSeconds: FAST_MANIPULATE,
+    };
+  },
+  "C1.2": (r) => {
+    const k = int(r, 2, 4);
+    return {
+      objectiveId: "1-1-5",
+      target: "calc",
+      format: "number",
+      say: `접시에 쿠키 ${k}개가 있었는데, 모두 먹었어. 접시에 쿠키가 몇 개 남았을까?`,
+      text: "남은 쿠키는 몇 개?",
+      scene: { kind: "take_away", thing: "쿠키", total: k, removed: k },
+      choices: null,
+      answer: "0",
+      traps: {},
+      fastSeconds: FAST_CHOOSE,
+    };
+  },
+  "C1.3": (r) => {
+    const total = int(r, 5, 8);
+    const part = int(r, 1, 3);
+    const askLeft = r() < 0.5;
+    return {
+      objectiveId: "1-3-7",
+      target: "think",
+      format: "choose",
+      say: askLeft
+        ? `구슬이 ${total}개 있었는데, ${part}개를 친구에게 줬어. 몇 개 남았을까? 더하기로 풀까, 빼기로 풀까?`
+        : `구슬이 ${total}개 있었는데, ${part}개를 더 받았어. 모두 몇 개일까? 더하기로 풀까, 빼기로 풀까?`,
+      text: askLeft ? `${total}개에서 ${part}개를 줬어. 몇 개 남았을까?` : `${total}개에 ${part}개를 더 받았어. 모두 몇 개?`,
+      scene: { kind: "objects", thing: "구슬", count: total, layout: "row" },
+      choices: ["더하기", "빼기"],
+      answer: askLeft ? "빼기" : "더하기",
+      traps: (askLeft ? { 더하기: "1-3-7:a" } : {}) as Record<string, string>,
+      fastSeconds: FAST_STORY,
+    };
+  },
+
+  "D1.1": (r) => {
+    const filled = int(r, 3, 9);
+    return {
+      objectiveId: "1-5-1",
+      target: "calc",
+      format: "number",
+      say: `10칸 상자에 구슬이 ${filled}개 있어. 몇 개를 더 놓으면 10개가 될까?`,
+      text: `${josa(filled, "과", "와")} □를 모으면 10`,
+      scene: { kind: "ten_frame", filled },
+      choices: null,
+      answer: String(10 - filled),
+      traps: {},
+      fastSeconds: FAST_MANIPULATE,
+    };
+  },
+  "D1.2": (r) => {
+    const tens = int(r, 1, 4);
+    const ones = int(r, 1, 9);
+    return {
+      objectiveId: "1-5-4",
+      target: "calc",
+      format: "number",
+      say: `10개씩 묶음이 ${tens}개, 낱개가 ${ones}개 있어. 모두 몇 개일까?`,
+      text: `10개씩 묶음 ${tens}개와 낱개 ${ones}개`,
+      scene: { kind: "bundles", tens, ones },
+      choices: null,
+      answer: String(tens * 10 + ones),
+      traps: { [`${tens}0${ones}`]: "1-5-4:a", [String(ones * 10 + tens)]: "1-5-4:b" },
+      fastSeconds: FAST_MANIPULATE,
+    };
+  },
+  "D1.3": (r) => {
+    const n = int(r, 31, 49);
+    return {
+      objectiveId: "1-5-3",
+      target: "think",
+      format: "strategy",
+      say: `구슬 ${n}개를 세려고 해. 어떻게 세면 더 빠르고 틀리지 않을까?`,
+      text: `구슬 ${n}개, 어떻게 셀까?`,
+      scene: { kind: "objects", thing: "구슬", count: n, layout: "scattered" },
+      choices: ["하나씩 끝까지 세요", "10개씩 묶어서 세요"],
+      answer: "10개씩 묶어서 세요",
+      traps: {},
+      fastSeconds: FAST_STORY,
+    };
+  },
+
+  "E1.1": (r) => {
+    const long = int(r, 7, 9);
+    const short = long - int(r, 1, 2);
+    const longFirst = r() < 0.5;
+    // 짧은 연필을 오른쪽으로 밀어 놓아 끝이 더 멀리 나가 보이게 한다 (끝을 맞추지 않으면 틀린다)
+    const lengths: [number, number] = longFirst ? [long, short] : [short, long];
+    const offsets: [number, number] = longFirst ? [0, 3] : [3, 0];
+    return {
+      objectiveId: "1-4-1",
+      target: "calc",
+      format: "choose",
+      say: "두 연필 중에서 더 긴 연필은 어느 것일까?",
+      text: "더 긴 연필은?",
+      scene: { kind: "pencils", lengths, offsets },
+      choices: ["위", "아래"],
+      answer: longFirst ? "위" : "아래",
+      traps: { [longFirst ? "아래" : "위"]: "1-4-1:a" },
+      fastSeconds: FAST_CHOOSE,
+    };
+  },
+  "E1.2": (r) => {
+    const options = shuffled(r, ["box", "cylinder", "ball"] as const);
+    return {
+      objectiveId: "1-2-1",
+      target: "calc",
+      format: "choose",
+      say: "어느 쪽으로 밀어도 잘 굴러가는 모양은 어느 것일까?",
+      text: "어느 쪽으로나 잘 굴러가는 모양은?",
+      scene: { kind: "solids", options },
+      choices: [...options],
+      answer: "ball",
+      traps: {},
+      fastSeconds: FAST_CHOOSE,
+    };
+  },
+  "E1.3": (r) => {
+    const a = int(r, 5, 9);
+    const b = int(r, 1, a - 2);
+    return {
+      objectiveId: "1-3-4",
+      target: "think",
+      format: "story",
+      say: `자룡이는 별을 ${a}개, 친구는 ${b}개 가지고 있어. 자룡이가 몇 개 더 많을까?`,
+      text: `자룡이 ${a}개, 친구 ${b}개. 몇 개 더 많아?`,
+      scene: { kind: "groups", thing: "별", left: a, right: b, spread: "left" },
+      choices: null,
+      answer: String(a - b),
+      traps: { [String(a + b)]: "1-3-7:a" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+
+  // ── 2단계 ──
+  "A2.1": (r) => {
+    const tens = int(r, 5, 9);
+    const ones = int(r, 1, 9);
+    return {
+      objectiveId: "2-1-2",
+      target: "calc",
+      format: "number",
+      say: `10개씩 묶음이 ${tens}개, 낱개가 ${ones}개 있어. 모두 몇 개일까?`,
+      text: `10개씩 묶음 ${tens}개와 낱개 ${ones}개`,
+      scene: { kind: "bundles", tens, ones },
+      choices: null,
+      answer: String(tens * 10 + ones),
+      traps: { [`${tens}0${ones}`]: "2-1-2:b", [String(ones * 10 + tens)]: "2-1-2:a" },
+      fastSeconds: FAST_MANIPULATE,
+    };
+  },
+  "A2.2": (r) => {
+    // 십의 자리는 1 차이, 낱개는 작은 수 쪽이 더 크게 (예: 58과 61)
+    const t = int(r, 3, 8);
+    const small = t * 10 + int(r, 6, 9);
+    const big = (t + 1) * 10 + int(r, 0, 3);
+    const choices = shuffled(r, [String(small), String(big)]);
+    return {
+      objectiveId: "2-1-4",
+      target: "calc",
+      format: "choose",
+      say: `${josa(choices[0], "과", "와")} ${choices[1]} 중에서 더 큰 수는 무엇일까?`,
+      text: `${choices[0]}, ${choices[1]} 중 더 큰 수는?`,
+      scene: null,
+      choices,
+      answer: String(big),
+      traps: { [String(small)]: "2-1-4:a" },
+      fastSeconds: FAST_CHOOSE,
+    };
+  },
+  "A2.3": (r) => {
+    const a = int(r, 3, 6);
+    const b = int(r, 2, 3);
+    const c = int(r, 1, 3);
+    return {
+      objectiveId: "2-2-1",
+      target: "think",
+      format: "story",
+      say: `쿠키가 ${a}개 있었어. 엄마가 ${b}개를 더 주셨고, 친구에게 ${c}개를 줬어. 쿠키는 몇 개일까?`,
+      text: `쿠키 ${a}개, ${b}개 받고, ${c}개 줬어. 몇 개?`,
+      scene: null,
+      choices: null,
+      answer: String(a + b - c),
+      traps: { [String(a + b + c)]: "1-3-7:a" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+
+  "B2.1": (r) => {
+    const a = int(r, 1, 9);
+    const c = int(r, 1, 8);
+    const nums = shuffled(r, [a, 10 - a, c]);
+    return {
+      objectiveId: "2-2-3",
+      target: "calc",
+      format: "number",
+      say: `${nums[0]} 더하기 ${nums[1]} 더하기 ${josa(nums[2], "은", "는")} 얼마일까?`,
+      text: `${nums[0]} + ${nums[1]} + ${nums[2]} = □`,
+      scene: { kind: "number_sentence", text: `${nums[0]} + ${nums[1]} + ${nums[2]}` },
+      choices: null,
+      answer: String(10 + c),
+      traps: {},
+      fastSeconds: FAST_STORY,
+    };
+  },
+  "B2.2": (r) => {
+    const a = int(r, 6, 9);
+    const b = int(r, 11 - a, 9);
+    return {
+      objectiveId: "2-4-1",
+      target: "calc",
+      format: "number",
+      say: `${a} 더하기 ${josa(b, "은", "는")} 얼마일까?`,
+      text: `${a} + ${b} = □`,
+      scene: { kind: "number_sentence", text: `${a} + ${b}` },
+      choices: null,
+      answer: String(a + b),
+      traps: { [String(a + b - 1)]: "1-3-3:b" },
+      fastSeconds: FAST_MANIPULATE,
+    };
+  },
+  "B2.3": (r) => {
+    const a = int(r, 7, 9);
+    const b = int(r, 11 - a, 7);
+    return {
+      objectiveId: "2-4-1",
+      target: "think",
+      format: "strategy",
+      say: `${a} 더하기 ${josa(b, "을", "를")} 할 때, 어떤 방법이 가장 쉬울까?`,
+      text: `${a} + ${b}, 어떻게 할까?`,
+      scene: { kind: "number_sentence", text: `${a} + ${b}` },
+      choices: ["처음부터 하나씩 세요", `${a}에서 이어 세요`, `${josa(a, "을", "를")} 10으로 만들어요`],
+      answer: `${josa(a, "을", "를")} 10으로 만들어요`,
+      traps: { "처음부터 하나씩 세요": "2-4-1:b" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+
+  "C2.1": (r) => {
+    const n = int(r, 11, 17);
+    const b = int(r, (n % 10) + 1, 9);
+    return {
+      objectiveId: "2-4-2",
+      target: "calc",
+      format: "number",
+      say: `${n} 빼기 ${josa(b, "은", "는")} 얼마일까?`,
+      text: `${n} − ${b} = □`,
+      scene: { kind: "number_sentence", text: `${n} − ${b}` },
+      choices: null,
+      answer: String(n - b),
+      traps: { [String(10 + (b - (n % 10)))]: "2-4-2:a" },
+      fastSeconds: FAST_MANIPULATE,
+    };
+  },
+  "C2.2": (r) => {
+    const hour = int(r, 1, 12);
+    return {
+      objectiveId: "2-3-2",
+      target: "calc",
+      format: "number",
+      say: "시계가 몇 시를 가리키고 있을까?",
+      text: "몇 시일까?",
+      scene: { kind: "clock", hour, minute: 0 },
+      choices: null,
+      answer: String(hour),
+      traps: { "12": "2-3-2:a" },
+      fastSeconds: FAST_CHOOSE,
+    };
+  },
+  "C2.3": (r) => {
+    const n = int(r, 11, 16);
+    const b = int(r, (n % 10) + 1, 9);
+    const wrong = 10 + (b - (n % 10));
+    return mistakeItem(
+      r,
+      "2-4-2",
+      { kind: "number_sentence", text: `${n} − ${b}` },
+      `자룡이가 ${n} − ${josa(b, "을", "를")} 풀었어.`,
+      `"${n}에서 ${josa(n % 10, "을", "를")} 빼서 10, 또 ${josa(b - (n % 10), "을", "를")} 빼서 ${josa(n - b, "이야", "야")}."`,
+      `"${b} − ${n % 10} = ${josa(b - (n % 10), "이니까", "니까")} ${josa(wrong, "이야", "야")}."`,
+    );
+  },
+
+  "D2.1": (r) => {
+    const tens = int(r, 2, 8);
+    const ones = int(r, 1, 5);
+    const b = int(r, 1, 9 - ones);
+    const a = tens * 10 + ones;
+    return {
+      objectiveId: "2-6-1",
+      target: "calc",
+      format: "number",
+      say: `${a} 더하기 ${josa(b, "은", "는")} 얼마일까?`,
+      text: `${a} + ${b} = □`,
+      scene: { kind: "number_sentence", text: `${a} + ${b}` },
+      choices: null,
+      answer: String(a + b),
+      traps: { [String(a + b * 10)]: "2-6-1:a" },
+      fastSeconds: FAST_MANIPULATE,
+    };
+  },
+  "D2.2": (r) => {
+    const unit = pick(r, [
+      ["circle", "triangle"],
+      ["square", "circle", "circle"],
+      ["triangle", "square", "circle"],
+    ] as ShapeKind[][]);
+    const shown = [...unit, ...unit, ...unit.slice(0, unit.length - 1)];
+    const answer = unit[unit.length - 1];
+    return {
+      objectiveId: "2-5-1",
+      target: "calc",
+      format: "choose",
+      say: "규칙에 따라 늘어놓았어. 다음에 올 모양은 무엇일까?",
+      text: "다음에 올 모양은?",
+      scene: { kind: "pattern", seq: shown },
+      choices: ["circle", "triangle", "square"],
+      answer,
+      traps: { [shown[shown.length - 1]]: "2-5-1:a" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+  "D2.3": (r) => {
+    const tens = int(r, 1, 3);
+    const ones = int(r, 1, 4);
+    const a = tens * 10 + ones;
+    const b = int(r, 1, 9 - ones);
+    const dogs = int(r, 2, 3);
+    return {
+      objectiveId: "2-6-3",
+      target: "think",
+      format: "story",
+      say: `사과가 ${a}개, 귤이 ${b}개 있어. 강아지 ${dogs}마리가 보고 있어. 과일은 모두 몇 개일까?`,
+      text: `사과 ${a}개, 귤 ${b}개, 강아지 ${dogs}마리. 과일은 모두 몇 개?`,
+      scene: null,
+      choices: null,
+      answer: String(a + b),
+      traps: { [String(a + b + dogs)]: "2-6-3:a" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+};
+
+// ───────────────────────── 묶음 은행 ─────────────────────────
+
+export type ModuleId = "A0" | "B0" | "A1" | "B1" | "C1" | "D1" | "E1" | "A2" | "B2" | "C2" | "D2";
+
+export type DiagnosisModule = { id: ModuleId; stage: StageId };
+
+/** 단계마다 쓰는 순서대로 */
+export const MODULES: DiagnosisModule[] = [
+  { id: "A0", stage: 0 },
+  { id: "B0", stage: 0 },
+  { id: "A1", stage: 1 },
+  { id: "B1", stage: 1 },
+  { id: "C1", stage: 1 },
+  { id: "D1", stage: 1 },
+  { id: "E1", stage: 1 },
+  { id: "A2", stage: 2 },
+  { id: "B2", stage: 2 },
+  { id: "C2", stage: 2 },
+  { id: "D2", stage: 2 },
+];
+
+export const FIRST_MODULE: ModuleId = "A1";
+export const MODULES_PER_DIAGNOSIS = 3;
+const LOWEST: StageId = 0;
+const HIGHEST: StageId = 2;
+
+export function moduleById(id: ModuleId): DiagnosisModule {
+  const m = MODULES.find((x) => x.id === id);
+  if (!m) throw new Error(`알 수 없는 묶음: ${id}`);
+  return m;
+}
+
+const FIRST_STAGE: StageId = moduleById(FIRST_MODULE).stage;
+
+export function makeItem(slotId: string, seed: number): DiagnosisItem {
+  const t = TEMPLATES[slotId];
+  if (!t) throw new Error(`알 수 없는 문항 칸: ${slotId}`);
+  return { slotId, ...t(seededRand(seed)) };
+}
+
+export function makeModuleItems(id: ModuleId, seed: number): DiagnosisItem[] {
+  return [1, 2, 3].map((k) => makeItem(`${id}.${k}`, seed * 31 + k));
+}
+
+// ───────────────────────── 채점 ─────────────────────────
+
+export type Response = {
+  /** 아이가 고르거나 입력한 답. 답하지 않았으면 null ("모르겠어" 포함) */
+  given: string | null;
+  /** 자룡이 말이 끝난 뒤부터 답할 때까지 걸린 초 */
+  seconds: number;
+  /** 세기 문항에서 하나씩 눌러 셌는지 (바로 알았으면 false) */
+  countedOneByOne?: boolean;
+  /** "싫어"·"그만" 버튼 */
+  refused?: boolean;
+};
+
+export type Verdict = "strong" | "weak" | "wrong";
+
+export type Judged = {
+  slotId: string;
+  objectiveId: string;
+  target: "calc" | "think";
+  stage: StageId;
+  verdict: Verdict;
+  /** 알려진 실수 답이면 오개념 번호 */
+  misconceptionId: string | null;
+  seconds: number;
+  refused: boolean;
+};
+
+const normalize = (s: string) => s.trim().replace(/\s+/g, "");
+
+export function judge(item: DiagnosisItem, res: Response): Judged {
+  const given = res.given === null ? null : normalize(res.given);
+  const correct = given !== null && given === normalize(item.answer);
+  let verdict: Verdict = "wrong";
+  if (correct) {
+    // 생각 문항은 빠르기를 따지지 않는다
+    const fast = item.target === "think" || (res.seconds <= item.fastSeconds && !res.countedOneByOne);
+    verdict = fast ? "strong" : "weak";
+  }
+  return {
+    slotId: item.slotId,
+    objectiveId: item.objectiveId,
+    target: item.target,
+    stage: objectiveById(item.objectiveId).stage,
+    verdict,
+    misconceptionId: !correct && given !== null ? (item.traps[given] ?? null) : null,
+    seconds: res.seconds,
+    refused: res.refused ?? false,
+  };
+}
+
+// ───────────────────────── 길 바꾸기 ─────────────────────────
+
+export type ModuleResult = { moduleId: ModuleId; items: Judged[] };
+
+export type Move = "up" | "same" | "down";
+
+export function moduleMove(result: ModuleResult): Move {
+  const correct = result.items.filter((j) => j.verdict !== "wrong").length;
+  const strong = result.items.filter((j) => j.verdict === "strong").length;
+  if (correct === 3 && strong >= 2) return "up";
+  if (correct >= 2) return "same";
+  return "down";
+}
+
+/** 다음 묶음. 묶음 3개를 다 썼으면 null (마무리 문항으로) */
+export function nextModule(done: ModuleResult[]): ModuleId | null {
+  if (done.length === 0) return FIRST_MODULE;
+  if (done.length >= MODULES_PER_DIAGNOSIS) return null;
+  const last = done[done.length - 1];
+  const stage = moduleById(last.moduleId).stage;
+  const move = moduleMove(last);
+  const target = (move === "up" ? Math.min(stage + 1, HIGHEST) : move === "down" ? Math.max(stage - 1, LOWEST) : stage) as StageId;
+  const used = new Set(done.map((d) => d.moduleId));
+  const unusedIn = (s: number) => MODULES.find((m) => m.stage === s && !used.has(m.id))?.id ?? null;
+  // 목표 단계에 남은 묶음이 없으면: 같은 단계 → 한 단계 아래 → 한 단계 위 순으로 찾는다
+  return unusedIn(target) ?? unusedIn(stage) ?? unusedIn(stage - 1) ?? unusedIn(stage + 1);
+}
+
+/** 지친 신호: 연속 3문항 오답·무응답, "싫어/그만" 2번, 30초 넘게 머뭇거림 2번 */
+export function shouldStopEarly(judged: Judged[]): boolean {
+  const tail = judged.slice(-3);
+  if (tail.length === 3 && tail.every((j) => j.verdict === "wrong")) return true;
+  if (judged.filter((j) => j.refused).length >= 2) return true;
+  if (judged.filter((j) => j.seconds > 30).length >= 2) return true;
+  return false;
+}
+
+/**
+ * 마무리 문항: 정답 2개 이상을 받은 묶음 중 가장 높은 단계에서, 맞힌 계산 문항을 숫자만 바꿔 다시 낸다.
+ * 없으면 준비 운동(사과 3~4개 세기)과 같은 쉬운 세기.
+ */
+export function finishSlot(done: ModuleResult[]): string {
+  const good = done
+    .filter((d) => d.items.filter((j) => j.verdict !== "wrong").length >= 2)
+    .sort((a, b) => moduleById(b.moduleId).stage - moduleById(a.moduleId).stage);
+  for (const d of good) {
+    const hit = d.items.find((j) => j.verdict !== "wrong" && j.target === "calc");
+    if (hit) return hit.slotId;
+  }
+  return "warmup";
+}
+
+export function makeFinishItem(done: ModuleResult[], seed: number): DiagnosisItem {
+  const item = makeItem(finishSlot(done), seed);
+  return { ...item, slotId: "finish" };
+}
+
+// ───────────────────────── 결과: 목표 상태와 출발점 ─────────────────────────
+
+export type Level = "not_yet" | "practicing" | "can";
+export type Evidence = "confirmed" | "inferred" | "unknown";
+export type Status = { level: Level; evidence: Evidence };
+export type ObjectiveStatus = { calc: Status; think: Status; misconceptions: string[] };
+
+const UNKNOWN: Status = { level: "not_yet", evidence: "unknown" };
+
+/**
+ * 진단 결과로 모든 학습목표의 상태를 만든다 (준비 운동·마무리 문항은 넣지 않는다).
+ * - 계산 문항: 강한 정답 → 할 수 있어요, 약한 정답 → 연습 중, 오답 → 아직 (확인됨)
+ * - 생각 문항: 정답 → 할 수 있어요, 오답 → 연습 중 (한 문항으로 '아직'까지 내리지 않음)
+ * - 맞힌 계산 문항의 선수 목표 중 확인되지 않은 것: 계산만 '추정됨-할 수 있어요'. 생각 목표는 추정하지 않는다.
+ */
+export function computeStatuses(done: ModuleResult[]): Map<string, ObjectiveStatus> {
+  const out = new Map<string, ObjectiveStatus>(OBJECTIVES.map((ob) => [ob.id, { calc: UNKNOWN, think: UNKNOWN, misconceptions: [] }]));
+  const judged = done.flatMap((d) => d.items);
+
+  for (const j of judged) {
+    const st = out.get(j.objectiveId)!;
+    if (j.target === "calc") {
+      st.calc = { level: j.verdict === "strong" ? "can" : j.verdict === "weak" ? "practicing" : "not_yet", evidence: "confirmed" };
+    } else {
+      st.think = { level: j.verdict === "wrong" ? "practicing" : "can", evidence: "confirmed" };
+    }
+    if (j.misconceptionId && !st.misconceptions.includes(j.misconceptionId)) st.misconceptions.push(j.misconceptionId);
+  }
+
+  for (const j of judged) {
+    if (j.target !== "calc" || j.verdict === "wrong") continue;
+    for (const p of allPrerequisites(j.objectiveId)) {
+      const st = out.get(p)!;
+      if (st.calc.evidence !== "confirmed") st.calc = { level: "can", evidence: "inferred" };
+    }
+  }
+  return out;
+}
+
+export type StartPoint = {
+  /** 아는 것과 모르는 것의 경계 단계 */
+  boundaryStage: StageId;
+  /** 첫 수업 목표. 경계를 못 찾았으면(2단계까지 모두 통과) null */
+  startObjective: string | null;
+  /** 첫 수업들의 빠른 확인(1~2문제)에서 검증할 목표 (출발 목표보다 앞선 것 중 추정·미확인) */
+  toVerify: string[];
+  /** 2단계까지 모두 통과해 다른 날 두 번째 놀이가 필요한지 */
+  needsSecondSession: boolean;
+};
+
+export function computeStartPoint(done: ModuleResult[], statuses: Map<string, ObjectiveStatus>): StartPoint {
+  if (done.length === 0) {
+    // 묶음을 하나도 못 끝냄 (바로 그만둠): 가장 쉬운 0단계 처음부터, 성공 경험부터 쌓는다
+    return { boundaryStage: LOWEST, startObjective: OBJECTIVES[0].id, toVerify: [], needsSecondSession: false };
+  }
+  const visited = done.map((d) => ({ stage: moduleById(d.moduleId).stage, correct: d.items.filter((j) => j.verdict !== "wrong").length }));
+  const imperfect = visited.filter((v) => v.correct < 3).map((v) => v.stage);
+  const maxVisited = Math.max(...visited.map((v) => v.stage), FIRST_STAGE) as StageId;
+
+  let boundaryStage: StageId;
+  let needsSecondSession = false;
+  if (imperfect.length > 0) {
+    boundaryStage = Math.min(...imperfect) as StageId;
+  } else if (maxVisited < HIGHEST) {
+    boundaryStage = (maxVisited + 1) as StageId;
+  } else {
+    boundaryStage = HIGHEST;
+    needsSecondSession = true;
+  }
+
+  const startObjective = needsSecondSession
+    ? null
+    : (OBJECTIVES.find((ob) => ob.stage === boundaryStage && statuses.get(ob.id)!.calc.level !== "can")?.id ?? null);
+
+  const limit = startObjective ? orderOf(startObjective) : OBJECTIVES.length;
+  const toVerify = OBJECTIVES.filter((ob, i) => {
+    if (i >= limit) return false;
+    const st = statuses.get(ob.id)!;
+    return st.calc.evidence !== "confirmed" || st.think.evidence !== "confirmed";
+  }).map((ob) => ob.id);
+
+  return { boundaryStage, startObjective, toVerify, needsSecondSession };
+}
