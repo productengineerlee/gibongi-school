@@ -23,7 +23,7 @@ export function TodayCard({ view, childId }: { view: TodayView; childId: string 
     return (
       <Panel title="오늘의 수업">
         <p className="break-keep text-sm leading-relaxed text-[var(--ink-soft)]">
-          수업 표가 아직 없어요. Supabase SQL Editor에서 <code>supabase/tutor.sql</code>을 다시 실행해 주세요 (6단계 표가 추가됐어요).
+          수업 표가 아직 없어요. Supabase SQL Editor에서 <code>supabase/tutor/04_stage6_lessons.sql</code>을 실행해 주세요 (6단계 표).
         </p>
       </Panel>
     );

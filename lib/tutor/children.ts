@@ -1,6 +1,6 @@
 /**
  * AI 튜터 아이 프로필: 선택지, 기본값, 입력 검사.
- * 화면과 서버가 함께 쓴다 (비밀 없음). DB 표는 supabase/tutor.sql의 tutor_children.
+ * 화면과 서버가 함께 쓴다 (비밀 없음). DB 표는 supabase/tutor/01_stage3_children.sql의 tutor_children.
  */
 
 export const GRADES = [

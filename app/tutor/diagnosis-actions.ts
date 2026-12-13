@@ -60,7 +60,7 @@ export async function startDiagnosis(childId: string): Promise<DiagnosisStep> {
   if (!isUuid(childId) || !(await getChild(gate, childId))) return fail("아이를 찾지 못했어요.");
 
   const state = await diagnosisState(gate, childId);
-  if (state.phase === "table_missing") return fail("진단 표가 아직 없어요. supabase/tutor.sql을 다시 실행해 주세요.");
+  if (state.phase === "table_missing") return fail("진단 표가 아직 없어요. supabase/tutor/ 폴더의 SQL을 번호 순서대로 실행해 주세요.");
   if (state.phase === "finished") return { ok: true, next: null, done: true };
   // 진단 놀이 시간도 하루 수업 시간에 넣는다 (들어온 때는 더하지 않는다)
   await tickSession(gate, childId, new Date(), false);
@@ -142,7 +142,7 @@ export async function requestRediagnosis(_prev: { error: string | null }, form: 
     .update({ diagnosis_requested_at: new Date().toISOString() })
     .eq("id", childId)
     .eq("parent_email", gate.email);
-  if (error) return { error: "저장하지 못했어요. supabase/tutor.sql을 다시 실행했는지 확인해 주세요." };
+  if (error) return { error: "저장하지 못했어요. supabase/tutor/ 폴더의 SQL을 실행했는지 확인해 주세요." };
   revalidatePath("/tutor", "layout");
   return { error: null };
 }

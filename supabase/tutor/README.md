@@ -1,0 +1,20 @@
+# AI 튜터 DB (Supabase)
+
+번호 순서대로 실행하는 SQL 파일이에요. 모든 파일은 여러 번 실행해도 안전하게 써 두었어요(`if not exists`, `drop policy if exists`, `create or replace`).
+
+- **처음 만드는 DB**: `01`부터 끝까지 번호 순서대로 Supabase SQL Editor에서 실행해요.
+- **이미 쓰고 있는 DB**: 새로 생긴 번호의 파일만 실행해요.
+- 새 변경은 기존 파일을 고치지 않고, 다음 번호의 새 파일로 추가해요.
+
+| 파일 | 내용 |
+|---|---|
+| `01_stage3_children.sql` | 아이 프로필 (`tutor_children`) |
+| `02_stage4_diagnosis.sql` | 진단 (`tutor_assessments`, `tutor_assessment_items`) |
+| `03_stage5_scripts_usage.sql` | 수업 대본·AI 사용 기록 (`tutor_scripts`, `tutor_usage`, `hanja_admins`) |
+| `04_stage6_lessons.sql` | 수업·진도·생각 기록·걱정 표시, 하루 사용량 함수 |
+| `05_stage6-7_usage_own_child.sql` | 사용 기록은 자기 아이 것으로만 쓰기 |
+| `06_stage7-5_week_summary.sql` | 주간 보고서 요약 저장 (`tutor_reports`) |
+| `07_stage7-6_budget_excludes_scripts.sql` | 대본 만들기를 하루 예산에서 빼기 |
+
+관리자 이메일은 저장소에 적지 말고 SQL Editor에서 직접 넣어요:
+`insert into hanja_admins (email) values ('관리자 이메일') on conflict do nothing;`

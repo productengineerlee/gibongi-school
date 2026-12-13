@@ -408,7 +408,8 @@ export function buildWeekReport(input: WeekInput): WeekReport {
   return {
     week,
     days,
-    playedDays: played.length,
+    // 시간 기록이 없는 날(예: 예전 기록)에도 수업을 했으면 수업한 날로 센다
+    playedDays: new Set([...played.map((d) => d.day), ...lessonLines.map((l) => l.day)]).size,
     minutes: days.reduce((n, d) => n + d.minutes, 0),
     timeUpDays: days.filter((d) => d.endReason === "time").length,
     tiredDays: days.filter((d) => d.endReason === "tired").length,
@@ -446,7 +447,7 @@ export function templateSummary(r: WeekReport): string | null {
   const s: string[] = [];
   const firstLearned = r.learned[0] ? calcOf(r.learned[0]) : null;
   s.push(
-    `이번 주에는 ${r.playedDays}일, 모두 ${r.minutes}분 동안 자룡이와 ${r.lessons.length}번 수업했어요.` +
+    `이번 주에는 ${r.playedDays}일${r.minutes > 0 ? `, 모두 ${r.minutes}분 동안` : " 동안"} 자룡이와 ${r.lessons.length}번 수업했어요.` +
       (firstLearned ? ` ‘${firstLearned}’${r.learned.length > 1 ? ` 등 ${r.learned.length}개 목표` : " 목표"}를 새로 끝냈어요.` : ""),
   );
   const t = r.thinking;

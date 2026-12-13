@@ -71,7 +71,7 @@ export async function insertVersion(
       .select(SCRIPT_COLUMNS)
       .single();
     if (!error && data) return { ok: true, row: data as ScriptRow };
-    if (error?.code !== "23505") return { ok: false, error: "저장하지 못했어요. 관리자로 로그인했는지, supabase/tutor.sql을 실행했는지 확인해 주세요." };
+    if (error?.code !== "23505") return { ok: false, error: "저장하지 못했어요. 관리자로 로그인했는지, supabase/tutor/ 폴더의 SQL을 실행했는지 확인해 주세요." };
   }
   return { ok: false, error: "다른 곳에서 같은 대본을 저장하고 있어요. 새로 고침 뒤 다시 해 주세요." };
 }

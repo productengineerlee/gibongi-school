@@ -41,7 +41,7 @@ export async function getParent(): Promise<ParentGate> {
   return { ok: true, email: user.email, supabase };
 }
 
-/** 표가 아직 없으면 tableMissing: true (supabase/tutor.sql을 실행하지 않은 경우) */
+/** 표가 아직 없으면 tableMissing: true (supabase/tutor/ 폴더의 SQL을 실행하지 않은 경우) */
 export async function listChildren(gate: Extract<ParentGate, { ok: true }>): Promise<{ children: Child[]; tableMissing: boolean }> {
   const { data, error } = await gate.supabase
     .from("tutor_children")

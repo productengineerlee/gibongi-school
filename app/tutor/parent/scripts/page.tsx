@@ -40,7 +40,7 @@ export default async function ScriptsPage() {
       {tableMissing && (
         <Panel>
           <p className="text-sm leading-relaxed text-[var(--ink-soft)]">
-            대본 표가 아직 없어요. Supabase SQL Editor에서 <code>supabase/tutor.sql</code>을 다시 실행해 주세요.
+            대본 표가 아직 없어요. Supabase SQL Editor에서 <code>supabase/tutor/03_stage5_scripts_usage.sql</code>을 실행해 주세요.
           </p>
         </Panel>
       )}

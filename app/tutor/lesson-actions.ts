@@ -271,7 +271,7 @@ export async function startLesson(childId: string, previewObjective?: string): P
     lesson = await createLesson(gate, child.id, { objectiveId: previewObjective, kind: "normal", script: { ...s, content: script }, preview: true, warmup: () => [] });
   } else {
     const today = await todayView(gate, child);
-    if (!today.ok) return fail("수업 표가 아직 없어요. supabase/tutor.sql을 다시 실행해 주세요.");
+    if (!today.ok) return fail("수업 표가 아직 없어요. supabase/tutor/04_stage6_lessons.sql을 실행해 주세요.");
     const plan = today.plan;
     if (plan.kind === "needs_diagnosis") return fail("먼저 숫자 놀이를 해요.", "not_ready");
     if (today.minutesLeft <= 0) return fail(TIME_UP, "time_up");

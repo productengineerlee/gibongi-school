@@ -16,7 +16,7 @@ export async function createChild(_prev: FormState, form: FormData): Promise<For
   if (!parsed.ok) return { error: parsed.error };
 
   const { children, tableMissing } = await listChildren(gate);
-  if (tableMissing) return { error: "아이 프로필 표가 아직 없어요. supabase/tutor.sql을 먼저 실행해 주세요." };
+  if (tableMissing) return { error: "아이 프로필 표가 아직 없어요. supabase/tutor/ 폴더의 SQL을 번호 순서대로 실행해 주세요." };
   if (children.length >= MAX_CHILDREN) return { error: `아이 프로필은 ${MAX_CHILDREN}개까지 만들 수 있어요.` };
 
   const { data, error } = await gate.supabase

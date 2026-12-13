@@ -49,7 +49,7 @@ export function GateNotice({ reason, redirect }: { reason: "not_configured" | "s
         )}
         {reason === "table_missing" && (
           <p className="text-sm leading-relaxed text-[var(--ink-soft)]">
-            아이 프로필 표가 아직 없어요. Supabase SQL Editor에서 <code>supabase/tutor.sql</code>을 먼저 실행해 주세요.
+            아이 프로필 표가 아직 없어요. Supabase SQL Editor에서 <code>supabase/tutor/</code> 폴더의 SQL을 번호 순서대로 실행해 주세요.
           </p>
         )}
       </Panel>

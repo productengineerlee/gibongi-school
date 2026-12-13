@@ -346,7 +346,7 @@ lib/tutor/claude.ts                Claude 호출 (server-only)
 lib/tutor/usage.ts                 사용량 기록·한도
 lib/tutor/guard.ts                 정답 누설 검사, 개인정보 가리기
 lib/tutor/reports.ts               보고서용 집계
-supabase/tutor.sql                 표와 RLS
+supabase/tutor/                    표와 RLS (단계별 번호 파일)
 ```
 
 ### DB 표 (잠정)
