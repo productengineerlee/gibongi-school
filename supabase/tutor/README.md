@@ -15,6 +15,7 @@
 | `05_stage6-7_usage_own_child.sql` | 사용 기록은 자기 아이 것으로만 쓰기 |
 | `06_stage7-5_week_summary.sql` | 주간 보고서 요약 저장 (`tutor_reports`) |
 | `07_stage7-6_budget_excludes_scripts.sql` | 대본 만들기를 하루 예산에서 빼기 |
+| `08_stage8-2_unit_tests.sql` | 단원 평가 (`tutor_unit_tests`, `tutor_unit_test_items`), 진도 결정에 단원 평가 더하기 |
 
 관리자 이메일은 저장소에 적지 말고 SQL Editor에서 직접 넣어요:
 `insert into hanja_admins (email) values ('관리자 이메일') on conflict do nothing;`

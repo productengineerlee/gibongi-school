@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DevDiagnosis, ItemGallery } from "@/components/tutor/DevDiagnosis";
+import { DevUnitTest } from "@/components/tutor/DevUnitTest";
 import { ScriptReview } from "@/components/tutor/ScriptReview";
 import { QuizGallery } from "@/components/tutor/QuizGallery";
 import { lintScript } from "@/lib/tutor/script";
@@ -41,6 +42,17 @@ const TODAY_SAMPLES: [string, Extract<TodayView, { ok: true }>][] = [
     },
   ],
   [
+    "단원 평가 있음",
+    {
+      ok: true,
+      minutesLeft: 12,
+      practiceItems: 0,
+      script: { id: "dev", version: 1, title: "1부터 5까지 읽고 쓰기" },
+      plan: { kind: "lesson", objectiveId: "1-1-1", lessonKind: "normal", reason: "아직 확인하지 않은 목표라 정상 수업으로 배워요.", backFrom: null, verify: [], reviews: [], skipped: [] },
+      unitTest: { unit: "0-1", title: "5까지의 수와 모양", objectives: ["0-1-1", "0-1-2", "0-1-3", "0-1-4", "0-1-5", "0-1-6"], retest: false, reason: "‘5까지의 수와 모양’ 단원의 목표를 모두 끝내서, 짧은 단원 평가로 잘 남아 있는지 확인해요." },
+    },
+  ],
+  [
     "선행 상한",
     { ok: true, minutesLeft: 15, practiceItems: 0, script: null, plan: { kind: "limit", reason: "부모님이 정한 선행 상한(1학년 1학기)까지 모두 배웠어요.", verify: [], reviews: [] } },
   ],
@@ -62,9 +74,11 @@ async function DevBody({ searchParams }: { searchParams: Promise<{ view?: string
         <Link href="/tutor/dev?view=script" className="underline">대본 검토 (견본)</Link>
         <Link href="/tutor/dev?view=today" className="underline">오늘의 수업 카드</Link>
         <Link href="/tutor/dev?view=items" className="underline">수업 퀴즈 문제</Link>
+        <Link href="/tutor/dev?view=unit" className="underline">단원 놀이</Link>
       </div>
       {view === "gallery" && <ItemGallery />}
       {view === "items" && <QuizGallery />}
+      {view === "unit" && <DevUnitTest />}
       {view === "script" && (
         <div className="flex flex-col gap-3 px-4">
           <p className="text-sm text-[var(--ink-soft)]">사람이 쓴 견본 대본({SAMPLE_OBJECTIVE})으로 본 검토 화면이에요. 여기서 저장하면 로그인 안내가 나와요.</p>

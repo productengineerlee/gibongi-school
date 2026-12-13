@@ -16,6 +16,8 @@ import { BANKS } from "./items";
 import { WARMUP_IN_PRACTICE, warmupSpecs, type ItemRow, type ItemSpec } from "./quiz";
 import type { Verdict } from "./diagnosis";
 import { activeDelta, type EndReason } from "./feelings";
+import type { UnitTestPlan } from "./unit-test";
+import { dueUnitTestFor } from "./unit-test-store";
 
 type Gate = Extract<ParentGate, { ok: true }>;
 
@@ -191,6 +193,8 @@ export type TodayView =
       minutesLeft: number;
       /** 복습 놀이로 낼 수 있는 문제 수 (복습 날짜가 된 목표·빠른 확인 목표). 0이면 놀이할 것 없음 */
       practiceItems: number;
+      /** 지금 볼 단원 평가 (있으면 수업보다 먼저). 08 SQL 전이면 늘 null */
+      unitTest?: UnitTestPlan | null;
     };
 
 /** 빠른 확인 문제를 낼 수 있는 목표 (수업 퀴즈 문제 틀이 있는 목표) */
@@ -213,12 +217,14 @@ export async function todayView(gate: Gate, child: Child, now = new Date()): Pro
   if (plan.kind === "lesson" && !script) {
     decisions.push({ decision: "no_script", objectiveId: plan.objectiveId, reason: "이 차시의 승인된 대본이 아직 없어, 대본이 승인될 때까지 복습 놀이를 해요." });
   }
+  const due = plan.kind === "needs_diagnosis" ? null : await dueUnitTestFor(gate, child.id, map);
+  if (due) decisions.unshift({ decision: "unit_test", objectiveId: null, reason: due.plan.reason });
   await recordDecisions(gate, child.id, decisions);
 
   const used = await secondsUsedToday(gate, child.id, now);
   const minutesLeft = Math.max(0, Math.ceil((child.daily_minutes * 60 - used) / 60));
   const practiceItems = plan.kind === "needs_diagnosis" ? 0 : warmupSpecs(plan.verify, plan.reviews, map, 1, WARMUP_IN_PRACTICE).length;
-  return { ok: true, plan, script, minutesLeft, practiceItems };
+  return { ok: true, plan, script, minutesLeft, practiceItems, unitTest: due?.plan ?? null };
 }
 
 // ───────────────────────── 수업 한 번 ─────────────────────────

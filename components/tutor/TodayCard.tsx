@@ -12,6 +12,7 @@ const BIG_BUTTON = "rounded-2xl bg-[var(--prime)] px-8 py-4 font-display text-xl
 export function todayLine(view: Extract<TodayView, { ok: true }>): string {
   const { plan, script, minutesLeft } = view;
   if (minutesLeft <= 0) return TIME_UP;
+  if (view.unitTest) return `‘${view.unitTest.title}’ 다 배웠구나! 오늘은 단원 놀이로 별 도장을 받아 볼까?`;
   if (plan.kind === "lesson" && script) return `오늘은 '${script.title}' 해 볼까?`;
   if (plan.kind === "lesson") return view.practiceItems > 0 ? "자룡이가 다음 수업을 준비하고 있어! 그동안 배운 걸로 놀이하자." : "자룡이가 다음 수업을 준비하고 있어! 조금만 기다려 줘.";
   return "와, 정말 많이 배웠구나! 오늘은 배운 걸로 재미있는 놀이를 하자.";
@@ -45,6 +46,10 @@ export function TodayCard({ view, childId }: { view: TodayView; childId: string 
           <button type="button" disabled className={`${BIG_BUTTON} opacity-50`}>
             내일 또 만나!
           </button>
+        ) : view.unitTest ? (
+          <Link href={`/tutor/${childId}/unit-test`} className={BIG_BUTTON}>
+            단원 놀이
+          </Link>
         ) : hasLesson ? (
           <Link href={`/tutor/${childId}/lesson`} className={BIG_BUTTON}>
             수업 시작
@@ -63,6 +68,12 @@ export function TodayCard({ view, childId }: { view: TodayView; childId: string 
 
       <div className="flex flex-col gap-1.5 border-t border-[var(--border)] pt-4 text-sm leading-relaxed text-[var(--ink-soft)]">
         <span className="font-semibold text-[var(--ink)]">부모님께</span>
+        {view.unitTest && (
+          <span className="break-keep">
+            <span className="font-semibold text-[var(--ink)]">단원 평가{view.unitTest.retest ? " (놓친 목표 다시 보기)" : ""}</span> · {view.unitTest.reason} 목표 {view.unitTest.objectives.length}개
+            {view.unitTest.retest ? `(${view.unitTest.objectives.join(", ")})` : ""}, 맞고 틀림은 끝에서만 보여 줘요. 놓친 목표는 다음 수업에서 다시 배워요. 평가 뒤에 아래 수업을 이어서 해요.
+          </span>
+        )}
         {plan.kind === "lesson" && o && (
           <>
             <span className="break-keep">

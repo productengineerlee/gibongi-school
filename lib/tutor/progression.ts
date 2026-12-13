@@ -86,7 +86,7 @@ export function mergeDiagnosis(current: MasteryMap, result: DiagnosisResult): Ma
 
 export type LessonKind = "normal" | "quick_check" | "relearn";
 
-export type DecisionKind = "start" | "skip" | "normal" | "quick_check" | "relearn" | "back" | "verify" | "review" | "no_script" | "limit" | "all_done";
+export type DecisionKind = "start" | "skip" | "normal" | "quick_check" | "relearn" | "back" | "verify" | "review" | "no_script" | "limit" | "all_done" | "unit_test";
 
 export type Decision = { decision: DecisionKind; objectiveId: string | null; reason: string };
 

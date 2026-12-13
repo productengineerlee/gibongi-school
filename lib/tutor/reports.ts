@@ -239,9 +239,10 @@ const DECISION_LABEL: Record<string, string> = {
   no_script: "대본 기다림",
   limit: "허용 범위 끝",
   all_done: "모두 확인",
+  unit_test: "단원 평가",
 };
 /** 주간 보고서에 보여 줄 결정 (대본 기다림 같은 운영 기록은 뺀다) */
-const SHOWN_DECISIONS = new Set(["start", "skip", "quick_check", "relearn", "back", "limit", "all_done"]);
+const SHOWN_DECISIONS = new Set(["start", "skip", "quick_check", "relearn", "back", "limit", "all_done", "unit_test"]);
 
 const kstDayOf = (iso: string) => new Date(Date.parse(iso) + 9 * 3600 * 1000).toISOString().slice(0, 10);
 const right = (v: ItemIn["verdict"]) => v === "strong" || v === "weak";
