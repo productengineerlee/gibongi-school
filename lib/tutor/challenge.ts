@@ -7,7 +7,7 @@
  *      빠르게 = 수업 통과 + 다시 내기 없음 + 퀴즈 계산 문제에 힌트 L2 이상 없음 + 강한 정답이 거의 전부.
  *      모두 강한 정답이면 2문제, 하나만 약하면 1문제.
  *   2) 도전 놀이 날: 선행 상한에 닿았거나(limit) 커리큘럼을 다 배운 날(all_done), 확인·복습할 것이 없으면
- *      그날 수업 대신 이미 '할 수 있어요'인 목표의 도전 문제 4개를 낸다.
+ *      그날 수업 대신 이미 '할 수 있어요'인 목표의 도전 문제 4개를 낸다 (커리큘럼 뒤쪽 목표부터: 아이 수준에 가까운 문제).
  * - 진도에 반영하지 않는다. 학습목표 상태·복습 날짜·오개념 목록을 바꾸지 않는다.
  *   맞히면 도전 도장을 주고 보고서에만 남긴다 (틀려도 부담이 없게).
  * - 힌트는 L2까지 (quiz.ts CHALLENGE_HINTS), 그다음 풀이를 보여 주며 "어려운 문제였어"로 마무리한다.
@@ -68,7 +68,8 @@ export function challengeSpecs(objectiveIds: string[], count: number, startIdx: 
 
 /**
  * 도전 놀이 날에 쓸 목표 (최대 n개). 선행 상한 안에서 계산이 '할 수 있어요'인 목표 중
- * 아직 맞히지 않은 도전이 남은 목표 → 최근에 배운 목표 → 커리큘럼 뒤쪽 순.
+ * 아직 맞히지 않은 도전이 남은 목표 → 커리큘럼 뒤쪽(아이 수준에 가까운) 목표 → 최근에 연습한 목표 순.
+ * (최근 연습 순을 앞에 두면, 출발점에서 거꾸로 내려가는 빠른 확인 때문에 아주 쉬운 앞쪽 목표가 먼저 뽑힌다: 9-9 점검)
  */
 export function challengeDayObjectives(mastery: MasteryMap, maxStage: StageId, solved: ReadonlySet<string>, n = CHALLENGE_DAY_SIZE): string[] {
   const order = new Map(OBJECTIVES.map((o, i) => [o.id, i]));
@@ -81,8 +82,13 @@ export function challengeDayObjectives(mastery: MasteryMap, maxStage: StageId, s
       order: order.get(o.id)!,
     };
   });
-  cands.sort((a, b) => b.open - a.open || b.at - a.at || b.order - a.order);
-  return cands.slice(0, n).map((c) => c.id);
+  cands.sort((a, b) => b.open - a.open || b.order - a.order || b.at - a.at);
+  // 여러 단원에서 고르게: 먼저 단원마다 하나씩, 모자라면 나머지에서
+  const unitOf = (id: string) => id.split("-").slice(0, 2).join("-");
+  const picked: string[] = [];
+  for (const c of cands) if (picked.length < n && !picked.some((p) => unitOf(p) === unitOf(c.id))) picked.push(c.id);
+  for (const c of cands) if (picked.length < n && !picked.includes(c.id)) picked.push(c.id);
+  return picked;
 }
 
 export type ChallengeDay = { objectiveIds: string[]; reason: string };
