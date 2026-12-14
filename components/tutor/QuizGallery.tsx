@@ -5,10 +5,12 @@ import { ChoicePad, NumberPad } from "./AnswerPad";
 import { Scene } from "./Scene";
 import { BANKS, judgeItem, makeItem, templateIdFor, type ItemLevel, type QuizItem } from "@/lib/tutor/items";
 import { objectiveById } from "@/lib/tutor/curriculum";
+import { challengeTemplates, makeChallengeItem } from "@/lib/tutor/challenge-items";
 
 /**
  * 개발용: 수업 퀴즈 문제 틀 미리보기 (/tutor/dev?view=items).
  * 학습목표·난이도·씨앗을 바꿔 가며 문제, 정답, 함정 답, 힌트 사다리, 풀이를 보고, 답을 눌러 채점해 본다.
+ * 도전 문제(있으면)는 맨 아래에 난이도와 상관없이 보여 준다 (힌트는 L2까지만 쓴다).
  */
 export function QuizGallery() {
   const ids = Object.keys(BANKS);
@@ -49,6 +51,9 @@ export function QuizGallery() {
       </p>
       {templates.map((tid) => (
         <ItemCard key={`${tid}-${level}-${seed}`} item={makeItem(tid, level, seed)} />
+      ))}
+      {challengeTemplates(objectiveId).map((tid) => (
+        <ItemCard key={`${tid}-${seed}`} item={makeChallengeItem(tid, seed)} />
       ))}
     </div>
   );

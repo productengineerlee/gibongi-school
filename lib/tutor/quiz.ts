@@ -28,9 +28,11 @@ import {
   type QuizItem,
   type QuizJudged,
 } from "./items";
+import { isChallengeTemplate, makeChallengeItem } from "./challenge-items";
 import { REVIEW_AFTER_DAYS, type LessonKind, type Mastery, type MasteryMap } from "./progression";
 
-export type ItemPurpose = "review" | "verify" | "quiz" | "retry";
+/** challenge = 도전 문제 (challenge.ts). 진도에 반영하지 않는다 */
+export type ItemPurpose = "review" | "verify" | "quiz" | "retry" | "challenge";
 
 /** tutor_lesson_items 한 줄의 문제 부분 (정답은 저장하지 않고 틀·난이도·씨앗으로 다시 만든다) */
 export type ItemSpec = { idx: number; purpose: ItemPurpose; objectiveId: string; templateId: string; level: ItemLevel; seed: number };
@@ -65,6 +67,7 @@ function thinkTemplate(objectiveId: string, seed: number): string {
 }
 
 export function buildItem(spec: Pick<ItemSpec, "templateId" | "level" | "seed">): QuizItem {
+  if (isChallengeTemplate(spec.templateId)) return makeChallengeItem(spec.templateId, spec.seed);
   return makeItem(spec.templateId, spec.level, spec.seed);
 }
 
@@ -197,8 +200,12 @@ export type Attempt = {
 
 const PRAISE_STRONG = ["와, 맞았어!", "정확해! 바로 알았구나!", "멋져, 딱 맞았어!"];
 
-/** 퀴즈 계산 문제만 힌트 사다리를 끝(L4)까지, 나머지는 L1 한 번 */
+/** 도전 문제 힌트 단계 (L1 다시 보기, L2 방법 귀띔) */
+export const CHALLENGE_HINTS = 2;
+
+/** 퀴즈 계산 문제만 힌트 사다리를 끝(L4)까지, 도전 문제는 L2까지, 나머지는 L1 한 번 */
 export function maxHint(item: QuizItem, purpose: ItemPurpose): number {
+  if (purpose === "challenge") return CHALLENGE_HINTS;
   return item.target === "calc" && (purpose === "quiz" || purpose === "retry") ? 4 : 1;
 }
 
@@ -219,7 +226,8 @@ export function attempt(item: QuizItem, purpose: ItemPurpose, idx: number, hint:
   }
   const trapId = j.misconceptionId;
   if (hint < maxHint(item, purpose)) return { done: false, hint: hint + 1, line: item.hints[hint], verdict: null, correct: false, misconceptionId: trapId };
-  return { done: true, hint, line: `괜찮아, 같이 보자. ${item.reveal}`, verdict: "wrong", correct: false, misconceptionId: trapId };
+  const opener = purpose === "challenge" ? "어려운 문제였어. 끝까지 생각한 게 멋져! 같이 보자." : "괜찮아, 같이 보자.";
+  return { done: true, hint, line: `${opener} ${item.reveal}`, verdict: "wrong", correct: false, misconceptionId: trapId };
 }
 
 // ───────────────────────── 수업 결과 ─────────────────────────

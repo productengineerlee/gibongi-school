@@ -372,6 +372,7 @@ const PURPOSE_LABEL: Record<ItemView["purpose"], string> = {
   verify: "이것도 알까? 🔍",
   quiz: "혼자 해 보기 ✏️",
   retry: "한 번 더 ✏️",
+  challenge: "도전 문제 🏔️",
 };
 
 /** 문제 칸: 서버가 보낸 문제(정답 없음)의 그림과 답하는 곳. 세기 그림은 눌러 볼 수 있고(하나씩 셈 기록), 답은 숫자판·보기로 */
