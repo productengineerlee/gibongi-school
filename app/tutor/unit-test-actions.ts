@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { publicQuizItem, type PublicQuizItem } from "@/lib/tutor/items";
 import { loadMastery, secondsUsedToday, tickSession, updateMastery } from "@/lib/tutor/lesson-store";
 import { getChild, getParent, isUuid } from "@/lib/tutor/server";
@@ -44,7 +43,7 @@ async function finish(gate: Gate, test: UnitTestRow, rows: UnitItemRow[]): Promi
     const now = new Date();
     if (!(await finishUnitTestRow(gate, test.id, result))) return fail("기록을 저장하지 못했어요.");
     await updateMastery(gate, test.child_id, (map) => applyUnitTest(map, result, now));
-    revalidatePath("/tutor", "layout");
+    // revalidatePath는 하지 않는다 (끝 화면이 다시 그려져 사라지지 않게). 홈은 이동할 때 새로 읽는다.
   }
   return { ok: true, testId: test.id, title, line: unitTestEndLine(result, title), next: null, retry: false, done: true, passed: result.passed };
 }
@@ -129,7 +128,6 @@ export async function stopUnitTest(testId: string): Promise<{ ok: boolean }> {
   if (!test || !(await getChild(gate, test.child_id))) return { ok: false };
   if (test.status === "in_progress") {
     await gate.supabase.from("tutor_unit_tests").update({ status: "stopped", finished_at: new Date().toISOString() }).eq("id", test.id).eq("status", "in_progress");
-    revalidatePath("/tutor", "layout");
   }
   return { ok: true };
 }

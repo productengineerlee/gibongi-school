@@ -24,7 +24,8 @@ async function advance(gate: Gate, assessmentId: string, seed: number, rows: Ite
       .update({ status: "finished", stop_reason: step.stopReason, result, finished_at: new Date().toISOString() })
       .eq("id", assessmentId);
     if (error) return fail("기록을 저장하지 못했어요.");
-    revalidatePath("/tutor", "layout");
+    // revalidatePath는 하지 않는다: 지금 페이지가 다시 그려지면 아이의 끝 화면이 '할 놀이가 없어요'로 바뀐다.
+    // 홈·부모 화면은 동적 페이지라 이동할 때 새로 읽는다.
     return { ok: true, next: null, done: true };
   }
 

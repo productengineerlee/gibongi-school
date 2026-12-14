@@ -10,7 +10,7 @@ import { Section, Stat } from "./WeekReportView";
  */
 
 const CHANGE_COLOR: Record<Change, string> = { up: "#2F9E6E", same: "var(--ink-soft)", down: "#D9534F", new: "var(--composite)", unmeasured: "var(--ink-faint)" };
-const stageTitle = (s: number | null) => (s === null ? "-" : (STAGES.find((x) => x.id === s)?.title ?? `${s}단계`));
+const stageTitle = (s: number | null) => (s === null ? "아직 없음" : (STAGES.find((x) => x.id === s)?.title ?? `${s}단계`));
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" });
 
 function AreaBadge({ a }: { a: AreaLevel }) {
