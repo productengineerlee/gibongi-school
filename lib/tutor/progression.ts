@@ -210,10 +210,15 @@ export function dueReviews(mastery: MasteryMap, now: Date): string[] {
     .map((m) => m.objectiveId);
 }
 
-/** 진단의 출발 목표 순서. 경계를 못 찾았으면(모두 통과) 커리큘럼 끝 */
-function startIndexOf(diagnosis: DiagnosisResult): number {
-  const s = diagnosis.startPoint.startObjective;
-  return s ? orderOf(s) : OBJECTIVES.length;
+/**
+ * 진단의 출발 목표 순서. 경계를 못 찾았으면(진단한 가장 높은 단계까지 모두 통과) 그 다음 단계의 첫 목표.
+ * 예전 진단(1학년 2학기까지만 재던 때)에서 모두 통과한 아이는 2학년 첫 목표부터 이어 간다. 더 없으면 커리큘럼 끝.
+ */
+export function startIndexOf(diagnosis: DiagnosisResult): number {
+  const sp = diagnosis.startPoint;
+  if (sp.startObjective) return orderOf(sp.startObjective);
+  const next = OBJECTIVES.findIndex((o) => o.stage > sp.boundaryStage);
+  return next === -1 ? OBJECTIVES.length : next;
 }
 
 export function planToday({ diagnosis, mastery, maxStage, now = new Date(), verifiable }: PlanInput): TodayPlan {
@@ -239,7 +244,7 @@ export function planToday({ diagnosis, mastery, maxStage, now = new Date(), veri
   if (!target) {
     return {
       kind: "all_done",
-      reason: "지금 있는 커리큘럼(1학년 2학기까지)의 목표를 모두 확인했어요. 다음 단계는 도전 문제와 2학년 과정이에요.",
+      reason: "지금 있는 커리큘럼(2학년 2학기까지)의 목표를 모두 확인했어요. 다음은 도전 문제로 생각을 넓혀요.",
       verify,
       reviews,
     };

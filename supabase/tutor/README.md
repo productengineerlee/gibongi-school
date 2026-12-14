@@ -18,6 +18,7 @@
 | `08_stage8-2_unit_tests.sql` | 단원 평가 (`tutor_unit_tests`, `tutor_unit_test_items`), 진도 결정에 단원 평가 더하기 |
 | `09_stage8-3_post_diagnosis.sql` | 사후 진단 (`kind = post`, 시작 단계, 부모 요청 시각) |
 | `10_stage8-6_result_summary.sql` | 단원·학기 결과보고서 AI 요약 저장 (`tutor_result_reports`) |
+| `11_stage9-2_grade2.sql` | 2학년 과정: 선행 범위·사후 진단 시작 단계를 0~4로 |
 
 관리자 이메일은 저장소에 적지 말고 SQL Editor에서 직접 넣어요:
 `insert into hanja_admins (email) values ('관리자 이메일') on conflict do nothing;`

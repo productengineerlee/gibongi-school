@@ -7,6 +7,12 @@ import { getParent, isUuid, listChildren } from "@/lib/tutor/server";
 
 export type FormState = { error: string | null; saved?: boolean };
 
+/** 저장 실패 안내. 2학년 선행 범위는 SQL 11을 실행해야 DB가 받아 준다 (check 제약 위반 23514) */
+function saveError(error: { code?: string } | null, maxStage: number): string {
+  if (error?.code === "23514" && maxStage > 2) return "2학년 선행 범위는 아직 저장할 수 없어요. supabase/tutor/11_stage9-2_grade2.sql을 실행해 주세요.";
+  return "저장하지 못했어요. 잠시 뒤에 다시 해 주세요.";
+}
+
 /** 아이 프로필 만들기. 성공하면 그 아이의 자룡이 홈으로 간다. */
 export async function createChild(_prev: FormState, form: FormData): Promise<FormState> {
   const gate = await getParent();
@@ -24,7 +30,7 @@ export async function createChild(_prev: FormState, form: FormData): Promise<For
     .insert({ ...parsed.value, parent_email: gate.email })
     .select("id")
     .single();
-  if (error || !data) return { error: "저장하지 못했어요. 잠시 뒤에 다시 해 주세요." };
+  if (error || !data) return { error: saveError(error, parsed.value.max_stage) };
 
   revalidatePath("/tutor");
   redirect(`/tutor/${data.id}`);
@@ -46,7 +52,7 @@ export async function updateChild(_prev: FormState, form: FormData): Promise<For
     .eq("id", id)
     .eq("parent_email", gate.email)
     .select("id");
-  if (error) return { error: "저장하지 못했어요. 잠시 뒤에 다시 해 주세요." };
+  if (error) return { error: saveError(error, parsed.value.max_stage) };
   if (!data || data.length === 0) return { error: "아이를 찾지 못했어요." };
 
   revalidatePath("/tutor", "layout");

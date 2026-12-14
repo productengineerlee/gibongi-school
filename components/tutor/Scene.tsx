@@ -167,7 +167,7 @@ function Pencils({ lengths, offsets }: { lengths: [number, number]; offsets: [nu
   );
 }
 
-function Clock({ hour, minute }: { hour: number; minute: 0 | 30 }) {
+function Clock({ hour, minute }: { hour: number; minute: number }) {
   const ha = ((hour % 12) + minute / 60) * 30;
   const ma = minute * 6;
   return (

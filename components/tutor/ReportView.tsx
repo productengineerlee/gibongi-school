@@ -46,7 +46,10 @@ export function ReportView({ result, rows }: { result: DiagnosisResult; rows: It
       <Section title="출발점">
         {sp.needsSecondSession ? (
           <p className="break-keep text-[15px] leading-relaxed text-[var(--ink-soft)]">
-            1학년 2학기 문제까지 모두 잘 풀었어요. 더 높은 단계는 아직 진단 문항이 없어서, 커리큘럼을 넓힐 때 다른 날 두 번째 놀이로 확인할게요. 그전까지는 같은 학년 안에서 생각을 넓히는 심화 활동부터 해요.
+            {STAGES[sp.boundaryStage].title} 문제까지 모두 잘 풀었어요.{" "}
+            {sp.boundaryStage < STAGES[STAGES.length - 1].id
+              ? `이제 ${STAGES[STAGES.length - 1].title}까지 잴 수 있어요. 수업은 그다음 단계 처음부터 이어 가고, 더 정확히 알고 싶으면 부모님 화면에서 ‘진단 다시 하기’로 다시 재 보세요.`
+              : "지금 있는 가장 높은 단계까지 통과해서, 같은 학년 안에서 생각을 넓히는 도전 문제부터 해요."}
           </p>
         ) : (
           <>

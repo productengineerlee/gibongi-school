@@ -27,7 +27,7 @@ export type Scene =
   | { kind: "shapes"; options: { shape: ShapeKind; rotation: number }[] }
   | { kind: "solids"; options: SolidKind[] }
   | { kind: "pencils"; lengths: [number, number]; offsets: [number, number] }
-  | { kind: "clock"; hour: number; minute: 0 | 30 }
+  | { kind: "clock"; hour: number; minute: number }
   | { kind: "pattern"; seq: ShapeKind[] }
   | { kind: "number_sentence"; text: string }
   /** 한 줄로 선 물건. mark번째(0부터)를 동그라미로 표시. 왼쪽이 '앞' */
@@ -680,11 +680,288 @@ export const TEMPLATES: Record<string, Template> = {
       fastSeconds: FAST_STORY,
     };
   },
+
+  // ── 3단계 (2학년 1학기) ──
+  "A3.1": (r) => {
+    // 백 a개, 십 b개, 일 c개. 십이나 일의 자리가 0인 수를 자주 낸다 (빈 자리 0 확인)
+    const a = int(r, 2, 9);
+    const zero = pick(r, ["tens", "ones", "none"] as const);
+    const b = zero === "tens" ? 0 : int(r, 1, 9);
+    const c = zero === "ones" ? 0 : int(r, 1, 9);
+    const n = a * 100 + b * 10 + c;
+    const traps: Record<string, string> = {};
+    if (b === 0) traps[`${a}${c}`] = "3-1-3:a";
+    if (c === 0) traps[`${a}${b}`] = "3-1-3:a";
+    return {
+      objectiveId: "3-1-3",
+      target: "calc",
+      format: "number",
+      say: `100이 ${a}개, 10이 ${b}개, 1이 ${c}개인 수는 얼마일까?`,
+      text: `100이 ${a}개, 10이 ${b}개, 1이 ${c}개인 수는?`,
+      scene: null,
+      choices: null,
+      answer: String(n),
+      traps,
+      fastSeconds: FAST_MANIPULATE,
+    };
+  },
+  "A3.2": (r) => {
+    const o1 = int(r, 4, 9);
+    const o2 = int(r, 10 - o1, 9);
+    const t1 = int(r, 1, 5);
+    const t2 = int(r, 1, 8 - t1);
+    const a = t1 * 10 + o1;
+    const b = t2 * 10 + o2;
+    return {
+      objectiveId: "3-3-1",
+      target: "calc",
+      format: "number",
+      say: `${a} 더하기 ${josa(b, "은", "는")} 얼마일까?`,
+      text: `${a} + ${b} = □`,
+      scene: { kind: "number_sentence", text: `${a} + ${b}` },
+      choices: null,
+      answer: String(a + b),
+      traps: { [String(a + b - 10)]: "3-3-1:a", [`${t1 + t2}${o1 + o2}`]: "3-3-1:b" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+  "A3.3": (r) => {
+    const o1 = int(r, 5, 9);
+    const o2 = int(r, 10 - o1, 9);
+    const t1 = int(r, 1, 4);
+    const t2 = int(r, 1, 4);
+    const a = t1 * 10 + o1;
+    const b = t2 * 10 + o2;
+    return mistakeItem(
+      r,
+      "3-3-1",
+      { kind: "number_sentence", text: `${a} + ${b}` },
+      `자룡이가 ${a} + ${josa(b, "을", "를")} 풀었어.`,
+      `"낱개끼리 ${o1 + o2}, 10을 묶음으로 올려서 ${josa(a + b, "이야", "야")}."`,
+      `"낱개끼리 ${o1 + o2}, 묶음끼리 ${t1 + t2}… 그래서 ${josa(a + b - 10, "이야", "야")}."`,
+    );
+  },
+
+  "B3.1": (r) => {
+    const t1 = int(r, 3, 9);
+    const t2 = int(r, 1, t1 - 1);
+    const o1 = int(r, 0, 7);
+    const o2 = int(r, o1 + 1, 9);
+    const a = t1 * 10 + o1;
+    const b = t2 * 10 + o2;
+    return {
+      objectiveId: "3-3-3",
+      target: "calc",
+      format: "number",
+      say: `${a} 빼기 ${josa(b, "은", "는")} 얼마일까?`,
+      text: `${a} − ${b} = □`,
+      scene: { kind: "number_sentence", text: `${a} − ${b}` },
+      choices: null,
+      answer: String(a - b),
+      traps: { [String((t1 - t2) * 10 + (o2 - o1))]: "3-3-3:a", [String((t1 - t2) * 10 + (10 + o1 - o2))]: "3-3-3:b" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+  "B3.2": (r) => {
+    // 백의 자리는 1 차이, 낮은 자리는 작은 수 쪽이 더 크게 (예: 298과 301)
+    const h = int(r, 1, 8);
+    const small = h * 100 + int(r, 60, 99);
+    const big = (h + 1) * 100 + int(r, 0, 30);
+    const choices = shuffled(r, [String(small), String(big)]);
+    return {
+      objectiveId: "3-1-6",
+      target: "calc",
+      format: "choose",
+      say: `${josa(choices[0], "과", "와")} ${choices[1]} 중에서 더 큰 수는 무엇일까?`,
+      text: `${choices[0]}, ${choices[1]} 중 더 큰 수는?`,
+      scene: null,
+      choices,
+      answer: String(big),
+      traps: { [String(small)]: "3-1-6:a" },
+      fastSeconds: FAST_CHOOSE,
+    };
+  },
+  "B3.3": (r) => {
+    const t = int(r, 1, 4);
+    const a = t * 10 + 9;
+    const b = int(r, 1, 3) * 10 + int(r, 2, 8);
+    const easy = `${josa(a, "을", "를")} ${t + 1}0으로 만들어 더하고 1을 빼요`;
+    return {
+      objectiveId: "3-3-4",
+      target: "think",
+      format: "strategy",
+      say: `${a} 더하기 ${josa(b, "을", "를")} 할 때, 어떤 방법이 가장 편할까?`,
+      text: `${a} + ${b}, 어떻게 할까?`,
+      scene: { kind: "number_sentence", text: `${a} + ${b}` },
+      choices: ["처음부터 하나씩 세요", `${a}에서 ${josa(b, "을", "를")} 하나씩 이어 세요`, easy],
+      answer: easy,
+      traps: { "처음부터 하나씩 세요": "3-3-4:a" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+
+  "C3.1": (r) => {
+    const n = int(r, 2, 5);
+    const k = pick(r, [3, 4, 5].filter((x) => x !== n));
+    const sum = Array.from({ length: k }, () => n).join(" + ");
+    const right = `${n} × ${k}`;
+    // 함정: 더하기로 씀, 묶음 수를 하나 잘못 셈
+    const choices = shuffled(r, [right, `${n} + ${k}`, `${n} × ${k + 1}`]);
+    return {
+      objectiveId: "3-6-3",
+      target: "calc",
+      format: "choose",
+      say: `${josa(sum, "을", "를")} 곱셈식으로 나타내면 어느 것일까?`,
+      text: `${josa(sum, "을", "를")} 곱셈식으로?`,
+      scene: { kind: "number_sentence", text: sum },
+      choices,
+      answer: right,
+      traps: { [`${n} + ${k}`]: "3-6-3:a" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+  "C3.2": (r) => {
+    // 10씩 뛰어 세기에서 몇백을 넘는 칸 (예: 170, 180, 190, □)
+    const h = int(r, 1, 8);
+    const start = h * 100 + 70;
+    const seq = [start, start + 10, start + 20];
+    return {
+      objectiveId: "3-1-5",
+      target: "calc",
+      format: "number",
+      say: `10씩 뛰어 세고 있어. ${seq.join(", ")}, 그다음 수는 무엇일까?`,
+      text: `${seq.join(", ")}, □ (10씩)`,
+      scene: { kind: "number_sentence", text: `${seq.join(", ")}, □` },
+      choices: null,
+      answer: String((h + 1) * 100),
+      traps: { [`${h}100`]: "3-1-5:a" },
+      fastSeconds: FAST_MANIPULATE,
+    };
+  },
+  "C3.3": (r) => {
+    const a = int(r, 12, 28);
+    const add = int(r, 5, 9) + int(r, 0, 1) * 10;
+    const b = a + add;
+    return {
+      objectiveId: "3-3-6",
+      target: "think",
+      format: "story",
+      say: `구슬이 ${a}개 있었는데, 친구에게 몇 개를 더 받아서 ${b}개가 됐어. 몇 개를 받았을까?`,
+      text: `구슬 ${a}개 → 몇 개 받아서 → ${b}개. 몇 개 받았을까?`,
+      scene: null,
+      choices: null,
+      answer: String(add),
+      traps: { [String(a + b)]: "3-3-6:a" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+
+  // ── 4단계 (2학년 2학기) ──
+  "A4.1": (r) => {
+    const a = pick(r, [3, 4, 6, 7, 8, 9]);
+    const b = int(r, 3, 9);
+    const objectiveId = a === 3 || a === 6 ? "4-2-2" : a === 4 || a === 8 ? "4-2-3" : "4-2-4";
+    return {
+      objectiveId,
+      target: "calc",
+      format: "number",
+      say: `${a} 곱하기 ${josa(b, "은", "는")} 얼마일까?`,
+      text: `${a} × ${b} = □`,
+      scene: { kind: "number_sentence", text: `${a} × ${b}` },
+      choices: null,
+      answer: String(a * b),
+      traps: { [String(a * b + a)]: "4-2-1:a", [String(a * b - a)]: "4-2-1:a", [String(a + b)]: "3-6-3:a" },
+      fastSeconds: FAST_CHOOSE,
+    };
+  },
+  "A4.2": (r) => {
+    const a = int(r, 1, 9);
+    const b = int(r, 1, 9);
+    const c = int(r, 1, 9);
+    return {
+      objectiveId: "4-1-2",
+      target: "calc",
+      format: "number",
+      say: `1000이 ${a}개, 100이 0개, 10이 ${b}개, 1이 ${c}개인 수는 얼마일까?`,
+      text: `1000이 ${a}개, 100이 0개, 10이 ${b}개, 1이 ${c}개인 수는?`,
+      scene: null,
+      choices: null,
+      answer: String(a * 1000 + b * 10 + c),
+      traps: { [`${a}${b}${c}`]: "4-1-2:a" },
+      fastSeconds: FAST_MANIPULATE,
+    };
+  },
+  "A4.3": (r) => {
+    const per = int(r, 3, 8);
+    const bags = int(r, 3, 6);
+    const thing = pick(r, ["사탕", "구슬", "쿠키"] as const);
+    return {
+      objectiveId: "4-2-7",
+      target: "think",
+      format: "story",
+      say: `한 봉지에 ${josa(thing, "이", "가")} ${per}개씩 들어 있어. ${bags}봉지에는 ${josa(thing, "이", "가")} 모두 몇 개 있을까?`,
+      text: `${per}개씩 ${bags}봉지. 모두 몇 개?`,
+      scene: null,
+      choices: null,
+      answer: String(per * bags),
+      traps: { [String(per + bags)]: "4-2-7:a" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+
+  "B4.1": (r) => {
+    const hour = int(r, 1, 11);
+    const mark = int(r, 1, 11);
+    const minute = mark * 5;
+    const right = `${hour}시 ${minute}분`;
+    const wrongMark = `${hour}시 ${mark}분`;
+    const choices = shuffled(r, [right, wrongMark, `${hour + 1}시 ${minute}분`]);
+    return {
+      objectiveId: "4-4-1",
+      target: "calc",
+      format: "choose",
+      say: "시계가 몇 시 몇 분을 가리키고 있을까?",
+      text: "몇 시 몇 분일까?",
+      scene: { kind: "clock", hour, minute },
+      choices,
+      answer: right,
+      traps: { [wrongMark]: "4-4-1:a" },
+      fastSeconds: FAST_STORY,
+    };
+  },
+  "B4.2": (r) => {
+    const m = int(r, 1, 3);
+    const cm = int(r, 1, 9) * 10;
+    return {
+      objectiveId: "4-3-1",
+      target: "calc",
+      format: "number",
+      say: `${m} m ${cm} cm는 몇 cm일까?`,
+      text: `${m} m ${cm} cm = □ cm`,
+      scene: { kind: "number_sentence", text: `${m} m ${cm} cm = □ cm` },
+      choices: null,
+      answer: String(m * 100 + cm),
+      traps: { [`${m}0${cm}`]: "4-3-1:a", [`${m}${cm / 10}`]: "4-3-1:a" },
+      fastSeconds: FAST_MANIPULATE,
+    };
+  },
+  "B4.3": (r) => {
+    const hour = int(r, 1, 11);
+    const mark = int(r, 2, 10);
+    return mistakeItem(
+      r,
+      "4-4-1",
+      { kind: "clock", hour, minute: mark * 5 },
+      `자룡이가 시계를 읽었어. 긴바늘이 ${josa(mark, "을", "를")} 가리키고 있어.`,
+      `"긴바늘이 ${josa(mark, "이니까", "니까")} ${mark * 5}분, 그래서 ${hour}시 ${mark * 5}분이야."`,
+      `"긴바늘이 ${josa(mark, "이니까", "니까")} ${mark}분, 그래서 ${hour}시 ${mark}분이야."`,
+    );
+  },
 };
 
 // ───────────────────────── 묶음 은행 ─────────────────────────
 
-export type ModuleId = "A0" | "B0" | "A1" | "B1" | "C1" | "D1" | "E1" | "A2" | "B2" | "C2" | "D2";
+export type ModuleId = "A0" | "B0" | "A1" | "B1" | "C1" | "D1" | "E1" | "A2" | "B2" | "C2" | "D2" | "A3" | "B3" | "C3" | "A4" | "B4";
 
 export type DiagnosisModule = { id: ModuleId; stage: StageId };
 
@@ -701,12 +978,17 @@ export const MODULES: DiagnosisModule[] = [
   { id: "B2", stage: 2 },
   { id: "C2", stage: 2 },
   { id: "D2", stage: 2 },
+  { id: "A3", stage: 3 },
+  { id: "B3", stage: 3 },
+  { id: "C3", stage: 3 },
+  { id: "A4", stage: 4 },
+  { id: "B4", stage: 4 },
 ];
 
 export const FIRST_MODULE: ModuleId = "A1";
 export const MODULES_PER_DIAGNOSIS = 3;
 const LOWEST: StageId = 0;
-const HIGHEST: StageId = 2;
+const HIGHEST: StageId = 4;
 
 export function moduleById(id: ModuleId): DiagnosisModule {
   const m = MODULES.find((x) => x.id === id);
@@ -770,7 +1052,8 @@ export function judge(item: DiagnosisItem, res: Response): Judged {
     target: item.target,
     stage: objectiveById(item.objectiveId).stage,
     verdict,
-    misconceptionId: !correct && given !== null ? (item.traps[given] ?? null) : null,
+    // 함정 답도 띄어쓰기를 빼고 비교한다 ("6시 6분", "처음부터 하나씩 세요")
+    misconceptionId: !correct && given !== null ? (Object.entries(item.traps).find(([k]) => normalize(k) === given)?.[1] ?? null) : null,
     seconds: res.seconds,
     refused: res.refused ?? false,
   };
@@ -886,11 +1169,11 @@ export function computeStatuses(done: ModuleResult[]): Map<string, ObjectiveStat
 export type StartPoint = {
   /** 아는 것과 모르는 것의 경계 단계 */
   boundaryStage: StageId;
-  /** 첫 수업 목표. 경계를 못 찾았으면(2단계까지 모두 통과) null */
+  /** 첫 수업 목표. 경계를 못 찾았으면(가장 높은 단계까지 모두 통과) null */
   startObjective: string | null;
   /** 첫 수업들의 빠른 확인(1~2문제)에서 검증할 목표 (출발 목표보다 앞선 것 중 추정·미확인) */
   toVerify: string[];
-  /** 2단계까지 모두 통과해 다른 날 두 번째 놀이가 필요한지 */
+  /** 가장 높은 단계(4단계)까지 모두 통과해 다른 날 두 번째 놀이가 필요한지 */
   needsSecondSession: boolean;
 };
 

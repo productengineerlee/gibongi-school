@@ -4,7 +4,7 @@
  */
 
 import type { Child } from "./children";
-import { OBJECTIVES } from "./curriculum";
+import { OBJECTIVES, STAGES } from "./curriculum";
 import type { DiagnosisResult } from "./assessment";
 import type { Level, Evidence } from "./diagnosis";
 import { listAssessments, type AssessmentRow } from "./diagnosis-store";
@@ -135,7 +135,7 @@ export async function latestDiagnosis(gate: Gate, childId: string): Promise<Asse
 
 function startReason(result: DiagnosisResult): string {
   const sp = result.startPoint;
-  if (sp.needsSecondSession) return "진단에서 1학년 2학기 묶음까지 모두 통과했어요. 다른 날 두 번째 놀이로 더 재요.";
+  if (sp.needsSecondSession) return `진단에서 ${STAGES[sp.boundaryStage]?.title ?? `${sp.boundaryStage}단계`} 묶음까지 모두 통과했어요. 그다음 단계 처음부터 이어 가요.`;
   const verify = sp.toVerify.length ? ` 그보다 앞선 목표 ${sp.toVerify.length}개는 수업 시작의 빠른 확인으로 검증해요.` : "";
   return `진단에서 찾은 경계 단계는 ${sp.boundaryStage}단계, 출발 목표는 ${sp.startObjective ?? "없음"}이에요.${verify}`;
 }

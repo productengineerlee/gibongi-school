@@ -19,6 +19,8 @@ export const DAILY_MINUTES = [10, 15, 20] as const;
 export const MAX_STAGES = [
   { value: 1, label: "1학년 1학기까지" },
   { value: 2, label: "1학년 끝까지" },
+  { value: 3, label: "2학년 1학기까지" },
+  { value: 4, label: "2학년 끝까지" },
 ] as const;
 
 export type Grade = (typeof GRADES)[number]["value"];

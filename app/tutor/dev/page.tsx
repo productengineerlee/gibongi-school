@@ -8,6 +8,7 @@ import { lintScript } from "@/lib/tutor/script";
 import { SAMPLE_OBJECTIVE, SAMPLE_SCRIPT } from "@/lib/tutor/script-sample";
 import { TodayCard, todayLine } from "@/components/tutor/TodayCard";
 import type { TodayView } from "@/lib/tutor/lesson-store";
+import { TEMPLATES } from "@/lib/tutor/diagnosis";
 
 /** 오늘의 수업 카드 견본 (DB 없이 진도 엔진 결과 모양만) */
 const TODAY_SAMPLES: [string, Extract<TodayView, { ok: true }>][] = [
@@ -70,7 +71,7 @@ async function DevBody({ searchParams }: { searchParams: Promise<{ view?: string
     <div className="mx-auto flex max-w-[860px] flex-col gap-6 py-8">
       <div className="flex gap-4 px-4 text-sm">
         <Link href="/tutor/dev" className="underline">진단 돌려 보기</Link>
-        <Link href="/tutor/dev?view=gallery" className="underline">문항 34종</Link>
+        <Link href="/tutor/dev?view=gallery" className="underline">진단 문항 {Object.keys(TEMPLATES).length}종</Link>
         <Link href="/tutor/dev?view=script" className="underline">대본 검토 (견본)</Link>
         <Link href="/tutor/dev?view=today" className="underline">오늘의 수업 카드</Link>
         <Link href="/tutor/dev?view=items" className="underline">수업 퀴즈 문제</Link>

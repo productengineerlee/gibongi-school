@@ -23,15 +23,15 @@ export function ChoicePad({ choices, scene, disabled, onPick }: { choices: strin
   );
 }
 
-/** 숫자 입력: 0~9 큰 숫자 패드, 두 자리까지 */
+/** 숫자 입력: 0~9 큰 숫자 패드, 네 자리까지 (2학년 네 자리 수) */
 export function NumberPad({ disabled, onSubmit }: { disabled?: boolean; onSubmit: (v: string) => void }) {
   const [value, setValue] = useState("");
-  const press = (d: string) => setValue((v) => (v.length >= 2 ? v : v === "0" ? d : v + d));
+  const press = (d: string) => setValue((v) => (v.length >= 4 ? v : v === "0" ? d : v + d));
   const key = "flex h-16 items-center justify-center rounded-2xl border-2 border-[var(--border)] font-display text-3xl font-bold active:scale-95 disabled:opacity-50";
   const plain = `${key} bg-[var(--surface)] text-[var(--ink)]`;
   return (
     <div className="flex w-full max-w-[320px] flex-col items-center gap-3">
-      <div className="flex h-20 w-36 items-center justify-center rounded-2xl border-4 border-[var(--composite)] bg-[var(--surface)] font-display text-5xl font-bold text-[var(--ink)]" aria-live="polite">
+      <div className="flex h-20 min-w-36 items-center px-4 justify-center rounded-2xl border-4 border-[var(--composite)] bg-[var(--surface)] font-display text-5xl font-bold text-[var(--ink)]" aria-live="polite">
         {value || <span className="text-[var(--ink-faint)]">?</span>}
       </div>
       <div className="grid w-full grid-cols-3 gap-2">
