@@ -113,7 +113,7 @@ export default async function ParentPage() {
                   <h3 className="font-semibold text-[var(--ink)]">결과보고서</h3>
                   {posts[i].results.terms.map((t) => (
                     <Link key={t.id} href={`/tutor/parent/result/term/${t.id}`} className="text-[var(--composite)] hover:underline">
-                      처음과 지금 비교 · {new Date(t.finishedAt).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" })} →
+                      처음과 지금 비교 · {new Date(t.finishedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })} →
                     </Link>
                   ))}
                   {posts[i].results.units.map((u) => (
