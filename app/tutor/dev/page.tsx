@@ -4,8 +4,10 @@ import { DevDiagnosis, ItemGallery } from "@/components/tutor/DevDiagnosis";
 import { DevUnitTest } from "@/components/tutor/DevUnitTest";
 import { ScriptReview } from "@/components/tutor/ScriptReview";
 import { QuizGallery } from "@/components/tutor/QuizGallery";
-import { lintScript } from "@/lib/tutor/script";
-import { SAMPLE_OBJECTIVE, SAMPLE_SCRIPT } from "@/lib/tutor/script-sample";
+import { lintScript, sceneData, sceneKindsFor, sceneProblems } from "@/lib/tutor/script";
+import { objectiveById } from "@/lib/tutor/curriculum";
+import { Scene } from "@/components/tutor/Scene";
+import { SAMPLE_OBJECTIVE, SAMPLE_SCRIPT, SCENE_SAMPLES } from "@/lib/tutor/script-sample";
 import { TodayCard, todayLine } from "@/components/tutor/TodayCard";
 import type { TodayView } from "@/lib/tutor/lesson-store";
 import { TEMPLATES } from "@/lib/tutor/diagnosis";
@@ -84,6 +86,7 @@ async function DevBody({ searchParams }: { searchParams: Promise<{ view?: string
         <Link href="/tutor/dev" className="underline">진단 돌려 보기</Link>
         <Link href="/tutor/dev?view=gallery" className="underline">진단 문항 {Object.keys(TEMPLATES).length}종</Link>
         <Link href="/tutor/dev?view=script" className="underline">대본 검토 (견본)</Link>
+        <Link href="/tutor/dev?view=scenes" className="underline">대본 그림 {SCENE_SAMPLES.length}종</Link>
         <Link href="/tutor/dev?view=today" className="underline">오늘의 수업 카드</Link>
         <Link href="/tutor/dev?view=items" className="underline">수업 퀴즈 문제</Link>
         <Link href="/tutor/dev?view=unit" className="underline">단원 놀이</Link>
@@ -91,6 +94,7 @@ async function DevBody({ searchParams }: { searchParams: Promise<{ view?: string
       {view === "gallery" && <ItemGallery />}
       {view === "items" && <QuizGallery />}
       {view === "unit" && <DevUnitTest />}
+      {view === "scenes" && <ScriptScenes />}
       {view === "script" && (
         <div className="flex flex-col gap-3 px-4">
           <p className="text-sm text-[var(--ink-soft)]">사람이 쓴 견본 대본({SAMPLE_OBJECTIVE})으로 본 검토 화면이에요. 여기서 저장하면 로그인 안내가 나와요.</p>
@@ -110,6 +114,29 @@ async function DevBody({ searchParams }: { searchParams: Promise<{ view?: string
         </div>
       )}
       {!view && <DevDiagnosis />}
+    </div>
+  );
+}
+
+/** 대본 그림 견본: 종류마다 하나씩, 그 단원에서 쓰는 그림인지와 검사 결과를 함께 */
+function ScriptScenes() {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {SCENE_SAMPLES.map(({ kind, objectiveId, scene }) => {
+        const data = sceneData(scene);
+        const problem = sceneProblems(scene);
+        const inUnit = sceneKindsFor(objectiveById(objectiveId)).includes(kind);
+        return (
+          <div key={kind} data-scene={kind} className="flex flex-col items-center gap-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] p-4">
+            <p className="self-start text-sm text-[var(--ink-soft)]">
+              <span className="font-mono-num font-bold">{kind}</span> · {objectiveId} {inUnit ? "" : "· 단원 그림 아님"}
+              {problem && <span className="text-[var(--redpen)]"> · {problem}</span>}
+            </p>
+            {data ? <Scene scene={data} /> : <span className="text-[var(--ink-faint)]">그림 없음</span>}
+            {(kind === "shapes" || kind === "solids") && <span className="text-xs text-[var(--ink-faint)]">보기 버튼이 그림이에요</span>}
+          </div>
+        );
+      })}
     </div>
   );
 }

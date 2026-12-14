@@ -3,11 +3,11 @@
  * /tutor/dev?view=script 에서 검토 화면을 로그인·API 키 없이 확인할 때 쓴다. 수업에는 쓰지 않는다.
  */
 
-import type { Script } from "./script";
+import { SceneSchema, ScriptSchema, type SceneKind, type Script, type ScriptInput, type ScriptScene } from "./script";
 
 export const SAMPLE_OBJECTIVE = "0-1-1";
 
-export const SAMPLE_SCRIPT: Script = {
+const SAMPLE_INPUT: ScriptInput = {
   title: "사과를 하나씩 세어 봐요",
   newIdea: "물건을 하나씩 짚으며 세고, 센 것과 안 센 것을 나눠 놓는 방법",
   review: [
@@ -119,3 +119,52 @@ export const SAMPLE_SCRIPT: Script = {
     homePlay: "식탁에 과자를 흩어 놓고, 하나씩 접시로 옮기며 함께 세어 보세요.",
   },
 };
+
+export const SAMPLE_SCRIPT: Script = ScriptSchema.parse(SAMPLE_INPUT);
+
+/** 그림 종류마다 견본 하나 (/tutor/dev?view=scenes): 대본 그림 → 화면 그림이 제대로 바뀌는지 본다 */
+const SCENE_INPUTS: [SceneKind, string, Partial<ScriptScene>][] = [
+  ["objects", "0-1-1", { a: 4, layout: "scattered", thing: "귤" }],
+  ["groups", "0-1-3", { a: 3, b: 4, layout: "left", thing: "쿠키" }],
+  ["split", "0-1-4", { a: 5, b: 2, thing: "구슬" }],
+  ["take_away", "1-3-4", { a: 7, b: 3, thing: "사과" }],
+  ["ten_frame", "1-1-2", { a: 7 }],
+  ["line", "1-1-3", { words: ["사과", "귤", "별", "쿠키", "구슬"], a: 3 }],
+  ["shapes", "0-1-6", { shapes: [{ shape: "circle", rotation: 0 }, { shape: "triangle", rotation: 30 }, { shape: "square", rotation: 0 }] }],
+  ["figure", "2-3-1", { shapes: [{ shape: "triangle", rotation: 180 }] }],
+  ["solids", "1-2-1", { words: ["box", "cylinder", "ball"] }],
+  ["pencils", "1-4-1", { a: 7, b: 5, c: 0, d: 2 }],
+  ["seesaw", "1-4-2", { words: ["🪨", "🎈"], layout: "left" }],
+  ["areas", "1-4-3", { a: 3, b: 2, c: 2, d: 2, on: true }],
+  ["cups", "1-4-4", { a: 1, b: 4, c: 3, d: 2 }],
+  ["bundles", "2-1-1", { a: 4, b: 7 }],
+  ["number_sentence", "2-4-1", { text: "8 + 5 = ?" }],
+  ["clock", "2-3-3", { a: 3, b: 30 }],
+  ["pattern", "2-5-1", { shapes: [{ shape: "circle", rotation: 0 }, { shape: "triangle", rotation: 0 }, { shape: "circle", rotation: 0 }, { shape: "triangle", rotation: 0 }] }],
+  ["blocks", "3-1-2", { a: 2, b: 4, c: 6 }],
+  ["outline", "3-2-1", { outlines: [{ shape: "triangle", rotation: 0 }, { shape: "open_triangle", rotation: 0 }, { shape: "curved_triangle", rotation: 0 }] }],
+  ["cubes", "3-2-4", { nums: [2, 1, 3], nums2: [1, 0, 0], a: 3, b: 3, layout: "left" }],
+  ["ruler", "3-4-2", { a: 2, b: 9, c: 12 }],
+  [
+    "tokens",
+    "3-5-1",
+    {
+      tokens: [
+        { shape: "circle", color: "빨강", big: true },
+        { shape: "triangle", color: "파랑", big: false },
+        { shape: "square", color: "노랑", big: true },
+        { shape: "circle", color: "파랑", big: false },
+      ],
+    },
+  ],
+  ["equal_groups", "3-6-2", { a: 3, b: 4, thing: "별" }],
+  ["table", "4-2-2", { words: ["×|1|2|3", "2|2|4|6", "3|3|?|9"], on: true }],
+  ["calendar", "4-4-5", { a: 5, b: 3, c: 31, nums: [5, 12] }],
+  ["graph", "4-5-2", { words: ["사과", "귤", "포도"], nums: [3, 5, 2], a: 6 }],
+];
+
+export const SCENE_SAMPLES: { kind: SceneKind; objectiveId: string; scene: ScriptScene }[] = SCENE_INPUTS.map(([kind, objectiveId, fields]) => ({
+  kind,
+  objectiveId,
+  scene: SceneSchema.parse({ ...fields, kind }),
+}));

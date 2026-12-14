@@ -245,6 +245,19 @@ export function objectiveById(id: string): Objective {
   return ob;
 }
 
+/** 이 학습목표 문제들의 수 한계 (단계·단원 기준). 문제 은행 시나리오와 대본 검사에서 쓴다 */
+export function maxNumberForObjective(objectiveId: string): number {
+  const o = objectiveById(objectiveId);
+  if (o.stage === 0) return 5;
+  if (o.stage === 1) return o.unit === 5 ? 50 : 9;
+  if (o.stage === 2) return 100;
+  // 3단계: 세 자리 수 단원은 틀린 답 보기(1010, 3100 등)가 네 자리라 따로 막지 않는다
+  if (o.stage === 3) return o.unit === 1 ? 9999 : o.unit === 3 ? 200 : o.unit === 6 ? 100 : 30;
+  // 4단계: 네 자리 수 9999, 길이(cm) 1000, 곱셈구구·시각·표·규칙 100
+  if (o.stage === 4) return o.unit === 1 ? 9999 : o.unit === 3 ? 1000 : 100;
+  return 9999;
+}
+
 /** 배우는 순서 (작을수록 먼저) */
 export function orderOf(id: string): number {
   const i = ORDER.get(id);

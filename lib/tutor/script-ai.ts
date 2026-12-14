@@ -5,12 +5,12 @@
 
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type * as z from "zod";
-import { objectiveById, OBJECTIVES, type Objective } from "./curriculum";
+import { objectiveById, OBJECTIVES, STAGES, type Objective } from "./curriculum";
 import { anthropic, MODELS, usageOf, type Usage } from "./ai";
-import { maxNumberFor, ScriptSchema, sectionSchema, SECTIONS, unitTitle, type Script, type SectionKey } from "./script";
+import { generationSchema, maxNumberFor, sceneGuide, sceneKindsFor, ScriptSchema, sectionSchema, SECTIONS, slimScript, unitTitle, type Script, type SectionKey } from "./script";
 
 /** 고정 지시문: 모든 차시에서 같다 (프롬프트 캐싱 대상) */
-const SYSTEM = `너는 한국의 7세~초등 1학년 아이를 위한 산수 수업 대본 작가다. 대본은 '자룡이'라는 AI 선생님이 아이 한 명과 1:1로 15분 동안 하는 수업에서 쓰인다. 부모가 대본을 읽고 고친 뒤 승인해야 수업에 쓰인다.
+const SYSTEM = `너는 한국의 7세(취학 전)~초등 2학년 아이를 위한 산수 수업 대본 작가다. 대본은 '자룡이'라는 AI 선생님이 아이 한 명과 1:1로 15분 동안 하는 수업에서 쓰인다. 부모가 대본을 읽고 고친 뒤 승인해야 수업에 쓰인다.
 
 # 자룡이
 - 아이 곁의 다정하고 호기심 많은 선생님. 반말로 짧고 또렷하게 말한다. ("~해 볼까?", "~구나!")
@@ -29,7 +29,7 @@ const SYSTEM = `너는 한국의 7세~초등 1학년 아이를 위한 산수 수
 8. 수업은 항상 아이가 맞힐 수 있는 쉬운 문제로 끝낸다.
 
 # 말하기 규칙 (아이에게 하는 모든 말)
-- 1~2문장, 한 번에 하나만 묻는다. 7세가 듣고 바로 알아듣는 낱말만 쓴다.
+- 1~2문장, 한 번에 하나만 묻는다. 그 학년 아이가 듣고 바로 알아듣는 낱말만 쓴다 (취학 전·1학년은 7세 눈높이).
 - "틀렸어", "아니야", "왜 못 해" 같은 말을 쓰지 않는다. "거의 다 왔어!", "한 번 더 볼까?"처럼 말한다.
 - 이름·학교·주소·나이·전화번호 같은 개인정보를 묻지 않는다. 아이를 이름으로 부르지 않는다 (수업 화면이 따로 부른다).
 - 기계 같은 말("한도", "오류")을 쓰지 않는다. 시간이 다 되면 "자룡이가 오늘은 졸려, 내일 또 만나!"처럼 말한다.
@@ -39,22 +39,13 @@ const SYSTEM = `너는 한국의 7세~초등 1학년 아이를 위한 산수 수
 L1 다시 보기·격려 → L2 방법 알려 주기 → L3 문제를 작게 나누기 → L4 빈칸만 남기기. 어느 단계에서도 정답을 직접 말하지 않는다.
 
 # 그림(scene)
-화면이 그리는 그림 종류는 정해져 있다. 그 밖의 그림은 없으니 말로만 설명하지 말고 아래 중에서 고른다. 그림은 칸이 정해진 한 가지 형식이고, 쓰지 않는 칸은 0·빈 값으로 둔다 (thing은 아무거나, layout은 row).
-- none: 그림 없음
-- objects: 물건 a개. layout은 row(줄) 또는 scattered(흩어짐). 아이가 하나씩 눌러 셀 수 있다 (tap_count는 이 그림에서만)
-- groups: 두 묶음 비교. 왼쪽 a개, 오른쪽 b개. layout은 넓게 퍼진 쪽 left 또는 right (넓게 퍼진 쪽이 많아 보이는 착각을 다룰 때)
-- split: 가르기. 전체 a개 중 b개는 보이고 나머지는 가려져 있다
-- take_away: a개 중 b개를 덜어냄
-- ten_frame: 10칸 상자에 a개
-- shapes: 모양 보기 2~4개 (shapes 칸에 shape: circle|triangle|square, 돌아간 모양은 rotation 각도)
-- number_sentence: 식 한 줄 (text 칸, 예: "3 + 1 = 4")
-thing은 사과·별·쿠키·구슬·귤 중 하나다.
+화면이 그리는 그림 종류는 정해져 있고, 차시마다 쓸 수 있는 종류가 다르다 (차시 자료의 '쓸 수 있는 그림'). 그 밖의 그림은 없으니 말로만 설명하지 말고 그 안에서 고른다. 그림은 칸이 정해진 한 가지 형식이고, 쓰지 않는 칸은 0·빈 값으로 둔다. thing은 사과·별·쿠키·구슬·귤 중 하나다.
 
 # 해 보기(step)의 action
 - watch: 보고 듣기만 (answer·ifRight·ifNotYet은 빈 문자열, choices는 빈 배열)
-- tap_count: 물건 그림을 눌러 세기 (answer는 개수)
-- choose: 보기 고르기 (choices 2~4개, answer는 그중 하나와 똑같은 글)
-- number: 숫자 누르기 (answer는 숫자)
+- tap_count: 물건 그림(objects)을 눌러 세기 (answer는 개수). 다른 그림에서는 쓰지 않는다
+- choose: 보기 고르기 (choices 2~4개, answer는 그중 하나와 똑같은 글). shapes·solids 그림은 보기 버튼 자체가 그림이라 choices에 모양 이름(circle, box 등)을 그대로 쓴다
+- number: 숫자 누르기 (answer는 숫자, 네 자리까지)
 
 # 쓰지 않는 것
 - 퀴즈(혼자 해 보기) 문제는 쓰지 않는다. 퀴즈와 채점은 서버가 따로 만든다.
@@ -70,10 +61,16 @@ export function objectiveBrief(objectiveId: string): string {
   const idx = OBJECTIVES.findIndex((x) => x.id === o.id);
   const prev = idx > 0 ? OBJECTIVES[idx - 1] : null;
   const next = OBJECTIVES[idx + 1] ?? null;
+  const kinds = sceneKindsFor(o);
+  const stage = STAGES.find((s) => s.id === o.stage)?.title ?? "";
   const stageNote =
     o.stage === 0
       ? "취학 전 준비(0단계)다. 식과 숫자 쓰기 없이, 물건과 그림과 말로만 가르친다."
-      : "1학년 1학기 '9까지의 수' 단원이다. 식(number_sentence)은 마지막 그림으로 보기 뒤에만, 필요할 때 한 번 쓴다.";
+      : !kinds.includes("number_sentence")
+        ? `${stage} '${unitTitle(o)}' 단원이다. 이 단원은 식 없이 그림과 말로 가르친다.`
+        : o.stage <= 2
+          ? `${stage} '${unitTitle(o)}' 단원이다. 식(number_sentence)은 그림으로 보기 뒤에, 필요할 때 한두 번 쓴다.`
+          : `${stage} '${unitTitle(o)}' 단원이다. 2학년이라 식을 쓸 수 있지만, 먼저 그림(수 모형·묶음 등)으로 원리를 보게 한 뒤 식으로 쓴다.`;
   return [
     `# 이번 차시`,
     `- 학습목표 번호: ${o.id}`,
@@ -88,6 +85,9 @@ export function objectiveBrief(objectiveId: string): string {
     `- 오개념 (misconceptions에 하나씩, 번호 그대로):`,
     ...o.misconceptions.map((m) => `  - ${m.id}: ${m.text}`),
     `- 도전 활동(빠른 아이용, 참고만): ${o.challenge ?? "없음"}`,
+    ``,
+    `# 쓸 수 있는 그림 (이 밖의 그림은 없다)`,
+    sceneGuide(kinds),
   ].join("\n");
 }
 
@@ -116,8 +116,9 @@ async function call<S extends z.ZodType>(schema: S, userText: string): Promise<G
  * 대본은 두 번에 나눠 만든다. 구조화 출력은 형식 전체가 크면 거절되기 때문(2026-12 확인: 대본 전체 형식은
  * "compiled grammar is too large", 절반씩은 통과). 앞부분(수업 흐름)을 먼저 만들고, 그것을 보여 주며 뒷부분을 만든다.
  */
-const PART_A = ScriptSchema.pick({ title: true, newIdea: true, review: true, goal: true, story: true, steps: true });
-const PART_B = ScriptSchema.pick({ think: true, otherWays: true, doubt: true, closing: true, misconceptions: true, feelings: true, parent: true });
+const partA = (objectiveId: string) => generationSchema(objectiveId).pick({ title: true, newIdea: true, review: true, goal: true, story: true, steps: true });
+const partB = (objectiveId: string) =>
+  generationSchema(objectiveId).pick({ think: true, otherWays: true, doubt: true, closing: true, misconceptions: true, feelings: true, parent: true });
 
 function addUsage(a: Usage, b: Usage): Usage {
   return {
@@ -134,12 +135,12 @@ function addUsage(a: Usage, b: Usage): Usage {
 export async function generateScript(objectiveId: string, note: string): Promise<Generated<Script>> {
   const brief = [objectiveBrief(objectiveId), note ? `\n# 부모 요청\n${note}` : ""].join("\n");
   const a = await call(
-    PART_A,
+    partA(objectiveId),
     `${brief}\n\n위 차시 수업 대본의 앞부분(차시 이름, 새 개념, 지난 내용 확인, 오늘의 목표, 이야기, 해 보기)을 정해진 형식으로 써 줘. 아이에게 하는 말은 모두 자룡이의 말이다. 뒷부분(생각 말하기, 다른 방법, 자룡이 실수, 마무리, 오개념 대응, 감정 문장, 부모 메모)은 다음에 따로 쓴다.`,
   );
   if (!a.ok) return a;
   const b = await call(
-    PART_B,
+    partB(objectiveId),
     `${brief}\n\n# 이미 쓴 앞부분 (JSON)\n${JSON.stringify(a.value)}\n\n이어서 대본의 뒷부분(생각 말하기, 다른 방법, 자룡이 실수 고쳐 주기, 마무리, 오개념 대응, 감정 문장, 부모 메모)을 써 줘. 앞부분의 이야기·소재·수와 어울려야 한다.`,
   );
   if (!b.ok) return { ok: false, error: b.error, usage: b.usage ? addUsage(a.usage, b.usage) : a.usage };
@@ -154,11 +155,11 @@ export async function regenerateSection(objectiveId: string, script: Script, key
   const label = SECTIONS.find(([k]) => k === key)?.[1] ?? key;
   const text = [
     objectiveBrief(objectiveId),
-    `\n# 지금 대본 (JSON)\n${JSON.stringify(script)}`,
+    `\n# 지금 대본 (JSON)\n${JSON.stringify(slimScript(script))}`,
     `\n# 할 일\n'${label}'(${key}) 부분만 새로 써 줘. 다른 부분과 이야기·소재·수가 어울려야 한다. 결과는 value에 그 부분만 담는다.`,
     note ? `부모 요청: ${note}` : "부모 요청은 없다. 원칙에 더 잘 맞게 고쳐 써 줘.",
   ].join("\n");
-  const r = await call(sectionSchema(key), text);
+  const r = await call(sectionSchema(key, objectiveId), text);
   if (!r.ok) return r;
   const value = (r.value as { value: unknown }).value;
   const next = ScriptSchema.safeParse({ ...script, [key]: value });

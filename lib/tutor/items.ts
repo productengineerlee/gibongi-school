@@ -12,7 +12,6 @@
  * - QuizItem에는 정답이 들어 있다. 화면에는 publicQuizItem()으로 뺀 것만 보낸다. AI도 채점하지 않는다.
  */
 
-import { objectiveById } from "./curriculum";
 import { josa, seededRand, type Response, type ShapeKind, type Thing, type Verdict } from "./diagnosis";
 import { type ItemKind, type ItemLevel, type QuizItem, type Draft, type Bank, FAST_CHOOSE, FAST_MANIPULATE, FAST_STORY, YES, NO, THINGS, FOOD, NATIVE, COUNTER, SINO, ORD, SHAPE_NAME, SHAPE_FEATURE, int, pick, shuffled, byLevel, digits, ro, words, quoted, numChoices, countTraps, countHints, mistake, strategy, SIDE, type Side, other, groupsScene, compareHints, thingsHint } from "./item-kit";
 import { BANK_1 } from "./bank-1";
@@ -1482,15 +1481,5 @@ export function mentionsAnswer(text: string, item: QuizItem): boolean {
   return hit(a);
 }
 
-/** 이 학습목표 문제들의 수 한계 (curriculum 단계 기준). 시나리오에서 검사 */
-export function maxNumberForObjective(objectiveId: string): number {
-  const o = objectiveById(objectiveId);
-  if (o.stage === 0) return 5;
-  if (o.stage === 1) return o.unit === 5 ? 50 : 9;
-  if (o.stage === 2) return 100;
-  // 3단계: 세 자리 수 단원은 틀린 답 보기(1010, 3100 등)가 네 자리라 따로 막지 않는다
-  if (o.stage === 3) return o.unit === 1 ? 9999 : o.unit === 3 ? 200 : o.unit === 6 ? 100 : 30;
-  // 4단계: 네 자리 수 9999, 길이(cm) 1000, 곱셈구구·시각·표·규칙 100
-  if (o.stage === 4) return o.unit === 1 ? 9999 : o.unit === 3 ? 1000 : 100;
-  return 9999;
-}
+/** 이 학습목표 문제들의 수 한계: curriculum.ts로 옮김 (대본 검사와 함께 쓴다) */
+export { maxNumberForObjective } from "./curriculum";

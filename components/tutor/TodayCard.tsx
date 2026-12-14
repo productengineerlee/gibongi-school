@@ -2,7 +2,6 @@ import Link from "next/link";
 import { objectiveById } from "@/lib/tutor/curriculum";
 import type { TodayView } from "@/lib/tutor/lesson-store";
 import { LESSON_KIND_LABEL } from "@/lib/tutor/progression";
-import { isScriptObjective } from "@/lib/tutor/script";
 import { TIME_UP } from "@/lib/tutor/feelings";
 import { Panel } from "./TutorChrome";
 
@@ -89,16 +88,10 @@ export function TodayCard({ view, childId }: { view: TodayView; childId: string 
             {plan.skipped.length > 0 && <span className="break-keep">건너뛴 목표: {plan.skipped.map((d) => d.objectiveId).join(", ")} (진단이나 확인 문제에서 계산·설명 모두 확인됨)</span>}
             {!script && (
               <span className="break-keep text-[var(--redpen)]">
-                {isScriptObjective(o.id) ? (
-                  <>
-                    이 차시의 승인된 대본이 아직 없어요.{" "}
-                    <Link href={`/tutor/parent/scripts/${o.id}`} className="font-semibold underline">
-                      대본 만들기·승인
-                    </Link>
-                  </>
-                ) : (
-                  "이 단원은 아직 대본 차시 목록에 없어요 (lib/tutor/script.ts의 SCRIPT_UNITS)."
-                )}
+                이 차시의 승인된 대본이 아직 없어요.{" "}
+                <Link href={`/tutor/parent/scripts/${o.id}`} className="font-semibold underline">
+                  대본 만들기·승인
+                </Link>
               </span>
             )}
           </>

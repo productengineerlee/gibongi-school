@@ -2,7 +2,7 @@ import Link from "next/link";
 import { GateNotice, Panel, TutorHeader, TutorPage } from "@/components/tutor/TutorChrome";
 import { STAGES } from "@/lib/tutor/curriculum";
 import { hasApiKey } from "@/lib/tutor/ai";
-import { isScriptObjective, scriptObjectives, STATUS_LABEL, unitTitle } from "@/lib/tutor/script";
+import { scriptObjectives, STATUS_LABEL, unitTitle } from "@/lib/tutor/script";
 import { isAdmin, listScriptSummaries } from "@/lib/tutor/script-store";
 import { getParent, listChildren } from "@/lib/tutor/server";
 import { todayView } from "@/lib/tutor/lesson-store";
@@ -68,13 +68,9 @@ export default async function ScriptsPage() {
               .map((n) => (
                 <li key={n.nickname + n.objectiveId} className="break-keep">
                   {n.nickname}: <span className="font-mono-num">{n.objectiveId}</span>{" "}
-                  {isScriptObjective(n.objectiveId) ? (
-                    <Link href={`/tutor/parent/scripts/${n.objectiveId}`} className="font-semibold text-[var(--composite)] hover:underline">
-                      대본 만들기·승인 →
-                    </Link>
-                  ) : (
-                    "(아직 대본 차시 목록에 없는 단원이에요)"
-                  )}
+                  <Link href={`/tutor/parent/scripts/${n.objectiveId}`} className="font-semibold text-[var(--composite)] hover:underline">
+                    대본 만들기·승인 →
+                  </Link>
                 </li>
               ))}
           </ul>
