@@ -49,7 +49,7 @@ export default async function ParentPage() {
         eyebrow="부모님 화면"
         back={{ href: "/tutor", label: "아이 고르기" }}
         title="부모님 화면"
-        lede="아이마다 이번 주 요약을 보고, 주간 보고서·진도 지도·진단보고서로 들어가요. 단원·학기 결과보고서는 다음 단계에서 생겨요."
+        lede="아이마다 이번 주 요약을 보고, 주간 보고서·진도 지도·진단보고서로 들어가요. 단원 평가나 다시 재 보기를 마치면 결과보고서가 생겨요."
       />
 
       {waiting.length > 0 && (

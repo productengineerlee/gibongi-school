@@ -305,3 +305,71 @@ export function areaWord(a: AreaLevel): string {
   if (a.level === null) return "재지 않음";
   return a.evidence === "inferred" ? `${LEVEL_WORD[a.level]}(추정)` : LEVEL_WORD[a.level];
 }
+
+// ───────────────────────── 숫자로 만든 요약 (AI가 없거나 실패할 때) ─────────────────────────
+
+const stageName = (s: StageId | null) => (s === null ? null : (STAGES.find((x) => x.id === s)?.title ?? `${s}단계`));
+const listIds = (xs: string[], n = 2) => (xs.length > n ? `${xs.slice(0, n).join(", ")} 등` : xs.join(", "));
+
+/** 학기 결과 요약 (부모용 3~4문장) */
+export function termTemplate(cmp: TermComparison): string {
+  const out: string[] = [];
+  const before = stageName(cmp.reachBefore);
+  const after = stageName(cmp.reachAfter);
+  if (after && after !== before) out.push(`처음에는 ${before ? `‘${before}’ 단계` : "어느 단계에서도"} 문제를 맞혔는데, 이번에는 ‘${after}’ 단계 문제까지 맞혔어요.`);
+  if (cmp.counts.up > 0) out.push(`처음 진단과 견주어 ${cmp.counts.up}개 단원이 올라갔어요.`);
+  else if (!(after && after !== before)) out.push("단원별 수준은 처음 진단과 크게 달라지지 않았어요.");
+  if (cmp.counts.new > 0) out.push(`처음에는 재지 않았던 ${cmp.counts.new}개 단원도 새로 확인했어요.`);
+  if (cmp.counts.down > 0) out.push(`${cmp.counts.down}개 단원은 이번에 더 낮게 나왔는데, 문제가 적어 그날 컨디션 때문일 수도 있어요.`);
+  if (cmp.remaining.length) out.push(`${listIds(cmp.remaining.map((r) => `‘${r.calc}’`))} 목표는 아직 다지는 중이에요.`);
+  else out.push("이번에 확인한 목표는 모두 ‘할 수 있어요’였어요.");
+  return out.slice(0, 4).join(" ");
+}
+
+/** 단원 결과 요약 (부모용 2~4문장) */
+export function unitTemplate(uc: UnitComparison): string {
+  const out: string[] = [];
+  const checked = uc.objectives.filter((o) => o.check);
+  const passed = checked.filter((o) => o.check!.calc !== "miss" && o.check!.think !== "miss");
+  if (uc.passedNow) out.push(`‘${uc.title}’ 단원 평가에서 목표 ${uc.objectives.length}개를 모두 확인했어요.`);
+  else out.push(`‘${uc.title}’ 단원 평가에서 목표 ${checked.length}개 중 ${passed.length}개를 확인했고, 나머지는 다음 수업에서 자룡이와 다시 배워요.`);
+  if (uc.tests.length > 1) out.push(`처음 놓친 목표는 다시 보는 평가로 한 번 더 확인했어요.`);
+  if (uc.oneByOne.length) out.push("몇몇 문제는 하나씩 세어서 맞혔어요. 다음에는 한눈에 보거나 이어 세는 방법도 함께 연습해요.");
+  const mis = [...new Set(uc.objectives.flatMap((o) => o.openMisconceptions))];
+  if (mis.length) out.push(`아직 남은 헷갈림은 ‘${mis[0]}’${mis.length > 1 ? ` 외 ${mis.length - 1}개` : ""}예요.`);
+  return out.slice(0, 4).join(" ");
+}
+
+/** AI에 보낼 학기 결과 사실 (이름·아이 글 없음) */
+export function termFacts(cmp: TermComparison) {
+  return {
+    맞힌가장높은단계: { 처음: stageName(cmp.reachBefore), 지금: stageName(cmp.reachAfter) },
+    단원: cmp.areas.map((a) => ({ 단원: a.title, 처음: areaWord(a.before), 지금: areaWord(a.after), 변화: CHANGE_LABEL[a.change] })),
+    변화수: { 올라감: cmp.counts.up, 그대로: cmp.counts.same, 내려감: cmp.counts.down, 새로확인: cmp.counts.new },
+    생각하는방법: cmp.method.lines,
+    남은과제: cmp.remaining.map((r) => ({ 목표: r.calc, 헷갈림: r.misconceptions })),
+  };
+}
+
+/** AI에 보낼 단원 결과 사실 (이름·아이 글 없음) */
+export function unitFacts(uc: UnitComparison) {
+  const word = (c: "pass" | "miss" | null | undefined) => (c === "pass" ? "맞힘" : c === "miss" ? "놓침" : null);
+  return {
+    단원: uc.title,
+    단계: uc.stageTitle,
+    처음진단단원수준: areaWord(uc.before),
+    첫평가단원수준: areaWord(uc.after),
+    지금모두통과: uc.passedNow,
+    목표: uc.objectives.map((o) => ({
+      목표: o.calc,
+      수업으로배움: o.taught,
+      평가계산: word(o.check?.calc),
+      평가생각: word(o.check?.think),
+      힌트듣고고침: o.check?.neededHint ?? false,
+      지금다됨: o.doneNow,
+      남은헷갈림: o.openMisconceptions,
+    })),
+    평가: uc.tests.map((t) => ({ 다시보기: t.retest, 문제수: t.result.total, 맞힌수: t.result.right, 놓친목표수: t.result.missed.length })),
+    하나씩세어맞힌목표수: uc.oneByOne.length,
+  };
+}
