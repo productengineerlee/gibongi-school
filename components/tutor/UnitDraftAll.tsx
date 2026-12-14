@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createDraftBatch, type DraftResult } from "@/app/tutor/script-actions";
 import { SCRIPT_BATCH_MAX } from "@/lib/tutor/script";
@@ -23,6 +24,7 @@ export function UnitDraftAll({ unitLabel, missing, canGenerate }: { unitLabel: s
   const [stopping, setStopping] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const stopRef = useRef(false);
+  const router = useRouter();
 
   useEffect(() => {
     if (!running) return;
@@ -84,9 +86,17 @@ export function UnitDraftAll({ unitLabel, missing, canGenerate }: { unitLabel: s
       }
       const byId = new Map(res.results.map((r) => [r.objectiveId, r]));
       setItems((prev) => prev.map((it) => byId.get(it.objectiveId) ?? it));
+      // 키·권한·크레딧 문제는 다음 묶음도 똑같이 실패하므로 바로 멈춘다
+      const fatal = res.results.find((r) => r.status === "failed" && r.fatal);
+      if (fatal && fatal.status === "failed") {
+        setNotice(`${fatal.error} 다시 누르면 남은 차시만 이어서 만들어요.`);
+        break;
+      }
     }
     setItems((prev) => prev.filter((it) => it.status !== "pending"));
     setRunning(false);
+    // 묶음마다 서버가 목록을 새로 그려 보내도, 다음 액션이 줄 서 있으면 화면에 안 붙을 수 있다 → 끝나면 한 번 새로 받는다
+    router.refresh();
     setStopping(false);
   }
 

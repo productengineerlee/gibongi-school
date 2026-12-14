@@ -6,7 +6,7 @@
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type * as z from "zod";
 import { objectiveById, OBJECTIVES, STAGES, type Objective } from "./curriculum";
-import { anthropic, MODELS, usageOf, type Usage } from "./ai";
+import { aiErrorFatal, aiErrorMessage, anthropic, MODELS, usageOf, type Usage } from "./ai";
 import { generationSchema, maxNumberFor, sceneGuide, sceneKindsFor, ScriptSchema, sectionSchema, SECTIONS, slimScript, unitTitle, type Script, type SectionKey } from "./script";
 
 /** 고정 지시문: 모든 차시에서 같다 (프롬프트 캐싱 대상) */
@@ -91,7 +91,7 @@ export function objectiveBrief(objectiveId: string): string {
   ].join("\n");
 }
 
-export type Generated<T> = { ok: true; value: T; usage: Usage } | { ok: false; error: string; usage: Usage | null };
+export type Generated<T> = { ok: true; value: T; usage: Usage } | { ok: false; error: string; usage: Usage | null; fatal?: boolean };
 
 async function call<S extends z.ZodType>(schema: S, userText: string): Promise<Generated<z.infer<S>>> {
   const stream = anthropic().beta.messages.stream({
@@ -139,10 +139,16 @@ export async function generateScript(objectiveId: string, note: string): Promise
     `${brief}\n\n위 차시 수업 대본의 앞부분(차시 이름, 새 개념, 지난 내용 확인, 오늘의 목표, 이야기, 해 보기)을 정해진 형식으로 써 줘. 아이에게 하는 말은 모두 자룡이의 말이다. 뒷부분(생각 말하기, 다른 방법, 자룡이 실수, 마무리, 오개념 대응, 감정 문장, 부모 메모)은 다음에 따로 쓴다.`,
   );
   if (!a.ok) return a;
-  const b = await call(
-    partB(objectiveId),
-    `${brief}\n\n# 이미 쓴 앞부분 (JSON)\n${JSON.stringify(a.value)}\n\n이어서 대본의 뒷부분(생각 말하기, 다른 방법, 자룡이 실수 고쳐 주기, 마무리, 오개념 대응, 감정 문장, 부모 메모)을 써 줘. 앞부분의 이야기·소재·수와 어울려야 한다.`,
-  );
+  // 뒷부분에서 오류가 나도 앞부분에 쓴 비용은 기록되게 여기서 받는다
+  let b: Generated<z.infer<ReturnType<typeof partB>>>;
+  try {
+    b = await call(
+      partB(objectiveId),
+      `${brief}\n\n# 이미 쓴 앞부분 (JSON)\n${JSON.stringify(a.value)}\n\n이어서 대본의 뒷부분(생각 말하기, 다른 방법, 자룡이 실수 고쳐 주기, 마무리, 오개념 대응, 감정 문장, 부모 메모)을 써 줘. 앞부분의 이야기·소재·수와 어울려야 한다.`,
+    );
+  } catch (e) {
+    return { ok: false, error: aiErrorMessage(e), usage: a.usage, fatal: aiErrorFatal(e) };
+  }
   if (!b.ok) return { ok: false, error: b.error, usage: b.usage ? addUsage(a.usage, b.usage) : a.usage };
   const usage = addUsage(a.usage, b.usage);
   const full = ScriptSchema.safeParse({ ...a.value, ...b.value });

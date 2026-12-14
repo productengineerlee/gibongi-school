@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { aiErrorMessage, hasApiKey, MODELS, recordUsage } from "@/lib/tutor/ai";
+import { aiErrorFatal, aiErrorMessage, hasApiKey, MODELS, recordUsage } from "@/lib/tutor/ai";
 import { errorCount, isScriptObjective, SCRIPT_BATCH_MAX, isSectionKey, ScriptSchema, setText, type Script } from "@/lib/tutor/script";
 import { generateScript, regenerateSection } from "@/lib/tutor/script-ai";
 import { getScriptRow, insertVersion, isAdmin } from "@/lib/tutor/script-store";
@@ -30,18 +30,18 @@ async function generateAndSave(
   gate: AdminGate,
   objectiveId: string,
   note: string,
-): Promise<{ ok: true; version: number; costUsd: number; errors: number } | { ok: false; error: string; costUsd: number }> {
+): Promise<{ ok: true; version: number; costUsd: number; errors: number } | { ok: false; error: string; costUsd: number; fatal?: boolean }> {
   let result;
   try {
     result = await generateScript(objectiveId, note);
   } catch (e) {
     const error = aiErrorMessage(e);
     await recordUsage(gate, { purpose: "script", objectiveId, usage: null, model: MODELS.script, error });
-    return { ok: false, error, costUsd: 0 };
+    return { ok: false, error, costUsd: 0, fatal: aiErrorFatal(e) };
   }
   await recordUsage(gate, { purpose: "script", objectiveId, usage: result.usage, model: MODELS.script, error: result.ok ? undefined : result.error });
   const costUsd = result.usage?.costUsd ?? 0;
-  if (!result.ok) return { ok: false, error: result.error, costUsd };
+  if (!result.ok) return { ok: false, error: result.error, costUsd, fatal: result.fatal };
 
   const saved = await insertVersion(gate, objectiveId, result.value, result.usage.model, note || null);
   if (!saved.ok) return { ok: false, error: saved.error, costUsd };
@@ -66,7 +66,7 @@ export async function createScript(_prev: ScriptFormState, form: FormData): Prom
 export type DraftResult =
   | { objectiveId: string; status: "made"; version: number; costUsd: number; errors: number }
   | { objectiveId: string; status: "skipped"; reason: string }
-  | { objectiveId: string; status: "failed"; error: string; costUsd: number };
+  | { objectiveId: string; status: "failed"; error: string; costUsd: number; fatal?: boolean };
 
 export type DraftBatchResult = { ok: true; results: DraftResult[] } | { ok: false; error: string };
 
@@ -98,7 +98,7 @@ export async function createDraftBatch(objectiveIds: string[]): Promise<DraftBat
       const saved = await generateAndSave(a.gate, objectiveId, "");
       return saved.ok
         ? { objectiveId, status: "made", version: saved.version, costUsd: saved.costUsd, errors: saved.errors }
-        : { objectiveId, status: "failed", error: saved.error, costUsd: saved.costUsd };
+        : { objectiveId, status: "failed", error: saved.error, costUsd: saved.costUsd, fatal: saved.fatal };
     }),
   );
   if (results.some((r) => r.status === "made")) revalidatePath("/tutor/parent/scripts", "layout");

@@ -70,8 +70,18 @@ export async function recordUsage(
   });
 }
 
+function lowCredit(e: unknown): boolean {
+  return e instanceof Anthropic.APIError && /credit balance/i.test(e.message);
+}
+
+/** 다시 해도 소용없는 오류 (키·권한·크레딧): 여러 개를 이어 만들 때 바로 멈춘다 */
+export function aiErrorFatal(e: unknown): boolean {
+  return e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError || lowCredit(e);
+}
+
 /** 사람이 읽을 오류 문장 (키·내부 내용은 드러내지 않는다) */
 export function aiErrorMessage(e: unknown): string {
+  if (lowCredit(e)) return "API 크레딧이 모자라요. Anthropic 콘솔의 Plans & Billing에서 충전한 뒤 다시 해 주세요.";
   if (e instanceof Anthropic.AuthenticationError) return "API 키가 맞지 않아요. .env.local의 ANTHROPIC_API_KEY를 확인해 주세요.";
   if (e instanceof Anthropic.PermissionDeniedError) return "이 API 키로는 이 모델을 쓸 수 없어요.";
   if (e instanceof Anthropic.RateLimitError) return "요청이 너무 많아요. 잠시 뒤 다시 해 주세요.";
