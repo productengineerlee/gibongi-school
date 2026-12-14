@@ -181,6 +181,13 @@ function Clock({ hour, minute }: { hour: number; minute: number }) {
           </text>
         );
       })}
+      {Array.from({ length: 60 }, (_, i) => {
+        const a = (i * 6 * Math.PI) / 180;
+        const r1 = i % 5 === 0 ? 80 : 84;
+        return (
+          <line key={`t${i}`} x1={(100 + Math.sin(a) * r1).toFixed(2)} y1={(100 - Math.cos(a) * r1).toFixed(2)} x2={(100 + Math.sin(a) * 88).toFixed(2)} y2={(100 - Math.cos(a) * 88).toFixed(2)} stroke={INK} strokeWidth={i % 5 === 0 ? 3 : 1.5} />
+        );
+      })}
       <line x1="100" y1="100" x2={(100 + Math.sin((ha * Math.PI) / 180) * 42).toFixed(2)} y2={(100 - Math.cos((ha * Math.PI) / 180) * 42).toFixed(2)} stroke={INK} strokeWidth="9" strokeLinecap="round" />
       <line x1="100" y1="100" x2={(100 + Math.sin((ma * Math.PI) / 180) * 66).toFixed(2)} y2={(100 - Math.cos((ma * Math.PI) / 180) * 66).toFixed(2)} stroke="#E25B45" strokeWidth="5" strokeLinecap="round" />
       <circle cx="100" cy="100" r="7" fill={INK} />
@@ -307,6 +314,12 @@ export function Scene({ scene, onTaps }: { scene: SceneData; onTaps?: (n: number
       return <Tokens items={scene.items} />;
     case "equal_groups":
       return <EqualGroups thing={scene.thing} groups={scene.groups} each={scene.each} />;
+    case "table":
+      return <DataTable rows={scene.rows} rowHead={scene.rowHead} />;
+    case "graph":
+      return <CircleGraph labels={scene.labels} counts={scene.counts} max={scene.max} />;
+    case "calendar":
+      return <Calendar month={scene.month} start={scene.start} days={scene.days} mark={scene.mark} />;
   }
 }
 
@@ -527,6 +540,80 @@ function EqualGroups({ thing, groups, each }: { thing: Thing; groups: number; ea
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+function DataTable({ rows, rowHead }: { rows: string[][]; rowHead: boolean }) {
+  return (
+    <table className="border-collapse overflow-hidden rounded-2xl bg-white text-[18px] text-[#263040]">
+      <tbody>
+        {rows.map((row, r) => (
+          <tr key={r}>
+            {row.map((cell, c) => {
+              const head = r === 0 || (rowHead && c === 0);
+              return (
+                <td key={c} className={`min-w-[44px] border-2 border-[#C9CED6] px-2.5 py-1.5 text-center ${head ? "bg-[#FFF3C4] font-bold" : ""} ${cell === "?" ? "font-bold text-[#E25B45]" : ""}`}>
+                  {cell}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function CircleGraph({ labels, counts, max }: { labels: string[]; counts: number[]; max: number }) {
+  return (
+    <div className="rounded-2xl bg-white p-3 text-[#263040]">
+      <table className="border-collapse">
+        <tbody>
+          {Array.from({ length: max }, (_, k) => max - k).map((level) => (
+            <tr key={level}>
+              <td className="pr-1.5 text-right text-xs text-[#8A93A0]">{level}</td>
+              {counts.map((n, i) => (
+                <td key={i} className="h-8 w-12 border-2 border-[#C9CED6] text-center text-[20px] leading-none">
+                  {n >= level ? "○" : ""}
+                </td>
+              ))}
+            </tr>
+          ))}
+          <tr>
+            <td />
+            {labels.map((l, i) => (
+              <td key={i} className="px-1 pt-1 text-center text-sm font-bold">
+                {l}
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+
+function Calendar({ month, start, days, mark }: { month: number; start: number; days: number; mark: number[] }) {
+  const cells: (number | null)[] = [...Array(start).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  while (cells.length % 7) cells.push(null);
+  return (
+    <div className="rounded-2xl bg-white p-3 text-[#263040]">
+      <div className="mb-1 text-center text-lg font-bold">{month}월</div>
+      <div className="grid grid-cols-7 gap-0.5 text-center text-[15px]">
+        {WEEK.map((w, i) => (
+          <div key={w} className={`font-bold ${i === 0 ? "text-[#E25B45]" : i === 6 ? "text-[#4A7FD0]" : ""}`}>
+            {w}
+          </div>
+        ))}
+        {cells.map((d, i) => (
+          <div key={i} className={`flex h-8 w-9 items-center justify-center rounded-full ${d !== null && mark.includes(d) ? "border-2 border-[#E25B45] font-bold" : ""} ${i % 7 === 0 ? "text-[#E25B45]" : ""}`}>
+            {d ?? ""}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

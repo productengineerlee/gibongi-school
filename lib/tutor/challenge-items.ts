@@ -50,6 +50,11 @@ const LOOKS_LIKE: Record<ShapeKind, string[]> = {
   square: ["책", "창문", "공책"],
 };
 
+/** 3시 5분, 4시 (0분이면 '분'을 쓰지 않는다) */
+const timeOf = (h: number, m: number) => (m === 0 ? `${h}시` : `${h}시 ${m}분`);
+/** 2 m 30 cm */
+const mcm = (m: number, cm: number) => (cm === 0 ? `${m} m` : `${m} m ${cm} cm`);
+
 // ───────────────────────── 학습목표별 도전 문제 ─────────────────────────
 
 export const CHALLENGES: Record<string, ChallengeGen[]> = {
@@ -1303,6 +1308,352 @@ export const CHALLENGES: Record<string, ChallengeGen[]> = {
         traps: { [String(asked)]: "3-6-3:b" },
         hints: ["괜찮아, 다시 생각해 볼까? 모두 몇 개인지는 그대로야.", `${asked}씩 뛰어 세어 ${josa(n, "이", "가")} 될 때까지 몇 번 뛰는지 세어 봐.`],
         reveal: `${[...Array(n / asked)].map((_, i) => asked * (i + 1)).join(", ")}. ${asked}씩 ${n / asked}묶음이라서 ${asked} × ${n / asked} = ${n}.`,
+      };
+    },
+  ],
+
+  // ───────────── 4단계 (2학년 2학기) ─────────────
+
+  // 돈으로 나타내기: 1000원짜리를 덜 쓰면 100원짜리가 몇 개?
+  "4-1-2": [
+    (r) => {
+      const a = int(r, 2, 6);
+      const b = int(r, 0, 8);
+      const c = int(r, 1, 9);
+      const n = a * 1000 + b * 100 + c * 10;
+      return {
+        format: "number",
+        say: `${n}원을 1000원짜리 ${a - 1}장, 100원짜리 몇 개, 10원짜리 ${c}개로 내려고 해. 100원짜리는 몇 개 있어야 할까?`,
+        text: `${n}원 = 1000원 ${a - 1}장 + 100원 □개 + 10원 ${c}개`,
+        scene: null,
+        choices: null,
+        answer: String(10 + b),
+        traps: { [String(b)]: "4-1-2:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? 1000원짜리를 하나 덜 냈어.", "덜 낸 1000원을 100원짜리로 바꾸면 몇 개인지 생각하고, 원래 백의 자리 수와 합쳐."],
+        reveal: `1000원은 100원짜리 10개야. 원래 ${b}개에 10개를 더하면 ${10 + b}개야.`,
+      };
+    },
+  ],
+  // 규칙 있게 뛰어 센 수에서 빈칸 찾기
+  "4-1-3": [
+    (r) => {
+      const step = pick(r, [10, 100]);
+      // 뛰어 세는 자리가 9를 넘어가게 시작한다
+      const th = int(r, 1, 8) * 1000;
+      const start = step === 100 ? th + int(r, 6, 7) * 100 + int(r, 0, 9) * 10 : th + int(r, 1, 8) * 100 + int(r, 6, 7) * 10 + int(r, 0, 9);
+      const seq = [0, 1, 2, 3, 4].map((i) => start + step * i);
+      const blank = int(r, 1, 3);
+      const shown = seq.map((v, i) => (i === blank ? "□" : String(v)));
+      return {
+        format: "number",
+        say: `규칙에 따라 뛰어 세었어. ${shown.join(", ")}에서 □에 알맞은 수는 무엇일까?`,
+        text: shown.join(", "),
+        scene: { kind: "number_sentence", text: shown.join(", ") },
+        choices: null,
+        answer: String(seq[blank]),
+        traps: {},
+        hints: ["괜찮아, 다시 볼까? 먼저 몇씩 뛰어 세었는지 이웃한 두 수로 알아봐.", "□ 앞의 수에서 그만큼 뛰고, □ 뒤의 수에서 거꾸로 뛰어 맞는지 확인해."],
+        reveal: `${step}씩 뛰어 세었어. ${seq.join(", ")}. □는 ${josa(seq[blank], "이야", "야")}.`,
+      };
+    },
+  ],
+  // 숫자 카드로 조건에 맞는 수 만들기
+  "4-1-4": [
+    (r) => {
+      const digits = [...shuffled(r, [1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3), 0];
+      const cards = shuffled(r, digits);
+      const big = r() < 0.5;
+      const desc = [...digits].sort((x, y) => y - x);
+      const asc = [...digits].sort((x, y) => x - y);
+      [asc[0], asc[1]] = [asc[1], asc[0]]; // 0은 맨 앞에 올 수 없다
+      const ans = Number((big ? desc : asc).join(""));
+      return {
+        format: "number",
+        say: `숫자 카드 ${josa(cards.join(", "), "을", "를")} 한 번씩 써서 네 자리 수를 만들어. 가장 ${big ? "큰" : "작은"} 수는 무엇일까?`,
+        text: `카드 ${cards.join(", ")} → 가장 ${big ? "큰" : "작은"} 네 자리 수`,
+        scene: null,
+        choices: null,
+        answer: String(ans),
+        traps: {},
+        hints: ["괜찮아, 다시 생각해 볼까? 천의 자리 숫자가 수의 크기를 가장 크게 바꿔.", big ? "큰 숫자부터 천, 백, 십, 일의 자리에 차례로 놓아 봐." : "작은 숫자부터 놓되, 0은 천의 자리에 올 수 없어."],
+        reveal: `가장 ${big ? "큰" : "작은"} 수는 ${josa(ans, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 5단과 시계(5분씩) 잇기
+  "4-2-1": [
+    (r) => {
+      const k = int(r, 3, 11);
+      const h = int(r, 1, 11);
+      return {
+        format: "number",
+        say: `시계의 긴바늘이 숫자 ${josa(k, "을", "를")} 가리키고 있어. 5단을 써서 몇 분인지 구해 봐.`,
+        text: `긴바늘이 ${k} → 5 × ${k} = □분`,
+        scene: { kind: "clock", hour: h, minute: k * 5 },
+        choices: null,
+        answer: String(5 * k),
+        traps: { [String(k)]: "4-4-1:a", [String(5 * (k + 1))]: "4-2-1:a", [String(5 * (k - 1))]: "4-2-1:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? 긴바늘이 숫자 하나를 갈 때마다 5분씩 지나.", `5분씩 ${k}번이니까 5단에서 5 × ${josa(k, "을", "를")} 찾아봐.`],
+        reveal: `5 × ${k} = ${5 * k}. ${timeOf(h, 5 * k)}이야.`,
+      };
+    },
+  ],
+  // 9단의 규칙
+  "4-2-4": [
+    (r) => {
+      const b = int(r, 2, 9);
+      return {
+        format: "number",
+        say: `9단의 곱을 보면 십의 자리 숫자에 규칙이 있어. 9 × 2 = 18, 9 × 3 = 27. 9 × ${b}의 십의 자리 숫자는 무엇일까?`,
+        text: `9 × ${b}의 십의 자리 숫자`,
+        scene: { kind: "number_sentence", text: "9 × 2 = 18, 9 × 3 = 27, …" },
+        choices: null,
+        answer: String(b - 1),
+        traps: { [String(b)]: "4-2-4:a" },
+        hints: ["괜찮아, 다시 볼까? 앞의 두 곱셈식에서 곱의 십의 자리 숫자를 찾아봐.", "곱하는 수와 십의 자리 숫자를 비교해 봐. 하나씩 차이가 나."],
+        reveal: `9단은 곱하는 수보다 1 작은 수가 십의 자리에 와. 9 × ${b} = ${9 * b}, 십의 자리는 ${josa(b - 1, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 곱셈표에서 같은 곱 찾기
+  "4-2-6": [
+    (r) => {
+      const n = pick(r, [6, 8, 12, 16, 18, 24, 36]);
+      const pairs: [number, number][] = [];
+      for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) if (a * b === n) pairs.push([a, b]);
+      const half = pairs.filter(([a, b]) => a <= b).length;
+      return {
+        format: "number",
+        say: `1단부터 9단까지 곱셈표에서 곱이 ${josa(n, "인", "인")} 칸은 모두 몇 개일까?`,
+        text: `곱셈표에서 곱이 ${n}인 칸은 몇 개?`,
+        scene: null,
+        choices: null,
+        answer: String(pairs.length),
+        traps: half !== pairs.length ? { [String(half)]: "4-2-6:a" } : {},
+        hints: ["괜찮아, 다시 생각해 볼까? 1단부터 9단까지 차례로 그 곱이 나오는지 찾아봐.", "두 수의 순서를 바꾸어 곱한 칸도 곱셈표에서는 다른 칸이야. 빠짐없이 세어."],
+        reveal: `${pairs.map(([a, b]) => `${a} × ${b}`).join(", ")}. 모두 ${pairs.length}칸이야.`,
+      };
+    },
+  ],
+  // 곱셈 이야기 만들기: 식에 맞는 이야기 고르기
+  "4-2-7": [
+    (r) => {
+      const a = int(r, 2, 9);
+      const b = int(r, 3, 9);
+      const right = `한 봉지에 사탕이 ${a}개씩, ${b}봉지 있어요`;
+      const add = `사탕 ${a}개와 ${b}개를 합해요`;
+      const take = `사탕 ${Math.max(a, b) + 2}개 중 ${Math.min(a, b)}개를 먹어요`;
+      return {
+        format: "choose",
+        say: `${a} × ${josa(b, "으로", "로")} 풀 수 있는 이야기는 무엇일까?`,
+        text: `${a} × ${b}에 맞는 이야기는?`,
+        scene: { kind: "number_sentence", text: `${a} × ${b}` },
+        choices: shuffled(r, [right, add, take]),
+        answer: right,
+        traps: { [add]: "4-2-7:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? 곱셈은 같은 수가 여러 번 있을 때 써.", `${a}개씩 묶음이 ${b}개 있는 이야기를 찾아봐.`],
+        reveal: `${a}개씩 ${b}봉지는 ${a} × ${b} = ${a * b}. 합하는 이야기는 덧셈, 먹는 이야기는 뺄셈이야.`,
+      };
+    },
+  ],
+  // 교실 길이 어림하고 재기
+  "4-3-2": [
+    (r) => {
+      const m = int(r, 5, 9);
+      const cm = int(r, 1, 4) * 10;
+      return {
+        format: "number",
+        say: `교실의 긴 쪽을 양팔로 어림했더니 약 ${m} m였어. 줄자로 재어 보니 ${mcm(m, cm)}였어. 어림한 길이와 잰 길이는 몇 cm 차이일까?`,
+        text: `어림 약 ${m} m, 잰 길이 ${mcm(m, cm)}. 차이는 몇 cm?`,
+        scene: null,
+        choices: null,
+        answer: String(cm),
+        traps: {},
+        hints: ["괜찮아, 다시 생각해 볼까? m 부분은 둘이 같아.", "다른 부분은 cm뿐이야. 그 cm가 차이야."],
+        reveal: `${m} m는 같고 ${cm} cm만 달라. ${cm} cm 차이야. 어림을 꽤 잘했어!`,
+      };
+    },
+  ],
+  // 길이 이야기 문제
+  "4-3-3": [
+    (r) => {
+      const a = int(r, 2, 4);
+      const c = int(r, 5, 9) * 10;
+      const b = int(r, 1, a - 1);
+      const d = int(r, 1, c / 10 - 1) * 10;
+      const left = (a - b) * 100 + (c - d);
+      return {
+        format: "number",
+        say: `끈이 ${mcm(a, c)} 있었어. 선물을 묶는 데 ${mcm(b, d)}를 잘라 썼어. 남은 끈은 몇 cm일까?`,
+        text: `${mcm(a, c)} − ${mcm(b, d)} = □ cm`,
+        scene: { kind: "number_sentence", text: `${mcm(a, c)} − ${mcm(b, d)}` },
+        choices: null,
+        answer: String(left),
+        traps: { [String(a + c - b - d)]: "4-3-3:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? m는 m끼리, cm는 cm끼리 빼.", "뺀 길이를 'm cm'로 쓴 다음 cm로 바꿔. 1 m는 100 cm야."],
+        reveal: `${mcm(a, c)} − ${mcm(b, d)} = ${mcm(a - b, c - d)} = ${left} cm야.`,
+      };
+    },
+  ],
+  // 시각에 맞게 바늘 그리기
+  "4-4-1": [
+    (r) => {
+      const h = int(r, 1, 11);
+      const k = pick(r, [2, 3, 4, 6, 7, 8, 9, 10, 11]); // 5는 '5분씩' 힌트와 겹친다
+      return {
+        format: "number",
+        say: `시계에 ${josa(timeOf(h, k * 5), "을", "를")} 나타내려고 해. 긴바늘은 숫자 몇을 가리키게 그려야 할까?`,
+        text: `${timeOf(h, k * 5)}: 긴바늘은 숫자 몇?`,
+        scene: null,
+        choices: null,
+        answer: String(k),
+        traps: k * 5 >= 10 && Math.floor((k * 5) / 10) !== k ? { [String(Math.floor((k * 5) / 10))]: "4-4-1:a" } : {},
+        hints: ["괜찮아, 다시 생각해 볼까? 긴바늘이 숫자 하나를 갈 때마다 5분씩이야.", `${k * 5}분이 되려면 5분씩 몇 번 가야 하는지 세어 봐.`],
+        reveal: `5분씩 ${k}번이 ${k * 5}분이야. 긴바늘은 ${josa(k, "을", "를")} 가리켜.`,
+      };
+    },
+  ],
+  // 하루 일과로 걸린 시간 구하기
+  "4-4-3": [
+    (r) => {
+      const h = int(r, 2, 5);
+      const a = int(r, 8, 9) * 5; // 두 시간을 더하면 60분을 넘게
+      const b = int(r, 5, 8) * 5;
+      const total = a + b;
+      const right = timeOf(h + 1, total - 60);
+      const wrong = timeOf(h, total);
+      return {
+        format: "choose",
+        say: `자룡이는 ${h}시에 수학 공부를 ${a}분 하고, 바로 이어서 책을 ${b}분 읽었어. 책 읽기가 끝난 시각은 몇 시 몇 분일까?`,
+        text: `${h}시 + ${a}분 + ${b}분 = ?`,
+        scene: null,
+        choices: shuffled(r, [right, wrong, timeOf(h + 1, total - 50)]),
+        answer: right,
+        traps: { [wrong]: "4-4-3:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? 두 활동에 걸린 시간을 먼저 더해 봐.", "60분은 1시간이야. 60분을 넘으면 1시간으로 바꾸고 남은 분을 써."],
+        reveal: `${a} + ${b} = ${total}분 = 1시간 ${total - 60}분. ${h}시에서 1시간 ${total - 60}분 뒤는 ${josa(right, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 생일까지 남은 날 세기
+  "4-4-5": [
+    (r) => {
+      const m = pick(r, [1, 3, 5, 7, 8, 10]);
+      const d = int(r, 20, 28);
+      const e = int(r, 3, 15);
+      const ans = 31 - d + e;
+      return {
+        format: "number",
+        say: `오늘은 ${m}월 ${d}일이야. 자룡이 생일은 ${m + 1}월 ${e}일이야. ${m}월은 31일까지 있어. 생일까지 며칠 남았을까?`,
+        text: `${m}월 ${d}일 → ${m + 1}월 ${e}일`,
+        scene: null,
+        choices: null,
+        answer: String(ans),
+        traps: { [String(30 - d + e)]: "4-4-5:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? 이번 달 남은 날과 다음 달 날을 나눠서 세어 봐.", `${m}월 마지막 날까지 며칠 남았는지 구하고, 다음 달 ${e}일까지를 더해.`],
+        reveal: `${m}월이 끝날 때까지 ${31 - d}일, 그다음 ${e}일. ${31 - d} + ${e} = ${ans}일 남았어.`,
+      };
+    },
+  ],
+  // 우리 집 자료로 표 만들기
+  "4-5-1": [
+    (r) => {
+      const people = shuffled(r, ["아빠", "엄마", "형", "누나", "동생", "할머니", "할아버지", "이모"]).slice(0, int(r, 6, 8));
+      const fruits = ["사과", "귤", "포도"];
+      const likes = people.map((p) => ({ p, f: pick(r, fruits) }));
+      const ask = pick(r, fruits);
+      const n = likes.filter((x) => x.f === ask).length;
+      return {
+        format: "number",
+        say: `가족과 친척이 좋아하는 과일을 조사했어. ${likes.map((x) => `${josa(x.p, "은", "는")} ${x.f}`).join(", ")}. 표로 나타낼 때 ${ask} 칸에는 몇을 써야 할까?`,
+        text: `${ask} 칸에 쓸 수는?`,
+        scene: null,
+        choices: null,
+        answer: String(n),
+        traps: {},
+        hints: ["괜찮아, 다시 들어 볼까? 한 사람씩 차례로 짚으며 세어 봐.", `${josa(ask, "을", "를")} 좋아하는 사람에만 표시하며 빠뜨리지 않게 세어.`],
+        reveal: `${josa(ask, "을", "를")} 좋아하는 사람은 ${likes.filter((x) => x.f === ask).map((x) => x.p).join(", ") || "없어"}${n ? `, ${n}명이야` : ""}.`,
+      };
+    },
+  ],
+  // 표와 그래프 중 무엇이 편할까
+  "4-5-2": [
+    (r) => {
+      const askTotal = r() < 0.5;
+      return {
+        format: "choose",
+        say: askTotal ? "조사한 사람이 모두 몇 명인지 바로 알고 싶어. 표와 ○ 그래프 중 무엇이 더 편할까?" : "어느 것을 가장 많이 좋아하는지 한눈에 보고 싶어. 표와 ○ 그래프 중 무엇이 더 편할까?",
+        text: askTotal ? "모두 몇 명인지 바로 알기" : "가장 많은 것을 한눈에 보기",
+        scene: null,
+        choices: ["표", "○ 그래프"],
+        answer: askTotal ? "표" : "○ 그래프",
+        traps: {},
+        hints: ["괜찮아, 다시 생각해 볼까? 표에는 합계 칸이 있고, 그래프는 높이로 보여 줘.", askTotal ? "모두의 수가 바로 적혀 있는 쪽을 떠올려 봐." : "세지 않고 높이만 봐도 알 수 있는 쪽을 떠올려 봐."],
+        reveal: askTotal ? "표에는 합계가 있어서 모두 몇 명인지 바로 알 수 있어." : "○ 그래프는 높이를 비교하면 가장 많은 것을 한눈에 알 수 있어.",
+      };
+    },
+  ],
+  // 규칙으로 빈칸 채우기 (머리 칸이 없는 수 배열)
+  "4-6-1": [
+    (r) => {
+      const p = int(r, 1, 5);
+      const q = pick(r, [5, 10]);
+      const a = int(r, 1, 9);
+      const rows = [0, 1, 2].map((i) => [0, 1, 2].map((j) => String(a + i * q + j * p)));
+      const ans = a + 2 * q + 2 * p;
+      rows[2][2] = "?";
+      rows[2][1] = "";
+      rows[1][2] = "";
+      return {
+        format: "number",
+        say: "가로와 세로에 규칙이 있는 수 배열이야. ? 칸에 들어갈 수는 무엇일까?",
+        text: "? 칸은?",
+        scene: { kind: "table", rows, rowHead: false },
+        choices: null,
+        answer: String(ans),
+        traps: {},
+        hints: ["괜찮아, 다시 볼까? 가로로 갈 때 얼마씩, 세로로 갈 때 얼마씩 커지는지 따로 알아봐.", "빈칸도 규칙으로 먼저 채운 다음 ? 칸까지 가 봐."],
+        reveal: `가로로 ${p}씩, 세로로 ${q}씩 커져. ? 칸은 ${josa(ans, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 늘어나는 수가 점점 커지는 규칙
+  "4-6-2": [
+    (r) => {
+      const start = int(r, 1, 3);
+      const seq = [start];
+      for (let i = 1; i < 5; i++) seq.push(seq[i - 1] + i + 1);
+      return {
+        format: "number",
+        say: `쌓기나무를 ${seq.slice(0, 4).join("개, ")}개로 쌓았어. 이 규칙대로 다음에는 몇 개를 쌓을까?`,
+        text: `${seq.slice(0, 4).join(", ")}, ?`,
+        scene: { kind: "number_sentence", text: `${seq.slice(0, 4).join(", ")}, ?` },
+        choices: null,
+        answer: String(seq[4]),
+        traps: { [String(seq[3] + 4)]: "4-6-2:a" },
+        hints: ["괜찮아, 다시 볼까? 이웃한 수의 차이를 차례로 적어 봐.", "늘어나는 수도 규칙이 있어. 차이가 어떻게 바뀌는지 봐."],
+        reveal: `늘어나는 수가 2, 3, 4…로 하나씩 커져. 다음은 ${seq[3]} + 5 = ${josa(seq[4], "이야", "야")}.`,
+      };
+    },
+  ],
+  // 달력 규칙으로 요일 맞히기
+  "4-6-3": [
+    (r) => {
+      const WEEKDAY = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+      const s = int(r, 0, 6);
+      const d = int(r, 9, 28);
+      const ans = WEEKDAY[(s + d - 1) % 7];
+      const off = WEEKDAY[(s + d) % 7];
+      return {
+        format: "choose",
+        say: `이번 달 1일은 ${WEEKDAY[s]}이야. 같은 달 ${d}일은 무슨 요일일까?`,
+        text: `1일 ${WEEKDAY[s]} → ${d}일은?`,
+        scene: null,
+        choices: shuffled(r, [ans, off, WEEKDAY[(s + d + 1) % 7]]),
+        answer: ans,
+        traps: {},
+        hints: ["괜찮아, 다시 생각해 볼까? 같은 요일은 7일마다 돌아와.", `1일에서 7씩 뛰어 ${d}일에 가까운 같은 요일을 찾고, 거기서 며칠 더 가는지 세어.`],
+        reveal: `1일, 8일, 15일, 22일, 29일이 모두 ${WEEKDAY[s]}이야. 그래서 ${d}일은 ${josa(ans, "이야", "야")}.`,
       };
     },
   ],

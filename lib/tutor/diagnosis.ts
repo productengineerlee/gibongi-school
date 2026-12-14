@@ -51,7 +51,13 @@ export type Scene =
   /** 분류할 조각들: 모양·색·크기 */
   | { kind: "tokens"; items: { shape: ShapeKind; color: TokenColor; big: boolean }[] }
   /** 똑같은 묶음: groups개 묶음에 each개씩 */
-  | { kind: "equal_groups"; thing: Thing; groups: number; each: number };
+  | { kind: "equal_groups"; thing: Thing; groups: number; each: number }
+  /** 표: 첫 줄은 제목 칸. 빈 칸은 "?"로 쓴다. rowHead = 각 줄 첫 칸도 제목 칸 (덧셈표·곱셈표) */
+  | { kind: "table"; rows: string[][]; rowHead: boolean }
+  /** ○ 그래프: 항목마다 아래부터 ○를 쌓는다 (칸 수 max) */
+  | { kind: "graph"; labels: string[]; counts: number[]; max: number }
+  /** 달력 한 달: start = 1일의 요일(0 일요일), days = 날수, mark = 동그라미 친 날 */
+  | { kind: "calendar"; month: number; start: number; days: number; mark: number[] };
 
 export type OutlineKind =
   | "triangle"
