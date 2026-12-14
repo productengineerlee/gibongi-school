@@ -311,7 +311,7 @@ export function sceneData(s: ScriptScene): DiagnosisScene | null {
 
 // ───────────────────────── 대본 틀 (구조화 출력 스키마) ─────────────────────────
 
-const Say = z.string().describe("자룡이가 아이에게 소리 내어 하는 말. 1~2문장, 짧고 쉬운 말");
+const Say = z.string().describe("자룡이가 아이에게 소리 내어 하는 말. 1~2문장(상황 설명과 질문이 함께 필요하면 3문장까지), 짧고 쉬운 말");
 
 /**
  * 대본 틀. 그림 형식만 바꿔 끼운다: 저장·검사는 넓은 형식(SceneSchema), 모델에게는 단원 형식(sceneSchemaFor).
@@ -637,7 +637,8 @@ export function lintScript(script: Script, objectiveId: string): LintIssue[] {
     for (const [re, msg] of BANNED) if (re.test(f.value)) issues.push({ path: f.path, level: "error", message: msg });
     const big = numbersIn(f.value).filter((x) => x > max);
     if (big.length) issues.push({ path: f.path, level: "warn", message: `이 단원 범위(${max}까지)를 넘는 수: ${big.join(", ")}` });
-    if (f.label !== "차시 이름" && sentences(f.value) > 2) issues.push({ path: f.path, level: "warn", message: "아이에게 하는 말은 1~2문장이 좋아요" });
+    // 10-2 시험 생성: 실수 고쳐 주기·다른 방법·마무리처럼 상황 + 질문이 필요한 말은 3문장이 자연스러워, 3문장까지는 표시하지 않는다
+    if (f.label !== "차시 이름" && sentences(f.value) > 3) issues.push({ path: f.path, level: "warn", message: "아이에게 하는 말은 3문장까지가 좋아요" });
     if (f.value.length > 90) issues.push({ path: f.path, level: "warn", message: `말이 길어요 (${f.value.length}자)` });
   }
 

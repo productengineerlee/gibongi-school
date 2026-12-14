@@ -35,14 +35,24 @@ export async function listScriptSummaries(gate: Gate): Promise<{ rows: ScriptSum
   };
 }
 
+/**
+ * 읽은 대본을 지금 형식·지금 검사 규칙으로 맞춘다: 그림의 새 칸은 기본값으로 채우고(10-1 전 대본),
+ * 검사는 저장 때 결과 대신 지금 규칙으로 다시 한다 (규칙을 고치면 검토 화면과 승인에 바로 반영).
+ */
+function current(row: ScriptRow): ScriptRow {
+  const parsed = ScriptSchema.safeParse(row.script);
+  if (!parsed.success) return row;
+  return { ...row, script: parsed.data, lint: lintScript(parsed.data, row.objective_id) };
+}
+
 export async function listVersions(gate: Gate, objectiveId: string): Promise<ScriptRow[]> {
   const { data } = await gate.supabase.from("tutor_scripts").select(SCRIPT_COLUMNS).eq("objective_id", objectiveId).order("version", { ascending: false });
-  return (data ?? []) as ScriptRow[];
+  return ((data ?? []) as ScriptRow[]).map(current);
 }
 
 export async function getScriptRow(gate: Gate, id: string): Promise<ScriptRow | null> {
   const { data } = await gate.supabase.from("tutor_scripts").select(SCRIPT_COLUMNS).eq("id", id).maybeSingle();
-  return (data as ScriptRow | null) ?? null;
+  return data ? current(data as ScriptRow) : null;
 }
 
 /** 새 버전으로 저장 (늘 초안). 같은 버전 번호가 겹치면 한 번 더 시도한다. */
