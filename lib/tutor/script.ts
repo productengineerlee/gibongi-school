@@ -18,6 +18,9 @@ export function scriptObjectives(): Objective[] {
   return OBJECTIVES;
 }
 
+/** 단원 일괄 만들기에서 동시에 만드는 최대 차시 수 (하나에 1~2분, 약 $0.22) */
+export const SCRIPT_BATCH_MAX = 3;
+
 export function isScriptObjective(id: string): boolean {
   return OBJECTIVES.some((o) => o.id === id);
 }

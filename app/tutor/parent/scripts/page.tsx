@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { GateNotice, Panel, TutorHeader, TutorPage } from "@/components/tutor/TutorChrome";
+import { UnitDraftAll } from "@/components/tutor/UnitDraftAll";
 import { STAGES } from "@/lib/tutor/curriculum";
 import { hasApiKey } from "@/lib/tutor/ai";
 import { scriptObjectives, STATUS_LABEL, unitTitle } from "@/lib/tutor/script";
 import { isAdmin, listScriptSummaries } from "@/lib/tutor/script-store";
 import { getParent, listChildren } from "@/lib/tutor/server";
 import { todayView } from "@/lib/tutor/lesson-store";
+
+/** 단원 일괄 만들기가 이 화면의 서버 액션으로 묶음마다 최대 3개를 동시에 만든다 (하나에 1~2분) */
+export const maxDuration = 300;
 
 /** 수업 대본 차시 목록 (관리자) */
 export default async function ScriptsPage() {
@@ -80,8 +84,12 @@ export default async function ScriptsPage() {
 
       {units.map((key) => {
         const list = objectives.filter((o) => `${o.stage}-${o.unit}` === key);
+        const title = `${STAGES[list[0].stage].title} · ${unitTitle(list[0])}`;
+        // 대본 없음 = 초안도 승인도 없음 (지난 버전만 있는 것도 포함)
+        const missing = list.filter((o) => !rows.some((r) => r.objective_id === o.id && (r.status === "draft" || r.status === "approved"))).map((o) => o.id);
         return (
-          <Panel key={key} title={`${STAGES[list[0].stage].title} · ${unitTitle(list[0])}`}>
+          <Panel key={key} title={title}>
+            {admin && !tableMissing && <UnitDraftAll unitLabel={title} missing={missing} canGenerate={hasApiKey()} />}
             <ul className="flex flex-col divide-y divide-[var(--border)]">
               {list.map((o) => {
                 const versions = rows.filter((r) => r.objective_id === o.id);

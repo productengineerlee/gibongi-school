@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { aiErrorMessage, hasApiKey, MODELS, recordUsage } from "@/lib/tutor/ai";
-import { errorCount, isScriptObjective, isSectionKey, ScriptSchema, setText, type Script } from "@/lib/tutor/script";
+import { errorCount, isScriptObjective, SCRIPT_BATCH_MAX, isSectionKey, ScriptSchema, setText, type Script } from "@/lib/tutor/script";
 import { generateScript, regenerateSection } from "@/lib/tutor/script-ai";
 import { getScriptRow, insertVersion, isAdmin } from "@/lib/tutor/script-store";
 import { getParent } from "@/lib/tutor/server";
@@ -23,6 +23,31 @@ function scriptsPath(objectiveId: string) {
   return `/tutor/parent/scripts/${objectiveId}`;
 }
 
+type AdminGate = Extract<Awaited<ReturnType<typeof adminGate>>, { ok: true }>["gate"];
+
+/** 대본 하나 만들어 새 초안으로 저장 (createScript와 단원 일괄 만들기가 같이 쓴다). 사용 기록도 남긴다. */
+async function generateAndSave(
+  gate: AdminGate,
+  objectiveId: string,
+  note: string,
+): Promise<{ ok: true; version: number; costUsd: number; errors: number } | { ok: false; error: string; costUsd: number }> {
+  let result;
+  try {
+    result = await generateScript(objectiveId, note);
+  } catch (e) {
+    const error = aiErrorMessage(e);
+    await recordUsage(gate, { purpose: "script", objectiveId, usage: null, model: MODELS.script, error });
+    return { ok: false, error, costUsd: 0 };
+  }
+  await recordUsage(gate, { purpose: "script", objectiveId, usage: result.usage, model: MODELS.script, error: result.ok ? undefined : result.error });
+  const costUsd = result.usage?.costUsd ?? 0;
+  if (!result.ok) return { ok: false, error: result.error, costUsd };
+
+  const saved = await insertVersion(gate, objectiveId, result.value, result.usage.model, note || null);
+  if (!saved.ok) return { ok: false, error: saved.error, costUsd };
+  return { ok: true, version: saved.row.version, costUsd, errors: errorCount(saved.row.lint) };
+}
+
 /** 차시 대본 새로 만들기 (Claude 호출, 1~3분) */
 export async function createScript(_prev: ScriptFormState, form: FormData): Promise<ScriptFormState> {
   const objectiveId = String(form.get("objectiveId") ?? "");
@@ -32,21 +57,52 @@ export async function createScript(_prev: ScriptFormState, form: FormData): Prom
   const a = await adminGate();
   if (!a.ok) return { error: a.error };
 
-  let result;
-  try {
-    result = await generateScript(objectiveId, note);
-  } catch (e) {
-    const error = aiErrorMessage(e);
-    await recordUsage(a.gate, { purpose: "script", objectiveId, usage: null, model: MODELS.script, error });
-    return { error };
-  }
-  await recordUsage(a.gate, { purpose: "script", objectiveId, usage: result.usage, model: MODELS.script, error: result.ok ? undefined : result.error });
-  if (!result.ok) return { error: result.error };
-
-  const saved = await insertVersion(a.gate, objectiveId, result.value, result.usage.model, note || null);
+  const saved = await generateAndSave(a.gate, objectiveId, note);
   if (!saved.ok) return { error: saved.error };
   revalidatePath("/tutor/parent/scripts", "layout");
-  redirect(`${scriptsPath(objectiveId)}?v=${saved.row.version}`);
+  redirect(`${scriptsPath(objectiveId)}?v=${saved.version}`);
+}
+
+export type DraftResult =
+  | { objectiveId: string; status: "made"; version: number; costUsd: number; errors: number }
+  | { objectiveId: string; status: "skipped"; reason: string }
+  | { objectiveId: string; status: "failed"; error: string; costUsd: number };
+
+export type DraftBatchResult = { ok: true; results: DraftResult[] } | { ok: false; error: string };
+
+/**
+ * 단원 일괄 만들기용: 차시 몇 개(최대 SCRIPT_BATCH_MAX)를 동시에 만들어 초안으로 저장하고 결과를 돌려준다 (다른 페이지로 넘기지 않음).
+ * Next.js는 한 화면의 서버 액션을 하나씩 차례로 보내므로, 동시에 만들기는 이 액션 안에서 한다.
+ * 초안이나 승인된 대본이 이미 있는 차시는 건너뛴다 (두 번 누르거나 다른 창에서 만든 경우 돈이 두 번 들지 않게).
+ */
+export async function createDraftBatch(objectiveIds: string[]): Promise<DraftBatchResult> {
+  if (!Array.isArray(objectiveIds) || objectiveIds.length === 0) return { ok: false, error: "만들 차시가 없어요." };
+  if (objectiveIds.length > SCRIPT_BATCH_MAX) return { ok: false, error: `한 번에 ${SCRIPT_BATCH_MAX}개까지만 만들 수 있어요.` };
+  const ids = [...new Set(objectiveIds.map(String))];
+  if (!ids.every(isScriptObjective)) return { ok: false, error: "이번 단계에서 만드는 차시가 아니에요." };
+  if (!hasApiKey()) return { ok: false, error: "API 키가 없어요. 대본은 .env.local에 ANTHROPIC_API_KEY가 있는 곳(로컬)에서 만들어요." };
+  const a = await adminGate();
+  if (!a.ok) return { ok: false, error: a.error };
+
+  const { data: existing, error } = await a.gate.supabase
+    .from("tutor_scripts")
+    .select("objective_id")
+    .in("objective_id", ids)
+    .in("status", ["draft", "approved"]);
+  if (error) return { ok: false, error: "대본 목록을 읽지 못했어요. 다시 해 주세요." };
+  const has = new Set((existing ?? []).map((r) => r.objective_id as string));
+
+  const results = await Promise.all(
+    ids.map(async (objectiveId): Promise<DraftResult> => {
+      if (has.has(objectiveId)) return { objectiveId, status: "skipped", reason: "이미 대본이 있어요." };
+      const saved = await generateAndSave(a.gate, objectiveId, "");
+      return saved.ok
+        ? { objectiveId, status: "made", version: saved.version, costUsd: saved.costUsd, errors: saved.errors }
+        : { objectiveId, status: "failed", error: saved.error, costUsd: saved.costUsd };
+    }),
+  );
+  if (results.some((r) => r.status === "made")) revalidatePath("/tutor/parent/scripts", "layout");
+  return { ok: true, results };
 }
 
 /** 대본의 한 부분만 다시 만들기 → 새 버전 */
