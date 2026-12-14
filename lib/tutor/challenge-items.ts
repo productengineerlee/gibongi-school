@@ -8,7 +8,7 @@
  * - QuizItem 모양으로 만들어 수업 화면·채점(judgeItem)을 그대로 쓴다. 생각 문제처럼 빠르기는 따지지 않는다.
  */
 
-import { josa, seededRand, type ItemFormat, type Rand, type Scene, type ShapeKind, type Thing } from "./diagnosis";
+import { josa, seededRand, type ItemFormat, type OutlineKind, type Rand, type Scene, type ShapeKind, type Thing, type TokenColor } from "./diagnosis";
 import type { QuizItem } from "./items";
 
 export type ChallengeDraft = {
@@ -840,6 +840,469 @@ export const CHALLENGES: Record<string, ChallengeGen[]> = {
         traps: { [String(a + b)]: "2-6-3:a" },
         hints: ["괜찮아, 이야기를 다시 들어 볼까? 무엇을 묻는지, 필요 없는 수는 무엇인지 찾아봐.", "공의 수는 학생과 상관없어. 학생 수만 가지고 계산해."],
         reveal: `공은 필요 없는 정보야. ${a} ${MINUS} ${b} = ${a - b}. 남은 학생은 ${a - b}명이야.`,
+      };
+    },
+  ],
+
+  // ───────────── 3단계 (2학년 1학기) ─────────────
+
+  // 100을 10원짜리로 바꾸기
+  "3-1-1": [
+    (r) => {
+      const k = int(r, 1, 9);
+      return {
+        format: "number",
+        say: `자룡이 저금통에 100원짜리 동전 1개와 10원짜리 동전 ${k}개가 있어. 모두 10원짜리 동전으로 바꾸면 10원짜리는 몇 개일까?`,
+        text: `100원 1개, 10원 ${k}개 → 모두 10원짜리로 바꾸면?`,
+        scene: null,
+        choices: null,
+        answer: String(10 + k),
+        traps: { [String(1 + k)]: "3-1-1:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? 100원짜리 1개를 먼저 10원짜리로 바꿔 봐.", "10원짜리 몇 개가 모여야 100원이 되는지 떠올리고, 원래 있던 10원짜리와 합쳐."],
+        reveal: `100원은 10원짜리 10개야. 원래 있던 ${k}개와 합치면 ${10 + k}개야.`,
+      };
+    },
+  ],
+  // 수 모형으로 같은 수를 여러 방법으로
+  "3-1-3": [
+    (r) => {
+      const h = int(r, 2, 6);
+      const t = int(r, 1, 8);
+      const o = int(r, 1, 9);
+      const n = h * 100 + t * 10 + o;
+      return {
+        format: "number",
+        say: `수 모형으로 ${josa(n, "을", "를")} 나타냈어. 백 모형 1개를 십 모형으로 바꾸면, 십 모형은 모두 몇 개가 될까?`,
+        text: `${n}: 백 모형 1개를 십 모형으로 바꾸면 십 모형은?`,
+        scene: { kind: "blocks", hundreds: h, tens: t, ones: o },
+        choices: null,
+        answer: String(t + 10),
+        traps: { [String(t + 1)]: "3-1-1:a" },
+        hints: ["괜찮아, 그림을 다시 볼까? 지금 십 모형이 몇 개인지 먼저 세어 봐.", "백 모형 1개는 십 모형 몇 개와 같은지 떠올리고, 원래 있던 십 모형과 합쳐."],
+        reveal: `백 모형 1개는 십 모형 10개야. 원래 ${t}개와 합치면 ${t + 10}개. 수는 그대로 ${josa(n, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 숫자 카드 3장으로 가장 큰 수·작은 수
+  "3-1-4": [
+    (r) => {
+      const withZero = r() < 0.5;
+      const digits = shuffled(r, [1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, withZero ? 2 : 3);
+      if (withZero) digits.push(0);
+      const cards = shuffled(r, digits);
+      const big = r() < 0.4;
+      const desc = [...digits].sort((a, b) => b - a);
+      const asc = [...digits].sort((a, b) => a - b);
+      if (asc[0] === 0) [asc[0], asc[1]] = [asc[1], asc[0]];
+      const ans = Number((big ? desc : asc).join(""));
+      return {
+        format: "number",
+        say: `숫자 카드 ${josa(cards.join(", "), "을", "를")} 한 번씩 써서 세 자리 수를 만들어. 만들 수 있는 가장 ${big ? "큰" : "작은"} 수는 무엇일까?`,
+        text: `카드 ${cards.join(", ")} → 가장 ${big ? "큰" : "작은"} 세 자리 수는?`,
+        scene: null,
+        choices: null,
+        answer: String(ans),
+        traps: {},
+        hints: [
+          "괜찮아, 다시 생각해 볼까? 백의 자리 숫자가 수의 크기를 가장 크게 바꿔.",
+          big ? "가장 큰 숫자부터 백, 십, 일의 자리에 차례로 놓아 봐." : "가장 작은 숫자부터 놓되, 0은 백의 자리에 올 수 없어.",
+        ],
+        reveal: big ? `큰 숫자부터 차례로 놓으면 ${josa(ans, "이야", "야")}.` : `작은 숫자부터 놓되 0은 맨 앞에 올 수 없어. 가장 작은 수는 ${josa(ans, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 거꾸로 뛰어 세기
+  "3-1-5": [
+    (r) => {
+      const h = int(r, 2, 8);
+      const t = int(r, 0, 2);
+      const o = int(r, 0, 9);
+      const start = h * 100 + t * 10 + o;
+      const k = int(r, t + 1, t + 3);
+      const end = start - 10 * k;
+      return {
+        format: "number",
+        say: `${josa(start, "에서", "에서")} 10씩 거꾸로 ${k}번 뛰어 세면 어떤 수가 될까?`,
+        text: `${start}에서 10씩 거꾸로 ${k}번`,
+        scene: null,
+        choices: null,
+        answer: String(end),
+        traps: {},
+        hints: ["괜찮아, 다시 해 볼까? 10씩 거꾸로 뛰면 십의 자리 숫자가 하나씩 작아져.", "십의 자리가 0에서 더 작아지면 백의 자리 숫자가 하나 줄고 십의 자리는 9가 돼."],
+        reveal: `${[...Array(k + 1)].map((_, i) => start - 10 * i).join(", ")}. 그래서 ${josa(end, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 빈칸에 들어갈 수 있는 숫자 모두 찾기
+  "3-1-6": [
+    (r) => {
+      const a = int(r, 2, 8);
+      const c = int(r, 2, 7);
+      const b = int(r, 0, 9);
+      const d = int(r, 0, 9);
+      const count = 9 - c + (b > d ? 1 : 0);
+      return {
+        format: "number",
+        say: `${a}□${b} > ${josa(`${a}${c}${d}`, "이", "가")} 되도록 □ 안에 넣을 수 있는 숫자는 모두 몇 개일까?`,
+        text: `${a}□${b} > ${a}${c}${d}, □에 들어갈 수 있는 숫자는 몇 개?`,
+        scene: { kind: "number_sentence", text: `${a}□${b} > ${a}${c}${d}` },
+        choices: null,
+        answer: String(count),
+        traps: {},
+        hints: [
+          "괜찮아, 다시 생각해 볼까? 백의 자리는 같으니까 십의 자리를 비교해.",
+          "□가 오른쪽 수의 십의 자리 숫자보다 클 때를 모두 세고, 같을 때는 일의 자리로 비교해 봐.",
+        ],
+        reveal:
+          b > d
+            ? `□가 ${c}보다 크면 되고, ${josa(c, "이어도", "여도")} 일의 자리 ${josa(b, "이", "가")} ${d}보다 커서 돼. 모두 ${count}개야.`
+            : `□가 ${c}보다 커야 해. ${josa(c, "이면", "면")} 일의 자리 ${josa(b, "이", "가")} ${d}보다 크지 않아서 안 돼. 모두 ${count}개야.`,
+      };
+    },
+  ],
+  // 여러 가지 삼각형 (점 종이에 그린 다른 삼각형)
+  "3-2-1": [
+    (r) => {
+      const real: OutlineKind[] = ["triangle", "right_triangle", "thin_triangle"];
+      const fake: OutlineKind[] = ["open_triangle", "curved_triangle"];
+      const nReal = int(r, 2, 3);
+      const nFake = int(r, 1, 2);
+      const items = shuffled(r, [...shuffled(r, real).slice(0, nReal), ...shuffled(r, fake).slice(0, nFake), pick(r, ["square", "circle", "quad"] as OutlineKind[])]).map((shape) => ({
+        shape,
+        rotation: pick(r, [0, 0, 20, -25, 45, 90]),
+      }));
+      return {
+        format: "number",
+        say: "친구들이 점 종이에 여러 가지 모양을 그렸어. 이 중 삼각형은 모두 몇 개일까?",
+        text: "삼각형은 모두 몇 개?",
+        scene: { kind: "outline", items },
+        choices: null,
+        answer: String(nReal),
+        traps: { [String(nReal + nFake)]: "3-2-1:a" },
+        hints: ["괜찮아, 모양을 하나씩 다시 볼까? 기울어지거나 길쭉해도 삼각형일 수 있어.", "선이 모두 곧은지, 빈틈없이 닫혀 있는지 하나씩 확인해 봐."],
+        reveal: `곧은 선 3개로 닫혀 있는 모양만 삼각형이야. 열려 있거나 굽은 선이 있으면 삼각형이 아니야. 모두 ${nReal}개야.`,
+      };
+    },
+  ],
+  // 사각형을 잘라 삼각형 2개
+  "3-2-2": [
+    (r) => {
+      const what = pick(r, ["변", "꼭짓점"]);
+      return {
+        format: "number",
+        say: `사각형의 마주 보는 두 꼭짓점을 곧은 선으로 잇고 잘랐더니 삼각형 2개가 됐어. 두 삼각형의 ${josa(what, "을", "를")} 모두 합하면 몇 개일까?`,
+        text: `사각형을 잘라 만든 삼각형 2개, ${what}의 수를 모두 합하면?`,
+        scene: { kind: "outline", items: [{ shape: pick(r, ["square", "rectangle", "quad"] as OutlineKind[]), rotation: 0 }] },
+        choices: null,
+        answer: "6",
+        traps: { "4": "3-2-2:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? 자르고 나면 삼각형이 2개야.", `삼각형 하나의 ${josa(what, "이", "가")} 몇 개인지 떠올리고, 2개만큼 더해 봐.`],
+        reveal: `삼각형 하나는 ${josa(what, "이", "가")} 3개야. 2개면 3 + 3 = 6개야.`,
+      };
+    },
+  ],
+  // 조각 2·3개로 같은 삼각형
+  "3-2-3": [
+    (r) => {
+      const k = int(r, 2, 5);
+      return {
+        format: "number",
+        say: `작은 삼각형 조각 2개를 붙이면 큰 삼각형 1개가 돼. 큰 삼각형을 ${k}개 만들려면 작은 삼각형 조각이 몇 개 필요할까?`,
+        text: `작은 삼각형 2개 → 큰 삼각형 1개. 큰 삼각형 ${k}개에는?`,
+        scene: { kind: "outline", items: [{ shape: "right_triangle", rotation: 0 }, { shape: "right_triangle", rotation: 90 }] },
+        choices: null,
+        answer: String(2 * k),
+        traps: { [String(k)]: "3-2-3:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? 큰 삼각형 하나마다 작은 조각이 똑같이 필요해.", "큰 삼각형을 하나 만들 때마다 작은 조각 수를 이어서 더해 봐."],
+        reveal: `큰 삼각형 하나에 작은 조각 2개씩, ${k}개면 ${[...Array(k)].map(() => 2).join(" + ")} = ${2 * k}개야.`,
+      };
+    },
+  ],
+  // 설명만 듣고 쌓기
+  "3-2-4": [
+    (r) => {
+      const n = int(r, 3, 4);
+      const left = int(r, 1, 2);
+      const right = int(r, 1, 2);
+      const total = n + left + right;
+      return {
+        format: "number",
+        say: `자룡이 설명대로 쌓아 봐. "1층에 쌓기나무 ${n}개를 옆으로 나란히 놓아. 맨 왼쪽 쌓기나무 위에 ${left}개, 맨 오른쪽 쌓기나무 위에 ${right}개를 더 쌓아." 쌓기나무는 모두 몇 개 필요할까?`,
+        text: `1층 ${n}개, 맨 왼쪽 위 ${left}개, 맨 오른쪽 위 ${right}개. 모두?`,
+        scene: null,
+        choices: null,
+        answer: String(total),
+        traps: { [String(n)]: "3-2-4:a" },
+        hints: ["괜찮아, 설명을 다시 들어 볼까? 1층과 그 위에 쌓은 것을 따로 세어 봐.", "1층의 수에 왼쪽 위와 오른쪽 위에 쌓은 수를 모두 더해."],
+        reveal: `1층 ${n}개 + 왼쪽 위 ${left}개 + 오른쪽 위 ${right}개 = ${total}개야.`,
+      };
+    },
+  ],
+  // 여러 방법으로 계산하기 (십의 자리끼리, 일의 자리끼리)
+  "3-3-1": [
+    (r) => {
+      const ta = int(r, 2, 5);
+      const tb = int(r, 1, 8 - ta);
+      const oa = int(r, 3, 9);
+      const ob = int(r, 10 - oa, 9);
+      const a = ta * 10 + oa;
+      const b = tb * 10 + ob;
+      return {
+        format: "number",
+        say: `자룡이는 ${a} + ${josa(b, "을", "를")} 이렇게 계산했어. 십끼리 ${ta * 10} + ${tb * 10} = ${(ta + tb) * 10}, 낱개끼리 ${oa} + ${ob} = ${oa + ob}. 두 결과를 합치면 얼마일까?`,
+        text: `${josa((ta + tb) * 10, "과", "와")} ${josa(oa + ob, "을", "를")} 합치면?`,
+        scene: { kind: "number_sentence", text: `${a} + ${b}` },
+        choices: null,
+        answer: String(a + b),
+        traps: { [`${ta + tb}${oa + ob}`]: "3-3-1:b" },
+        hints: ["괜찮아, 다시 볼까? 두 결과를 숫자로 나란히 붙여 쓰면 안 돼.", `${(ta + tb) * 10}에 ${josa(oa + ob, "을", "를")} 더해. 낱개 10개는 십 하나가 돼.`],
+        reveal: `${(ta + tb) * 10} + ${oa + ob} = ${a + b}. 받아올려 계산한 것과 같아.`,
+      };
+    },
+  ],
+  // 덧셈으로 확인하기
+  "3-3-3": [
+    (r) => {
+      const oa = int(r, 0, 6);
+      const ob = int(r, oa + 1, 9);
+      const ta = int(r, 4, 9);
+      let tb = int(r, 1, ta - 2);
+      if ((ta - tb) * 10 + oa - ob === tb * 10 + ob) tb -= 1; // 남은 수와 뺀 수가 같으면 보기가 겹친다
+      const a = ta * 10 + oa;
+      const b = tb * 10 + ob;
+      const c = a - b;
+      const right = `${c} + ${b}`;
+      return {
+        format: "choose",
+        say: `자룡이가 ${a} ${MINUS} ${b} = ${josa(c, "이라고", "라고")} 계산했어. 맞는지 덧셈으로 확인하려면 어떤 덧셈을 해야 할까?`,
+        text: `${a} ${MINUS} ${b} = ${c}, 확인하는 덧셈은?`,
+        scene: { kind: "number_sentence", text: `${a} ${MINUS} ${b} = ${c}` },
+        choices: shuffled(r, [right, `${a} + ${b}`, `${a} + ${c}`]),
+        answer: right,
+        traps: { [`${a} + ${b}`]: "3-3-5:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? 뺄셈의 답에 무엇을 더하면 처음 수로 돌아갈까?", "남은 수와 뺀 수를 더해서 처음 수가 되는지 보면 돼."],
+        reveal: `남은 수 ${josa(c, "과", "와")} 뺀 수 ${josa(b, "을", "를")} 더하면 ${c} + ${b} = ${josa(a, "이", "가")} 돼. 그래서 계산이 맞아.`,
+      };
+    },
+  ],
+  // 몇십을 써서 계산하기 (두 수 모두 몇십에 가까울 때)
+  "3-3-4": [
+    (r) => {
+      const t1 = int(r, 1, 4);
+      const t2 = int(r, 1, 4);
+      const a = t1 * 10 + 9;
+      const b = t2 * 10 + 9;
+      return {
+        format: "number",
+        say: `${a} + ${josa(b, "을", "를")} ${(t1 + 1) * 10} + ${josa((t2 + 1) * 10, "으로", "로")} 바꿔 생각해 보자. 바른 답은 얼마일까?`,
+        text: `${a} + ${b} = □`,
+        scene: { kind: "number_sentence", text: `${a} + ${b}` },
+        choices: null,
+        answer: String(a + b),
+        traps: { [String(a + b + 2)]: "3-3-4:a", [String(a + b + 1)]: "3-3-4:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? 두 수를 모두 1씩 크게 바꿨어.", `${(t1 + 1) * 10} + ${(t2 + 1) * 10}을 먼저 하고, 더 더한 만큼 빼 봐.`],
+        reveal: `${(t1 + 1) * 10} + ${(t2 + 1) * 10} = ${(t1 + t2 + 2) * 10}. 1씩 두 번 더 더했으니 2를 빼면 ${josa(a + b, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 세 수로 식 만들기
+  "3-3-5": [
+    (r) => {
+      const a = int(r, 20, 49);
+      const b = int(r, 11, a - 5);
+      const c = a + b;
+      const ok = [`${a} + ${b} = ${c}`, `${b} + ${a} = ${c}`, `${c} ${MINUS} ${a} = ${b}`, `${c} ${MINUS} ${b} = ${a}`];
+      const bad = `${a} ${MINUS} ${b} = ${c}`;
+      const shown = shuffled(r, ok).slice(0, 3);
+      return {
+        format: "choose",
+        say: `세 수 ${a}, ${b}, ${josa(c, "으로", "로")} 식을 만들었어. 잘못 만든 식은 무엇일까?`,
+        text: `${a}, ${b}, ${josa(c, "으로", "로")} 만든 식 중 틀린 것은?`,
+        scene: null,
+        choices: shuffled(r, [...shown, bad]),
+        answer: bad,
+        traps: {},
+        hints: ["괜찮아, 다시 볼까? 세 수 중 가장 큰 수가 전체야.", "뺄셈식은 맨 앞에 전체가 와야 해. 식마다 계산해서 맞는지 확인해 봐."],
+        reveal: `${josa(c, "이", "가")} 전체라서 뺄셈식은 맨 앞에 ${josa(c, "이", "가")} 와야 해. ${a} ${MINUS} ${josa(b, "은", "는")} ${josa(c, "이", "가")} 아니야.`,
+      };
+    },
+  ],
+  // 이야기를 □ 식으로
+  "3-3-6": [
+    (r) => {
+      const a = int(r, 30, 80);
+      const c = int(r, 11, a - 11);
+      const right = `${a} ${MINUS} □ = ${c}`;
+      return {
+        format: "choose",
+        say: `자룡이는 구슬이 ${a}개 있었어. 친구에게 몇 개를 주었더니 ${c}개가 남았어. 이 이야기를 □가 있는 식으로 바르게 나타낸 것은?`,
+        text: `구슬 ${a}개, 몇 개 주고 ${c}개 남음. 알맞은 식은?`,
+        scene: null,
+        choices: shuffled(r, [right, `□ ${MINUS} ${a} = ${c}`, `${a} + □ = ${c}`]),
+        answer: right,
+        traps: { [`${a} + □ = ${c}`]: "3-3-6:a" },
+        hints: ["괜찮아, 이야기를 다시 들어 볼까? 모르는 수, 준 구슬을 □로 놓아.", "처음 수에서 준 만큼 빼서 남은 수가 됐어. 그 차례대로 식을 써 봐."],
+        reveal: `처음 ${a}개에서 □개를 주고 ${c}개가 남았으니 ${right}. □는 ${josa(a - c, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 계산 순서를 바꿔도 되는 경우 찾기
+  "3-3-7": [
+    (r) => {
+      const a = int(r, 50, 80);
+      const b = int(r, 12, 25);
+      const c = int(r, 11, 20);
+      const right = `${a} + ${b} + ${c}`;
+      const minusPlus = `${a} ${MINUS} ${b} + ${c}`;
+      const minusMinus = `${a} ${MINUS} ${b} ${MINUS} ${c}`;
+      return {
+        format: "choose",
+        say: "뒤의 두 수를 먼저 계산해도 답이 똑같은 식은 무엇일까?",
+        text: "뒤의 두 수를 먼저 계산해도 되는 식은?",
+        scene: null,
+        choices: shuffled(r, [right, minusPlus, minusMinus]),
+        answer: right,
+        traps: { [minusPlus]: "3-3-7:a", [minusMinus]: "3-3-7:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? 식마다 앞에서부터, 뒤에서부터 두 번 계산해 봐.", "뺄셈이 끼어 있으면 차례를 바꿀 때 답이 달라지기 쉬워."],
+        reveal: `더하기만 있는 ${josa(right, "은", "는")} 어떤 차례로 더해도 ${josa(a + b + c, "이야", "야")}. 뺄셈이 있는 식은 답이 달라져.`,
+      };
+    },
+  ],
+  // 내 뼘과 자룡이 뼘으로 재기
+  "3-4-1": [
+    (r) => {
+      const k = int(r, 3, 8);
+      return {
+        format: "number",
+        say: `선생님 뼘 1개의 길이는 자룡이 뼘 2개와 같아. 책상의 길이가 선생님 뼘으로 ${k}뼘이면, 자룡이 뼘으로는 몇 뼘일까?`,
+        text: `선생님 1뼘 = 자룡이 2뼘. 책상이 선생님 ${k}뼘이면 자룡이 몇 뼘?`,
+        scene: null,
+        choices: null,
+        answer: String(2 * k),
+        traps: { [String(k)]: "3-4-1:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? 자룡이 뼘은 선생님 뼘보다 짧아서 더 많이 재야 해.", "선생님 뼘 하나마다 자룡이 뼘 2개씩 세어 봐."],
+        reveal: `선생님 뼘 하나에 자룡이 뼘 2개씩, ${k}번이면 ${2 * k}뼘이야. 짧은 단위로 재면 수가 커져.`,
+      };
+    },
+  ],
+  // 자 중간에서 재기
+  "3-4-2": [
+    (r) => {
+      const from = int(r, 2, 5);
+      const len = int(r, 3, 7);
+      return {
+        format: "number",
+        say: `자의 앞부분이 부러져서 ${from} 눈금부터 남았어. ${len} cm짜리 리본의 한쪽 끝을 ${from} 눈금에 맞추면, 다른 끝은 몇 눈금에 닿을까?`,
+        text: `${from} 눈금에서 시작해 ${len} cm. 끝 눈금은?`,
+        scene: { kind: "ruler", from, to: from, max: 15 },
+        choices: null,
+        answer: String(from + len),
+        traps: { [String(len)]: "3-4-2:a" },
+        hints: ["괜찮아, 다시 생각해 볼까? 0에서 시작하지 않았어.", `${from} 눈금에서 1 cm 칸을 하나씩 세어 나가 봐.`],
+        reveal: `${from}부터 1 cm씩 ${len}칸을 가면 ${from + len} 눈금이야.`,
+      };
+    },
+  ],
+  // 주어진 길이와 어림
+  "3-4-3": [
+    (r) => {
+      const L = int(r, 5, 12);
+      return {
+        format: "number",
+        say: `두 친구가 같은 리본을 쟀어. 한 친구는 "${L} cm보다 조금 짧아", 다른 친구는 "${L} cm보다 조금 길어"라고 했어. 사실 리본은 ${L} cm 눈금에 아주 가까웠어. 리본은 약 몇 cm라고 말해야 할까?`,
+        text: `${L} cm보다 조금 짧거나 조금 긴 리본. 약 몇 cm?`,
+        scene: null,
+        choices: null,
+        answer: String(L),
+        traps: { [String(L - 1)]: "3-4-3:a", [String(L + 1)]: "3-4-3:a" },
+        hints: ["괜찮아, 다시 들어 볼까? '약 몇 cm'는 가장 가까운 눈금으로 말해.", "조금 짧아도, 조금 길어도 가장 가까운 눈금은 같아."],
+        reveal: `둘 다 가장 가까운 눈금이 ${L} cm라서 약 ${L} cm라고 해.`,
+      };
+    },
+  ],
+  // 두 가지 기준으로 나누기
+  "3-5-1": [
+    (r) => {
+      const colors = shuffled(r, ["빨강", "파랑", "노랑"] as TokenColor[]).slice(0, int(r, 2, 3));
+      const combos = colors.flatMap((color) => [true, false].map((big) => ({ color, big })));
+      const used = shuffled(r, combos).slice(0, int(r, colors.length + 1, combos.length));
+      const items = shuffled(
+        r,
+        used.flatMap((c) => Array.from({ length: int(r, 1, 2) }, () => ({ shape: pick(r, ["circle", "triangle", "square"] as ShapeKind[]), color: c.color, big: c.big }))),
+      );
+      return {
+        format: "number",
+        say: "조각들을 색깔과 크기, 두 가지 기준으로 함께 나누려고 해. '빨강이면서 큰 것'처럼 나누면 몇 무리로 나뉠까?",
+        text: "색깔과 크기로 함께 나누면 몇 무리?",
+        scene: { kind: "tokens", items },
+        choices: null,
+        answer: String(used.length),
+        traps: { [String(new Set(used.map((c) => c.color)).size)]: "3-5-1:a" },
+        hints: ["괜찮아, 다시 볼까? 색깔만 보는 게 아니라 크기도 함께 봐야 해.", "'무슨 색이면서 큰 것', '무슨 색이면서 작은 것'처럼 실제로 있는 짝을 하나씩 짚어 봐."],
+        reveal: `색깔과 크기를 함께 보면 ${used.map((c) => `${c.color}·${c.big ? "큰 것" : "작은 것"}`).join(", ")}. 모두 ${used.length}무리야.`,
+      };
+    },
+  ],
+  // 가장 많은 것과 적은 것
+  "3-5-2": [
+    (r) => {
+      const counts = shuffled(r, [int(r, 1, 2), int(r, 3, 4), int(r, 5, 7)]);
+      const colors: TokenColor[] = ["빨강", "파랑", "노랑"];
+      const items = shuffled(
+        r,
+        counts.flatMap((n, i) => Array.from({ length: n }, () => ({ shape: pick(r, ["circle", "triangle", "square"] as ShapeKind[]), color: colors[i], big: r() < 0.5 }))),
+      );
+      const most = Math.max(...counts);
+      const least = Math.min(...counts);
+      return {
+        format: "number",
+        say: "색깔별로 나누어 세어 봐. 가장 많은 색깔은 가장 적은 색깔보다 몇 개 더 많을까?",
+        text: "가장 많은 색깔은 가장 적은 색깔보다 몇 개 더 많을까?",
+        scene: { kind: "tokens", items },
+        choices: null,
+        answer: String(most - least),
+        traps: { [String(most)]: "3-5-2:a" },
+        hints: ["괜찮아, 다시 볼까? 먼저 색깔별로 표시하며 세어 봐.", "가장 많은 수와 가장 적은 수를 찾아 큰 수에서 작은 수를 빼."],
+        reveal: `${colors.map((c, i) => `${c} ${counts[i]}개`).join(", ")}. ${most} ${MINUS} ${least} = ${most - least}개 더 많아.`,
+      };
+    },
+  ],
+  // 3·4씩 묶어 세기
+  "3-6-1": [
+    (r) => {
+      const each = pick(r, [3, 4]);
+      const groups = int(r, 3, 6);
+      const thing = pick(r, THINGS);
+      return {
+        format: "number",
+        say: `${josa(thing, "이", "가")} ${each}개씩 묶여 있어. ${each}씩 뛰어 세면 모두 몇 개일까?`,
+        text: `${each}개씩 ${groups}묶음, 모두 몇 개?`,
+        scene: { kind: "equal_groups", thing, groups, each },
+        choices: null,
+        answer: String(each * groups),
+        traps: { [String(groups)]: "3-6-1:a" },
+        hints: ["괜찮아, 다시 볼까? 묶음의 수가 아니라 모두 몇 개인지 물었어.", `묶음을 하나씩 짚으며 ${each}씩 커지게 말해 봐.`],
+        reveal: `${[...Array(groups)].map((_, i) => each * (i + 1)).join(", ")}. 모두 ${each * groups}개야.`,
+      };
+    },
+  ],
+  // 한 그림을 여러 곱셈식으로
+  "3-6-3": [
+    (r) => {
+      const n = pick(r, [12, 18, 24]);
+      const ways = [2, 3, 4, 6].filter((e) => n % e === 0);
+      const [shown, asked] = shuffled(r, ways);
+      const thing = pick(r, THINGS);
+      return {
+        format: "number",
+        say: `${thing} ${n}개를 ${shown}개씩 묶으면 ${shown} × ${josa(n / shown, "이야", "야")}. 같은 ${josa(thing, "을", "를")} ${asked}개씩 묶으면 ${asked} × □. □는 얼마일까?`,
+        text: `${n}개 = ${shown} × ${n / shown} = ${asked} × □`,
+        scene: { kind: "equal_groups", thing, groups: n / shown, each: shown },
+        choices: null,
+        answer: String(n / asked),
+        traps: { [String(asked)]: "3-6-3:b" },
+        hints: ["괜찮아, 다시 생각해 볼까? 모두 몇 개인지는 그대로야.", `${asked}씩 뛰어 세어 ${josa(n, "이", "가")} 될 때까지 몇 번 뛰는지 세어 봐.`],
+        reveal: `${[...Array(n / asked)].map((_, i) => asked * (i + 1)).join(", ")}. ${asked}씩 ${n / asked}묶음이라서 ${asked} × ${n / asked} = ${n}.`,
       };
     },
   ],

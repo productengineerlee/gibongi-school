@@ -39,7 +39,35 @@ export type Scene =
   /** 두 판(가·나)의 넓이 비교: 가로·세로 칸 수. grid면 칸 선을 그린다 */
   | { kind: "areas"; a: [number, number]; b: [number, number]; grid: boolean }
   /** 두 그릇(가·나): 너비(1~3)와 물 높이(1~5) */
-  | { kind: "cups"; a: { width: number; level: number }; b: { width: number; level: number } };
+  | { kind: "cups"; a: { width: number; level: number }; b: { width: number; level: number } }
+  /** 수 모형: 백 모형(판)·십 모형(막대)·일 모형(낱개) 수 */
+  | { kind: "blocks"; hundreds: number; tens: number; ones: number }
+  /** 자(0~max cm) 위에 띠 하나: from~to cm (소수 한 자리까지) */
+  | { kind: "ruler"; from: number; to: number; max: number }
+  /** 쌓기나무: 앞줄·뒷줄의 칸별 높이(왼쪽부터). mark = 빨간 쌓기나무 하나 */
+  | { kind: "cubes"; front: number[]; back: number[]; mark: { row: "front" | "back"; col: number; level: number } | null }
+  /** 도형 윤곽 1~3개 (예가 아닌 도형·칠교 조각 포함) */
+  | { kind: "outline"; items: { shape: OutlineKind; rotation: number }[] }
+  /** 분류할 조각들: 모양·색·크기 */
+  | { kind: "tokens"; items: { shape: ShapeKind; color: TokenColor; big: boolean }[] }
+  /** 똑같은 묶음: groups개 묶음에 each개씩 */
+  | { kind: "equal_groups"; thing: Thing; groups: number; each: number };
+
+export type OutlineKind =
+  | "triangle"
+  | "right_triangle"
+  | "thin_triangle"
+  | "square"
+  | "rectangle"
+  | "quad"
+  | "parallelogram"
+  | "circle"
+  | "ellipse"
+  | "open_triangle"
+  | "curved_triangle"
+  | "open_square"
+  | "pentagon";
+export type TokenColor = "빨강" | "파랑" | "노랑";
 
 export type ItemFormat = "count" | "number" | "choose" | "story" | "mistake" | "strategy";
 
@@ -109,11 +137,16 @@ export function josa(word: string | number, withBatchim: string, withoutBatchim:
   const w = String(word).trim();
   const last = w.slice(-1);
   let batchim: boolean;
-  if (/[0-9]/.test(last)) batchim = "013678".includes(last);
-  else {
+  let rieul: boolean; // ㄹ 받침 뒤에는 '으로'가 아니라 '로' (일로, 칠로, 색깔로)
+  if (/[0-9]/.test(last)) {
+    batchim = "013678".includes(last);
+    rieul = "178".includes(last);
+  } else {
     const code = last.charCodeAt(0) - 0xac00;
     batchim = code >= 0 && code < 11172 && code % 28 !== 0;
+    rieul = batchim && code % 28 === 8;
   }
+  if (withBatchim === "으로" && rieul) return w + withoutBatchim;
   return w + (batchim ? withBatchim : withoutBatchim);
 }
 

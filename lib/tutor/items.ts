@@ -17,6 +17,9 @@ import { josa, seededRand, type Response, type ShapeKind, type Thing, type Verdi
 import { type ItemKind, type ItemLevel, type QuizItem, type Draft, type Bank, FAST_CHOOSE, FAST_MANIPULATE, FAST_STORY, YES, NO, THINGS, FOOD, NATIVE, COUNTER, SINO, ORD, SHAPE_NAME, SHAPE_FEATURE, int, pick, shuffled, byLevel, digits, ro, words, quoted, numChoices, countTraps, countHints, mistake, strategy, SIDE, type Side, other, groupsScene, compareHints, thingsHint } from "./item-kit";
 import { BANK_1 } from "./bank-1";
 import { BANK_2_A, BANK_2_B } from "./bank-2";
+import { BANK_3A } from "./bank-3a";
+import { BANK_3B } from "./bank-3b";
+import { BANK_3C } from "./bank-3c";
 
 export type { ItemKind, ItemLevel, Hints, QuizItem, PublicQuizItem } from "./item-kit";
 export { publicQuizItem } from "./item-kit";
@@ -1318,7 +1321,7 @@ const START_BANKS: Record<string, Bank> = {
 
 
 /** 학습목표별 문제 틀 전체 */
-export const BANKS: Record<string, Bank> = { ...START_BANKS, ...BANK_1, ...BANK_2_A, ...BANK_2_B };
+export const BANKS: Record<string, Bank> = { ...START_BANKS, ...BANK_1, ...BANK_2_A, ...BANK_2_B, ...BANK_3A, ...BANK_3B, ...BANK_3C };
 
 // ───────────────────────── 만들기 ─────────────────────────
 
@@ -1483,5 +1486,7 @@ export function maxNumberForObjective(objectiveId: string): number {
   if (o.stage === 0) return 5;
   if (o.stage === 1) return o.unit === 5 ? 50 : 9;
   if (o.stage === 2) return 100;
+  // 3단계: 세 자리 수 단원은 틀린 답 보기(1010, 3100 등)가 네 자리라 따로 막지 않는다
+  if (o.stage === 3) return o.unit === 1 ? 9999 : o.unit === 3 ? 200 : o.unit === 6 ? 100 : 30;
   return 9999;
 }

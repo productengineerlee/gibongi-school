@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Scene as SceneData, ShapeKind, SolidKind, Thing } from "@/lib/tutor/diagnosis";
+import type { OutlineKind, Scene as SceneData, ShapeKind, SolidKind, Thing, TokenColor } from "@/lib/tutor/diagnosis";
 
 /**
  * 진단·수업 문항의 그림. 화면은 정답을 모른다 (장면만 그린다).
@@ -289,6 +289,24 @@ export function Scene({ scene, onTaps }: { scene: SceneData; onTaps?: (n: number
           <Jar label="나" {...scene.b} />
         </div>
       );
+    case "blocks":
+      return <Blocks hundreds={scene.hundreds} tens={scene.tens} ones={scene.ones} />;
+    case "ruler":
+      return <Ruler from={scene.from} to={scene.to} max={scene.max} />;
+    case "cubes":
+      return <Cubes front={scene.front} back={scene.back} mark={scene.mark} />;
+    case "outline":
+      return (
+        <div className="flex items-center gap-4 rounded-2xl bg-white p-3">
+          {scene.items.map((o, i) => (
+            <OutlineIcon key={i} shape={o.shape} rotation={o.rotation} size={scene.items.length > 1 ? 90 : 120} />
+          ))}
+        </div>
+      );
+    case "tokens":
+      return <Tokens items={scene.items} />;
+    case "equal_groups":
+      return <EqualGroups thing={scene.thing} groups={scene.groups} each={scene.each} />;
   }
 }
 
@@ -352,3 +370,163 @@ export function ChoiceView({ value }: { value: string }) {
 }
 
 
+
+// ───────────────────────── 3단계 그림 (9-6) ─────────────────────────
+
+function Blocks({ hundreds, tens, ones }: { hundreds: number; tens: number; ones: number }) {
+  const c = 6; // 한 칸
+  return (
+    <div className="flex flex-wrap items-end justify-center gap-3 rounded-2xl bg-white p-3" aria-label={`백 모형 ${hundreds}개, 십 모형 ${tens}개, 일 모형 ${ones}개`}>
+      {Array.from({ length: hundreds }, (_, i) => (
+        <svg key={`h${i}`} width={c * 10 + 2} height={c * 10 + 2} aria-hidden>
+          <rect x="1" y="1" width={c * 10} height={c * 10} fill="#FFE7A3" stroke={INK} strokeWidth="2" />
+          {Array.from({ length: 9 }, (_, k) => (
+            <g key={k} stroke="#C9971F" strokeWidth="0.8">
+              <line x1={1 + (k + 1) * c} y1="1" x2={1 + (k + 1) * c} y2={1 + c * 10} />
+              <line x1="1" y1={1 + (k + 1) * c} x2={1 + c * 10} y2={1 + (k + 1) * c} />
+            </g>
+          ))}
+        </svg>
+      ))}
+      {tens > 0 && (
+        <div className="flex items-end gap-1">
+          {Array.from({ length: tens }, (_, i) => (
+            <svg key={`t${i}`} width={c + 2} height={c * 10 + 2} aria-hidden>
+              <rect x="1" y="1" width={c} height={c * 10} fill="#BFE3C0" stroke={INK} strokeWidth="1.5" />
+              {Array.from({ length: 9 }, (_, k) => (
+                <line key={k} x1="1" y1={1 + (k + 1) * c} x2={1 + c} y2={1 + (k + 1) * c} stroke="#5E9B60" strokeWidth="0.8" />
+              ))}
+            </svg>
+          ))}
+        </div>
+      )}
+      {ones > 0 && (
+        <div className="flex max-w-[60px] flex-wrap items-end gap-1">
+          {Array.from({ length: ones }, (_, i) => (
+            <span key={`o${i}`} className="h-2.5 w-2.5 border border-[#263040] bg-[#CFE8FF]" />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Ruler({ from, to, max }: { from: number; to: number; max: number }) {
+  const u = 26;
+  const x0 = 14;
+  const w = max * u + x0 * 2;
+  return (
+    <div className="rounded-2xl bg-white p-3">
+      <svg viewBox={`0 0 ${w} 96`} width={Math.min(w, 360)} aria-label="자와 띠">
+        <rect x={x0 + from * u} y="8" width={(to - from) * u} height="22" rx="4" fill="#F59E8B" stroke={INK} strokeWidth="2" />
+        <rect x="4" y="40" width={w - 8} height="50" rx="6" fill="#FFF3C4" stroke={INK} strokeWidth="2" />
+        {Array.from({ length: max * 2 + 1 }, (_, k) => {
+          const x = x0 + (k / 2) * u;
+          const whole = k % 2 === 0;
+          return (
+            <g key={k}>
+              <line x1={x} y1="40" x2={x} y2={whole ? 58 : 50} stroke={INK} strokeWidth={whole ? 2 : 1.2} />
+              {whole && (
+                <text x={x} y="80" textAnchor="middle" fontSize="15" fill={INK}>
+                  {k / 2}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+function Cubes({ front, back, mark }: { front: number[]; back: number[]; mark: { row: "front" | "back"; col: number; level: number } | null }) {
+  const s = 34;
+  const d = s / 2;
+  const cols = Math.max(front.length, back.length);
+  const top = Math.max(1, ...front, ...back);
+  const W = cols * s + d + 8;
+  const H = top * s + d + 8;
+  const cubes: { r: number; c: number; z: number }[] = [];
+  for (const r of [1, 0]) for (let z = 0; z < top; z++) for (let c = 0; c < cols; c++) if (((r === 0 ? front : back)[c] ?? 0) > z) cubes.push({ r, c, z });
+  return (
+    <div className="rounded-2xl bg-white p-3">
+      <svg width={W} height={H} aria-label="쌓기나무">
+        {cubes.map(({ r, c, z }) => {
+          const x = 4 + c * s + r * d;
+          const y = H - 4 - z * s - r * d; // 앞면 아래쪽
+          const red = mark && (mark.row === "front" ? 0 : 1) === r && mark.col === c && mark.level === z;
+          const fill = red ? "#EF6B6B" : "#F3D9A4";
+          return (
+            <g key={`${r}-${c}-${z}`} stroke={INK} strokeWidth="1.6" strokeLinejoin="round">
+              <polygon points={`${x},${y} ${x + s},${y} ${x + s},${y - s} ${x},${y - s}`} fill={fill} />
+              <polygon points={`${x},${y - s} ${x + s},${y - s} ${x + s + d},${y - s - d} ${x + d},${y - s - d}`} fill={red ? "#F59A9A" : "#FBEBC8"} />
+              <polygon points={`${x + s},${y} ${x + s + d},${y - d} ${x + s + d},${y - s - d} ${x + s},${y - s}`} fill={red ? "#C94B4B" : "#D9B677"} />
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+export function OutlineIcon({ shape, rotation = 0, size = 100 }: { shape: OutlineKind; rotation?: number; size?: number }) {
+  const p = { fill: "#FFE7A3", stroke: INK, strokeWidth: 4, strokeLinejoin: "round" as const };
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+      <g transform={`rotate(${rotation} 50 50)`}>
+        {shape === "triangle" && <polygon points="50,12 90,84 10,84" {...p} />}
+        {shape === "right_triangle" && <polygon points="16,16 16,84 84,84" {...p} />}
+        {shape === "thin_triangle" && <polygon points="30,8 46,92 14,92" {...p} />}
+        {shape === "square" && <rect x="16" y="16" width="68" height="68" {...p} />}
+        {shape === "rectangle" && <rect x="6" y="30" width="88" height="40" {...p} />}
+        {shape === "quad" && <polygon points="14,24 78,12 90,82 22,74" {...p} />}
+        {shape === "parallelogram" && <polygon points="30,28 92,28 70,72 8,72" {...p} />}
+        {shape === "circle" && <circle cx="50" cy="50" r="38" {...p} />}
+        {shape === "ellipse" && <ellipse cx="50" cy="50" rx="44" ry="24" {...p} />}
+        {shape === "open_triangle" && <polyline points="44,22 10,84 90,84 56,22" {...p} fill="none" />}
+        {shape === "curved_triangle" && <path d="M50 12 Q80 40 90 84 L10 84 Z" {...p} />}
+        {shape === "open_square" && <polyline points="60,16 16,16 16,84 84,84 84,40" {...p} fill="none" />}
+        {shape === "pentagon" && <polygon points="50,10 90,40 75,88 25,88 10,40" {...p} />}
+      </g>
+    </svg>
+  );
+}
+
+const TOKEN_FILL: Record<TokenColor, string> = { 빨강: "#EF6B6B", 파랑: "#5B9BEF", 노랑: "#F5C842" };
+
+function Tokens({ items }: { items: { shape: ShapeKind; color: TokenColor; big: boolean }[] }) {
+  return (
+    <div className="flex max-w-[440px] flex-wrap items-center justify-center gap-2 rounded-2xl bg-white p-3">
+      {items.map((t, i) => {
+        const size = t.big ? 56 : 34;
+        return (
+          <svg key={i} viewBox="0 0 100 100" width={size} height={size} aria-label={`${t.big ? "큰" : "작은"} ${t.color} ${t.shape === "circle" ? "동그라미" : t.shape === "triangle" ? "세모" : "네모"}`}>
+            <g fill={TOKEN_FILL[t.color]} stroke={INK} strokeWidth="5" strokeLinejoin="round">
+              {t.shape === "circle" && <circle cx="50" cy="50" r="40" />}
+              {t.shape === "square" && <rect x="12" y="12" width="76" height="76" />}
+              {t.shape === "triangle" && <polygon points="50,8 92,88 8,88" />}
+            </g>
+          </svg>
+        );
+      })}
+    </div>
+  );
+}
+
+function EqualGroups({ thing, groups, each }: { thing: Thing; groups: number; each: number }) {
+  return (
+    <div className="flex max-w-[520px] flex-wrap justify-center gap-2">
+      {Array.from({ length: groups }, (_, g) => (
+        <div key={g} className="flex min-w-[64px] max-w-[110px] items-center justify-center rounded-2xl border-2 border-[var(--border)] bg-white p-1.5">
+          <div className="flex flex-wrap justify-center gap-0.5">
+            {Array.from({ length: each }, (_, i) => (
+              <span key={i} className="text-[22px] leading-none">
+                {EMOJI[thing]}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
