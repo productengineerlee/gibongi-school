@@ -4,7 +4,7 @@ import { UnitDraftAll } from "@/components/tutor/UnitDraftAll";
 import { STAGES } from "@/lib/tutor/curriculum";
 import { hasApiKey } from "@/lib/tutor/ai";
 import { scriptObjectives, STATUS_LABEL, unitTitle } from "@/lib/tutor/script";
-import { isAdmin, listScriptSummaries } from "@/lib/tutor/script-store";
+import { isAdmin, listScriptSummaries, objectiveScriptState, reviewQueue } from "@/lib/tutor/script-store";
 import { getParent, listChildren } from "@/lib/tutor/server";
 import { todayView } from "@/lib/tutor/lesson-store";
 
@@ -19,6 +19,8 @@ export default async function ScriptsPage() {
   const { rows, tableMissing } = await listScriptSummaries(gate);
   const objectives = scriptObjectives();
   const units = [...new Set(objectives.map((o) => `${o.stage}-${o.unit}`))];
+  const queue = reviewQueue(rows, objectives.map((o) => o.id));
+  const total = countStates(rows, objectives.map((o) => o.id));
 
   // 아이마다 오늘 배울 차시에 승인된 대본이 있는지: 없으면 그 아이는 수업 대신 복습 놀이를 한다
   const { children } = await listChildren(gate);
@@ -64,6 +66,22 @@ export default async function ScriptsPage() {
         </Panel>
       )}
 
+      {!tableMissing && (
+        <Panel title="전체 진행">
+          <Progress counts={total} />
+          {queue.length > 0 ? (
+            <p className="text-sm text-[var(--ink-soft)]">
+              검토할 초안 {queue.length}개{" "}
+              <Link href={`/tutor/parent/scripts/${queue[0]}`} className="font-semibold text-[var(--composite)] hover:underline">
+                첫 초안부터 검토하기 ({queue[0]}) →
+              </Link>
+            </p>
+          ) : (
+            <p className="text-sm text-[var(--ink-faint)]">검토할 초안이 없어요.</p>
+          )}
+        </Panel>
+      )}
+
       {needs.some((n) => !n.hasScript) && (
         <Panel title="다음 차시에 대본이 필요해요">
           <ul className="flex flex-col gap-1 text-sm text-[var(--ink-soft)]">
@@ -89,6 +107,7 @@ export default async function ScriptsPage() {
         const missing = list.filter((o) => !rows.some((r) => r.objective_id === o.id && (r.status === "draft" || r.status === "approved"))).map((o) => o.id);
         return (
           <Panel key={key} title={title}>
+            {!tableMissing && <Progress counts={countStates(rows, list.map((o) => o.id))} />}
             {admin && !tableMissing && <UnitDraftAll unitLabel={title} missing={missing} canGenerate={hasApiKey()} />}
             <ul className="flex flex-col divide-y divide-[var(--border)]">
               {list.map((o) => {
@@ -126,5 +145,31 @@ export default async function ScriptsPage() {
         );
       })}
     </TutorPage>
+  );
+}
+
+type Counts = { none: number; draft: number; approved: number };
+
+function countStates(rows: Parameters<typeof objectiveScriptState>[0], ids: string[]): Counts {
+  const c: Counts = { none: 0, draft: 0, approved: 0 };
+  for (const id of ids) c[objectiveScriptState(rows, id).state]++;
+  return c;
+}
+
+/** 승인·초안·대본 없음 막대 (초안 = 승인 대본 없이 초안만 있는 차시) */
+function Progress({ counts }: { counts: Counts }) {
+  const n = counts.none + counts.draft + counts.approved;
+  if (n === 0) return null;
+  const pct = (k: number) => `${(k / n) * 100}%`;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex h-2.5 overflow-hidden rounded-full bg-[var(--border)]" aria-hidden>
+        <div style={{ width: pct(counts.approved) }} className="bg-[var(--composite)]" />
+        <div style={{ width: pct(counts.draft) }} className="bg-[var(--ochre,#b7791f)]" />
+      </div>
+      <p className="text-xs text-[var(--ink-soft)]">
+        승인 <b className="text-[var(--composite)]">{counts.approved}</b> · 초안 <b className="text-[var(--ochre,#b7791f)]">{counts.draft}</b> · 대본 없음 <b>{counts.none}</b> / {n}차시
+      </p>
+    </div>
   );
 }

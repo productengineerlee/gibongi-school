@@ -22,6 +22,39 @@ function at(script: Script, path: string): unknown {
   return path.split(".").reduce<unknown>((cur, p) => (cur && typeof cur === "object" ? (cur as Record<string, unknown>)[p] : undefined), script);
 }
 
+/** 검사 결과 경로 → 그 자리(부분, 또는 여러 개인 칸의 한 항목)의 화면 안 주소 */
+function anchorOf(path: string): string {
+  const [key, n] = path.split(".");
+  return `sec-${LISTS.has(key) && n !== undefined && /^\d+$/.test(n) ? `${key}-${n}` : key}`;
+}
+
+function placeOf(path: string): string {
+  const [key, n] = path.split(".");
+  const label = SECTIONS.find(([k]) => k === key)?.[1] ?? key;
+  return LISTS.has(key) && n !== undefined && /^\d+$/.test(n) ? `${label} ${Number(n) + 1}` : label;
+}
+
+/** 고쳐야 할 곳(빨강) 먼저, 그다음 살펴볼 곳. 누르면 그 자리로 간다 */
+function IssueSummary({ lint }: { lint: LintIssue[] }) {
+  if (lint.length === 0) return null;
+  const sorted = [...lint.filter((i) => i.level === "error"), ...lint.filter((i) => i.level === "warn")];
+  return (
+    <section className="flex flex-col gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)]">
+      <h2 className="font-display text-base font-bold text-[var(--ink)]">먼저 볼 곳 {sorted.length}</h2>
+      <ul className="flex flex-col gap-1">
+        {sorted.map((i, k) => (
+          <li key={k} className="text-sm">
+            <a href={`#${anchorOf(i.path)}`} className={`hover:underline ${i.level === "error" ? "font-semibold text-[var(--redpen)]" : "text-[var(--ochre,#b7791f)]"}`}>
+              {i.level === "error" ? "● " : "▲ "}
+              <span className="text-[var(--ink-soft)]">{placeOf(i.path)}</span> · {i.message}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Issues({ list }: { list: LintIssue[] }) {
   if (list.length === 0) return null;
   return (
@@ -156,25 +189,36 @@ export function ScriptReview({ scriptId, script, lint, editable }: { scriptId: s
         </span>
       </div>
 
+      <IssueSummary lint={lint} />
+
       {SECTIONS.map(([key, label]) => {
         const mine = fields.filter((f) => f.path === key || f.path.startsWith(`${key}.`));
         const value = script[key];
         const groups = LISTS.has(key) && Array.isArray(value) ? value.map((_, i) => `${key}.${i}`) : [key];
         return (
-          <section key={key} className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow)]">
+          <section key={key} id={`sec-${key}`} className="flex scroll-mt-24 flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow)]">
             <h2 className="font-display text-lg font-bold text-[var(--ink)]">{label}</h2>
             <Issues list={issuesAt(key)} />
-            {groups.map((g, gi) => (
-              <div key={g} className={`flex flex-col gap-2 ${groups.length > 1 ? "border-t border-[var(--border)] pt-3 first:border-t-0 first:pt-0" : ""}`}>
-                {groups.length > 1 && <span className="font-mono-num text-xs text-[var(--ink-faint)]">{gi + 1}</span>}
-                <Issues list={groups.length > 1 ? issuesAt(g) : []} />
-                {meta(g)}
-                {mine
-                  .filter((f) => f.path === g || f.path.startsWith(`${g}.`))
-                  .filter((f) => !f.path.endsWith(".answer") && !/\.choices\.\d+$/.test(f.path))
-                  .map(row)}
-              </div>
-            ))}
+            {groups.map((g, gi) => {
+              const rows = mine
+                .filter((f) => f.path === g || f.path.startsWith(`${g}.`))
+                .filter((f) => !f.path.endsWith(".answer") && !/\.choices\.\d+$/.test(f.path));
+              // 글 칸·그림에 붙지 않는 검사 결과(예: 힌트 사다리 전체, 보기 묶음)는 이 묶음 머리에 보여 준다
+              const shown = new Set([...rows.map((f) => f.path), `${g}.scene`, key]);
+              const loose = lint.filter((i) => (i.path === g || i.path.startsWith(`${g}.`)) && !shown.has(i.path));
+              return (
+                <div
+                  key={g}
+                  id={groups.length > 1 ? `sec-${g.replace(".", "-")}` : undefined}
+                  className={`flex scroll-mt-24 flex-col gap-2 ${groups.length > 1 ? "border-t border-[var(--border)] pt-3 first:border-t-0 first:pt-0" : ""}`}
+                >
+                  {groups.length > 1 && <span className="font-mono-num text-xs text-[var(--ink-faint)]">{gi + 1}</span>}
+                  <Issues list={loose} />
+                  {meta(g)}
+                  {rows.map(row)}
+                </div>
+              );
+            })}
           </section>
         );
       })}

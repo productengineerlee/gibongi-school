@@ -25,6 +25,7 @@ import {
 } from "@/lib/tutor/lesson";
 import {
   approvedScript,
+  scriptVersion,
   endSession,
   ensureSession,
   getLesson,
@@ -262,8 +263,9 @@ async function createLesson(
 /**
  * 수업(또는 복습 놀이) 시작·이어 하기.
  * previewObjective: 관리자 미리보기 (진도와 상관없이 그 목표의 승인된 대본. 기록은 미리보기로 표시하고 진도·보고서에 쓰지 않는다)
+ * previewVersion: 미리보기에서 승인 대신 그 버전(초안도)으로 — 승인 전에 수업으로 해 보기
  */
-export async function startLesson(childId: string, previewObjective?: string): Promise<LessonStart> {
+export async function startLesson(childId: string, previewObjective?: string, previewVersion?: number): Promise<LessonStart> {
   const gate = await getParent();
   if (!gate.ok) return fail("로그인이 필요해요.");
   if (!isUuid(childId)) return fail("아이를 찾지 못했어요.");
@@ -277,8 +279,8 @@ export async function startLesson(childId: string, previewObjective?: string): P
   if (previewObjective) {
     if (!isScriptObjective(previewObjective)) return fail("대본 차시가 아니에요.");
     if (!(await isAdmin(gate))) return fail("미리보기는 관리자만 할 수 있어요.");
-    const s = await approvedScript(gate, previewObjective);
-    if (!s) return fail("이 차시의 승인된 대본이 없어요.", "no_script");
+    const s = previewVersion ? await scriptVersion(gate, previewObjective, previewVersion) : await approvedScript(gate, previewObjective);
+    if (!s) return fail(previewVersion ? `이 차시의 v${previewVersion} 대본이 없어요.` : "이 차시의 승인된 대본이 없어요.", "no_script");
     script = await lessonScript(gate, s.id);
     if (!script) return fail("수업 대본을 읽지 못했어요.");
     await stopPreviewLessons(gate, child.id);

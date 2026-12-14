@@ -166,6 +166,17 @@ async function syncDiagnosis(gate: Gate, childId: string, diag: AssessmentRow, m
 
 export type ApprovedScript = { id: string; version: number; title: string };
 
+/** 관리자 미리보기용: 그 차시의 특정 버전 (초안도). 초안은 관리자만 읽힌다 (RLS) */
+export async function scriptVersion(gate: Gate, objectiveId: string, version: number): Promise<ApprovedScript | null> {
+  const { data } = await gate.supabase
+    .from("tutor_scripts")
+    .select("id, version, title:script->>title")
+    .eq("objective_id", objectiveId)
+    .eq("version", version)
+    .maybeSingle();
+  return (data as ApprovedScript | null) ?? null;
+}
+
 export async function approvedScript(gate: Gate, objectiveId: string): Promise<ApprovedScript | null> {
   const { data } = await gate.supabase
     .from("tutor_scripts")

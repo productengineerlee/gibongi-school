@@ -11,16 +11,18 @@ import { getChild, getParent } from "@/lib/tutor/server";
 /**
  * 수업. 차시는 서버(진도 엔진)가 정하고 주소로 고를 수 없다.
  * 관리자만 ?objective=0-1-1 로 진도와 상관없이 승인된 대본을 미리 해 볼 수 있다 (기록은 미리보기로 표시).
+ * &v=2 를 붙이면 승인 대신 그 버전(초안도)으로 미리 해 본다.
  */
-export default async function LessonPage({ params, searchParams }: { params: Promise<{ child: string }>; searchParams: Promise<{ objective?: string }> }) {
+export default async function LessonPage({ params, searchParams }: { params: Promise<{ child: string }>; searchParams: Promise<{ objective?: string; v?: string }> }) {
   const { child: childId } = await params;
-  const { objective } = await searchParams;
+  const { objective, v } = await searchParams;
   const gate = await getParent();
   if (!gate.ok) return <GateNotice reason={gate.reason} redirect={`/tutor/${childId}/lesson`} />;
   const child = await getChild(gate, childId);
   if (!child) notFound();
 
   const preview = objective && isScriptObjective(objective) && (await isAdmin(gate)) ? objective : undefined;
+  const version = preview && v && /^\d{1,4}$/.test(v) ? Number(v) : undefined;
   if (!preview) {
     const state = await diagnosisState(gate, child.id);
     if (state.phase !== "finished") {
@@ -37,5 +39,5 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
     }
   }
 
-  return <LiveLesson childId={child.id} name={callName(child.nickname)} voiceMode={child.voice_mode} previewObjective={preview} />;
+  return <LiveLesson childId={child.id} name={callName(child.nickname)} voiceMode={child.voice_mode} previewObjective={preview} previewVersion={version} />;
 }

@@ -85,3 +85,19 @@ export async function insertVersion(
   }
   return { ok: false, error: "다른 곳에서 같은 대본을 저장하고 있어요. 새로 고침 뒤 다시 해 주세요." };
 }
+
+/** 차시 하나의 대본 상태: 승인 대본이 있으면 approved, 초안만 있으면 draft, 없으면 none. review = 가장 새 버전이 초안 (검토할 것) */
+export type ObjectiveScriptState = { state: "none" | "draft" | "approved"; review: boolean; latest: ScriptSummary | null; approved: ScriptSummary | null };
+
+export function objectiveScriptState(rows: ScriptSummary[], objectiveId: string): ObjectiveScriptState {
+  const versions = rows.filter((r) => r.objective_id === objectiveId).sort((a, b) => b.version - a.version);
+  const latest = versions[0] ?? null;
+  const approved = versions.find((r) => r.status === "approved") ?? null;
+  const hasDraft = versions.some((r) => r.status === "draft");
+  return { state: approved ? "approved" : hasDraft ? "draft" : "none", review: latest?.status === "draft", latest, approved };
+}
+
+/** 검토할 초안이 있는 차시 (커리큘럼 순서) */
+export function reviewQueue(rows: ScriptSummary[], objectiveIds: string[]): string[] {
+  return objectiveIds.filter((id) => objectiveScriptState(rows, id).review);
+}
