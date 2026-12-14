@@ -269,7 +269,74 @@ export function Scene({ scene, onTaps }: { scene: SceneData; onTaps?: (n: number
       return <ShapeIcon shape={scene.shape} rotation={scene.rotation} size={120} />;
     case "number_sentence":
       return <div className="font-display text-[clamp(40px,9vw,64px)] font-bold tracking-wide text-[var(--ink)]">{scene.text}</div>;
+    case "seesaw":
+      return (
+        <div className="rounded-2xl bg-white p-3">
+          <Seesaw left={scene.left} right={scene.right} down={scene.down} />
+        </div>
+      );
+    case "areas":
+      return (
+        <div className="flex items-end gap-8 rounded-2xl bg-white p-4">
+          <Board label="가" size={scene.a} grid={scene.grid} />
+          <Board label="나" size={scene.b} grid={scene.grid} />
+        </div>
+      );
+    case "cups":
+      return (
+        <div className="flex items-end gap-8 rounded-2xl bg-white p-4">
+          <Jar label="가" {...scene.a} />
+          <Jar label="나" {...scene.b} />
+        </div>
+      );
   }
+}
+
+function Seesaw({ left, right, down }: { left: string; right: string; down: "left" | "right" }) {
+  const tilt = down === "left" ? -12 : 12;
+  return (
+    <svg viewBox="0 0 300 150" width="300" height="150" aria-label={`시소: ${down === "left" ? "왼쪽" : "오른쪽"}이 내려감`}>
+      <polygon points="150,140 125,150 175,150" fill="#9AA5B1" />
+      <polygon points="150,95 128,140 172,140" fill="#9AA5B1" stroke={INK} strokeWidth="3" />
+      <g transform={`rotate(${tilt} 150 95)`}>
+        <rect x="20" y="88" width="260" height="12" rx="6" fill="#C98B4B" stroke={INK} strokeWidth="3" />
+        <text x="55" y="80" textAnchor="middle" fontSize="44">{left}</text>
+        <text x="245" y="80" textAnchor="middle" fontSize="44">{right}</text>
+      </g>
+    </svg>
+  );
+}
+
+function Board({ label, size, grid }: { label: string; size: [number, number]; grid: boolean }) {
+  const u = 22;
+  const [w, h] = size;
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <svg width={w * u + 4} height={h * u + 4} aria-label={`${label} 판`}>
+        <rect x="2" y="2" width={w * u} height={h * u} fill="#BFE3C0" stroke={INK} strokeWidth="3" />
+        {grid &&
+          Array.from({ length: w - 1 }, (_, i) => <line key={`v${i}`} x1={2 + (i + 1) * u} y1="2" x2={2 + (i + 1) * u} y2={2 + h * u} stroke={INK} strokeWidth="1" />)}
+        {grid &&
+          Array.from({ length: h - 1 }, (_, i) => <line key={`h${i}`} x1="2" y1={2 + (i + 1) * u} x2={2 + w * u} y2={2 + (i + 1) * u} stroke={INK} strokeWidth="1" />)}
+      </svg>
+      <span className="font-display text-xl font-bold" style={{ color: INK }}>{label}</span>
+    </div>
+  );
+}
+
+function Jar({ label, width, level }: { label: string; width: number; level: number }) {
+  const w = 34 + width * 26;
+  const h = 130;
+  const water = (level / 5) * (h - 14);
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <svg width={w + 8} height={h + 6} aria-label={`${label} 그릇`}>
+        <rect x="4" y={h + 2 - water} width={w} height={water} fill="#8EC9F0" />
+        <path d={`M4 2 V${h + 2} H${w + 4} V2`} fill="none" stroke={INK} strokeWidth="4" />
+      </svg>
+      <span className="font-display text-xl font-bold" style={{ color: INK }}>{label}</span>
+    </div>
+  );
 }
 
 const SHAPES = new Set(["circle", "triangle", "square"]);

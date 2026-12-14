@@ -33,7 +33,13 @@ export type Scene =
   /** 한 줄로 선 물건. mark번째(0부터)를 동그라미로 표시. 왼쪽이 '앞' */
   | { kind: "line"; things: Thing[]; mark: number }
   /** 모양 하나를 크게 (보기 버튼이 아니라 그림으로 보여 줄 때) */
-  | { kind: "figure"; shape: ShapeKind; rotation: number };
+  | { kind: "figure"; shape: ShapeKind; rotation: number }
+  /** 시소: 양쪽 물건(그림 글자)과 내려간 쪽 */
+  | { kind: "seesaw"; left: string; right: string; down: "left" | "right" }
+  /** 두 판(가·나)의 넓이 비교: 가로·세로 칸 수. grid면 칸 선을 그린다 */
+  | { kind: "areas"; a: [number, number]; b: [number, number]; grid: boolean }
+  /** 두 그릇(가·나): 너비(1~3)와 물 높이(1~5) */
+  | { kind: "cups"; a: { width: number; level: number }; b: { width: number; level: number } };
 
 export type ItemFormat = "count" | "number" | "choose" | "story" | "mistake" | "strategy";
 

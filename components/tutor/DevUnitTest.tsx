@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { publicQuizItem } from "@/lib/tutor/items";
-import { applyUnitTest, unitAttempt, unitItem, unitObjectives, unitTestEndLine, unitTestResult, unitTestSpecs, unitTitle, type UnitItemRow, type UnitKey, type UnitTestResult } from "@/lib/tutor/unit-test";
+import { UNITS } from "@/lib/tutor/curriculum";
+import { applyUnitTest, isTestableUnit, unitKeyOf, unitAttempt, unitItem, unitObjectives, unitTestEndLine, unitTestResult, unitTestSpecs, unitTitle, type UnitItemRow, type UnitKey, type UnitTestResult } from "@/lib/tutor/unit-test";
 import { emptyMastery, fullMap } from "@/lib/tutor/progression";
 import type { UnitTestStep } from "@/app/tutor/unit-test-actions";
 import { UnitTestPlay, type UnitTestApi } from "./UnitTestPlay";
@@ -56,7 +57,7 @@ export function DevUnitTest() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3 px-4 text-sm">
-        {(["0-1", "1-1"] as UnitKey[]).map((u) => (
+        {UNITS.map((u) => unitKeyOf(u.stage, u.no)).filter(isTestableUnit).map((u) => (
           <button
             key={u}
             type="button"
