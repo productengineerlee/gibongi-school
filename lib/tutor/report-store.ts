@@ -5,6 +5,7 @@
 
 import type { Child } from "./children";
 import { loadMastery } from "./lesson-store";
+import { isScriptKind } from "./lesson";
 import { buildWeekReport, weekOf, type DecisionIn, type FlagIn, type ItemIn, type LessonIn, type SessionIn, type TraceIn, type WeekReport } from "./reports";
 import type { ParentGate } from "./server";
 
@@ -32,7 +33,7 @@ export async function loadWeekReport(gate: Gate, child: Pick<Child, "id" | "max_
   const items = ids.length ? await db.from("tutor_lesson_items").select(ITEM_COLUMNS).in("lesson_id", ids).limit(3000) : { data: [] };
 
   // 이번 주에 다룬 목표의 승인된 대본에서 '집에서 해 볼 놀이'
-  const objectiveIds = [...new Set(lessonRows.filter((l) => l.kind !== "practice").map((l) => l.objective_id))];
+  const objectiveIds = [...new Set(lessonRows.filter((l) => isScriptKind(l.kind)).map((l) => l.objective_id))];
   const homePlays = new Map<string, string>();
   if (objectiveIds.length) {
     const { data } = await db.from("tutor_scripts").select("objective_id, home:script->parent->>homePlay").in("objective_id", objectiveIds).eq("status", "approved");

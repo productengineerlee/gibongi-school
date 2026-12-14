@@ -6,6 +6,9 @@
  *   → 자룡이 실수 고쳐 주기 → 혼자 해 보기 퀴즈 → 마무리. 맨 앞에는 복습·빠른 확인 문제(warmup)가 올 수 있다.
  * - warmup·quiz 단계는 문제 여러 개를 담는 칸이다. 문제를 고르고 채점하는 것은 lib/tutor/quiz.ts (서버).
  * - 수업이 없는 날의 '복습 놀이'는 인사 → warmup 만 (practiceBeats).
+ * - 도전 문제 (lib/tutor/challenge.ts): 도전 문제가 있는 목표의 수업은 퀴즈 뒤에 '도전해 볼래?'(bonus_ask)와
+ *   도전 문제 칸(bonus)을 둔다. 퀴즈를 빠르게 통과한 날만 묻고, 아니면 건너뛴다.
+ *   선행 상한에 닿았거나 다 배운 날의 '도전 놀이'는 인사 → 도전 문제 칸 (challengeBeats). 진도에는 반영하지 않는다.
  * - 아이 답의 판정과 다음 단계로 갈지는 서버(app/tutor/lesson-actions.ts)가 judgeBeat로 정하고 기록한다.
  *   화면은 서버가 돌려준 말과 위치만 따른다.
  * - '틀렸어'라고 말하지 않는다. 두 번째에도 어려우면 같이 보며 답을 보여 주고 넘어간다 (가르치는 단계라 괜찮다).
@@ -14,6 +17,7 @@
 import { josa, type Scene } from "./diagnosis";
 import type { LessonKind } from "./progression";
 import type { LessonOutcome } from "./quiz";
+import type { ChallengeOutcome } from "./challenge";
 import type { EndReason, Mood } from "./feelings";
 import { sceneData, type Script } from "./script";
 
@@ -30,10 +34,17 @@ export type Beat =
   /** 복습·빠른 확인 문제 칸 */
   | { key: "warmup"; kind: "items" }
   /** 혼자 해 보기 퀴즈 칸 */
-  | { key: "quiz"; kind: "quiz" };
+  | { key: "quiz"; kind: "quiz" }
+  /** 수업 끝 보너스: 도전 문제를 해 볼지 묻기 */
+  | { key: "bonus_ask"; kind: "bonus_ask" }
+  /** 도전 문제 칸 (수업 끝 보너스·도전 놀이) */
+  | { key: "bonus"; kind: "bonus" };
 
-/** 수업 종류 + 복습 놀이 */
-export type PlayKind = LessonKind | "practice";
+/** 수업 종류 + 복습 놀이 + 도전 놀이 */
+export type PlayKind = LessonKind | "practice" | "challenge";
+
+/** 대본으로 하는 수업인지 (복습 놀이·도전 놀이가 아님). 진도·배운 목표는 이 수업만 센다 */
+export const isScriptKind = (k: PlayKind): k is LessonKind => k !== "practice" && k !== "challenge";
 
 export const PRACTICE_HELLO = "오늘은 배운 걸로 놀이하자! 자룡이가 문제를 낼게. 천천히 생각해 봐.";
 export const PRACTICE_BYE = "오늘 놀이 끝! 끝까지 정말 잘했어. 내일 또 만나!";
@@ -46,16 +57,34 @@ export function practiceBeats(): Beat[] {
   ];
 }
 
+export const CHALLENGE_HELLO = "와, 정말 많이 배웠구나! 오늘은 어려운 도전 문제를 풀어 보자. 틀려도 괜찮아, 깊이 생각하는 게 멋진 거야.";
+export const CHALLENGE_BYE = "오늘 도전 놀이 끝! 어려운 문제를 끝까지 생각했어. 내일 또 만나!";
+/** 수업 끝 보너스를 물을 때 */
+export const BONUS_ASK = "오늘 목표를 척척 해냈어! 조금 더 어려운 도전 문제 해 볼래? 안 해도 괜찮아.";
+export const BONUS_YES = "도전할래!";
+export const BONUS_NO = "다음에 할래";
+
+/** 도전 놀이: 인사 → 도전 문제들 */
+export function challengeBeats(): Beat[] {
+  return [
+    { key: "goal", kind: "goal", say: CHALLENGE_HELLO },
+    { key: "bonus", kind: "bonus" },
+  ];
+}
+
 export type BeatKind = Beat["kind"];
 
 /** 자룡이 실수 고쳐 주기의 두 부분: 맞아/틀려 고르기 → (세는 그림이면) 바른 수 */
 export type DoubtPart = "claim" | "count";
 
+export type Blocks = { warmup: boolean; quiz: boolean; bonus?: boolean };
+
 /**
  * 수업 종류별로 펼친다. 다시 배우기는 이야기·다른 방법을 빼고, 빠른 확인은 생각 말하기와 실수 고쳐 주기만.
  * blocks.warmup: 수업 시작 문제가 있으면 맨 앞에. blocks.quiz: 퀴즈 문제 틀이 있으면 마무리 앞에.
+ * blocks.bonus: 도전 문제가 있는 목표면 퀴즈 뒤에 '도전해 볼래?'와 도전 문제 칸.
  */
-export function lessonBeats(script: Script, kind: LessonKind, blocks: { warmup: boolean; quiz: boolean } = { warmup: false, quiz: false }): Beat[] {
+export function lessonBeats(script: Script, kind: LessonKind, blocks: Blocks = { warmup: false, quiz: false }): Beat[] {
   const step = (prefix: "review" | "steps") => (s: Step, i: number): Beat => ({ key: `${prefix}.${i}`, kind: "step", step: s, scene: sceneData(s.scene) });
   const doubtScene = sceneData(script.doubt.scene);
   const countAnswer =
@@ -73,7 +102,9 @@ export function lessonBeats(script: Script, kind: LessonKind, blocks: { warmup: 
   const steps = script.steps.map(step("steps"));
 
   const warmup: Beat[] = blocks.warmup ? [{ key: "warmup", kind: "items" }] : [];
-  const quiz: Beat[] = blocks.quiz ? [{ key: "quiz", kind: "quiz" }] : [];
+  const quiz: Beat[] = blocks.quiz
+    ? [{ key: "quiz", kind: "quiz" }, ...(blocks.bonus ? ([{ key: "bonus_ask", kind: "bonus_ask" }, { key: "bonus", kind: "bonus" }] as Beat[]) : [])]
+    : [];
 
   switch (kind) {
     case "quick_check":
@@ -90,7 +121,10 @@ export function beatLine(beat: Beat, part: DoubtPart | null, itemSay: string | n
   switch (beat.kind) {
     case "items":
     case "quiz":
+    case "bonus":
       return itemSay ?? "";
+    case "bonus_ask":
+      return BONUS_ASK;
     case "goal":
       return beat.say;
     case "story":
@@ -111,8 +145,15 @@ export function beatLine(beat: Beat, part: DoubtPart | null, itemSay: string | n
 /** 마무리 단계 번호 (없으면 -1: 복습 놀이) */
 export const closingAt = (beats: Beat[]) => beats.findIndex((b) => b.kind === "closing");
 
-/** 문제 칸인지 (warmup·quiz) */
-export const isItemBeat = (b: Beat): b is Extract<Beat, { kind: "items" | "quiz" }> => b.kind === "items" || b.kind === "quiz";
+/** 문제 칸인지 (warmup·quiz·bonus) */
+export const isItemBeat = (b: Beat): b is Extract<Beat, { kind: "items" | "quiz" | "bonus" }> => b.kind === "items" || b.kind === "quiz" || b.kind === "bonus";
+
+/** 수업 끝 보너스 묻기 다음, 도전 문제 칸 뒤의 단계 번호 (보너스를 건너뛸 때) */
+export function afterBonus(beats: Beat[], at: number): number {
+  let i = at;
+  while (beats[i]?.kind === "bonus_ask" || beats[i]?.kind === "bonus") i += 1;
+  return i;
+}
 
 // ───────────────────────── 판정 ─────────────────────────
 
@@ -178,7 +219,12 @@ export function judgeBeat(beat: Beat, input: BeatInput, tries: number, part: Dou
     // 문제 칸은 lib/tutor/quiz.ts가 판정한다
     case "items":
     case "quiz":
+    case "bonus":
       return ok();
+
+    // 도전할지는 아이가 고른다 (다음에 해도 괜찮다). 건너뛰기는 서버가 한다
+    case "bonus_ask":
+      return input.given === BONUS_YES ? { result: "right", line: "좋아, 같이 도전해 보자!", advance: true, trace: null } : ok("좋아, 다음에 같이 도전하자!");
 
     case "step": {
       const s = beat.step;
@@ -260,6 +306,12 @@ export type LessonState = {
   sound?: number;
   /** 퀴즈를 마쳤을 때의 결과 (학습목표는 그때 바로 갱신한다) */
   outcome?: LessonOutcome | null;
+  /** 도전 문제 칸이 있는지 (수업 끝 보너스) */
+  bonus?: boolean;
+  /** 퀴즈를 마쳤을 때 정한 보너스 도전 문제 수 (0이면 묻지 않고 건너뛴다) */
+  bonusCount?: number;
+  /** 도전 문제를 마쳤을 때의 결과 (진도에는 쓰지 않는다) */
+  challenge?: ChallengeOutcome | null;
   /** 지친 신호 (lib/tutor/feelings.ts) */
   mood?: Mood;
   /** 쉬기를 물어보고 답을 기다리는 중 */
@@ -270,8 +322,19 @@ export type LessonState = {
   endReason?: EndReason | null;
 };
 
-export function freshState(preview = false, blocks: { warmup: boolean; quiz: boolean } = { warmup: false, quiz: false }): LessonState {
-  return { at: 0, part: null, tries: {}, ...(preview ? { preview: true } : {}), warmup: blocks.warmup, quiz: blocks.quiz, item: null, sound: 0, outcome: null };
+export function freshState(preview = false, blocks: Blocks = { warmup: false, quiz: false }): LessonState {
+  return {
+    at: 0,
+    part: null,
+    tries: {},
+    ...(preview ? { preview: true } : {}),
+    warmup: blocks.warmup,
+    quiz: blocks.quiz,
+    ...(blocks.bonus ? { bonus: true } : {}),
+    item: null,
+    sound: 0,
+    outcome: null,
+  };
 }
 
 /** 판정 뒤 다음 상태 */

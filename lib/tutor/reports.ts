@@ -9,7 +9,7 @@
 
 import { objectiveById, OBJECTIVES, STAGES, type StageId } from "./curriculum";
 import { isDone, LESSON_KIND_LABEL, type MasteryMap } from "./progression";
-import type { PlayKind } from "./lesson";
+import { isScriptKind, type PlayKind } from "./lesson";
 
 // ───────────────────────── 주 (서울 날짜, 월~일) ─────────────────────────
 
@@ -72,7 +72,7 @@ export type LessonIn = {
 export type ItemIn = {
   lesson_id: string;
   idx: number;
-  purpose: "review" | "verify" | "quiz" | "retry" | "closing";
+  purpose: "review" | "verify" | "quiz" | "retry" | "closing" | "challenge";
   objective_id: string;
   target: "calc" | "think";
   given: string | null;
@@ -86,7 +86,7 @@ export type ItemIn = {
 export type TraceIn = {
   lesson_id: string | null;
   objective_id: string;
-  kind: "step" | "think" | "other_way" | "doubt" | "quiz" | "probe";
+  kind: "step" | "think" | "other_way" | "doubt" | "quiz" | "probe" | "challenge";
   action: Record<string, unknown> | null;
   chosen: string | null;
   sound: boolean | null;
@@ -153,7 +153,12 @@ export type LessonLine = {
   maxHint: number;
   /** 문제에 쓴 시간 (초, 문제별 시간의 합) */
   seconds: number;
+  /** 도전 문제: 푼 수와 맞힌 수(도전 도장). 도전 문제가 없었으면 tried 0 */
+  challengeTried: number;
+  stamps: number;
 };
+
+export type ChallengeLine = { objectiveId: string; calc: string; tried: number; stamps: number };
 
 export type MisconceptionLine = {
   id: string;
@@ -216,6 +221,8 @@ export type WeekReport = {
   };
   review: { right: number; total: number };
   verify: { right: number; total: number };
+  /** 도전 문제 (수업 끝 보너스·도전 놀이). 진도에는 반영하지 않는다. solo = 힌트 없이 또는 1단계 힌트만 받고 맞힘 */
+  challenge: { tried: number; stamps: number; solo: number; byObjective: ChallengeLine[] };
   /** 힌트를 다 쓰고 자룡이가 풀이를 보여 준 문제 */
   shown: number;
   flags: FlagIn[];
@@ -240,9 +247,11 @@ const DECISION_LABEL: Record<string, string> = {
   limit: "허용 범위 끝",
   all_done: "모두 확인",
   unit_test: "단원 평가",
+  challenge: "도전 놀이",
 };
 /** 주간 보고서에 보여 줄 결정 (대본 기다림 같은 운영 기록은 뺀다) */
-const SHOWN_DECISIONS = new Set(["start", "skip", "quick_check", "relearn", "back", "limit", "all_done", "unit_test"]);
+const SHOWN_DECISIONS = new Set(["start", "skip", "quick_check", "relearn", "back", "limit", "all_done", "unit_test", "challenge"]);
+const KIND_LABEL: Record<PlayKind, string> = { ...LESSON_KIND_LABEL, practice: "복습 놀이", challenge: "도전 놀이" };
 
 const kstDayOf = (iso: string) => new Date(Date.parse(iso) + 9 * 3600 * 1000).toISOString().slice(0, 10);
 const right = (v: ItemIn["verdict"]) => v === "strong" || v === "weak";
@@ -285,11 +294,15 @@ export function buildWeekReport(input: WeekInput): WeekReport {
   // 수업 (미리보기 제외)
   const lessons = input.lessons.filter((l) => !l.state?.preview && inWeek(l.started_at)).sort((a, b) => a.started_at.localeCompare(b.started_at));
   const lessonIds = new Set(lessons.map((l) => l.id));
-  const items = input.items.filter((i) => lessonIds.has(i.lesson_id));
+  const allItems = input.items.filter((i) => lessonIds.has(i.lesson_id));
+  // 도전 문제는 진도와 따로 센다 (맞힘·힌트·오개념에 넣지 않는다)
+  const challengeItems = allItems.filter((i) => i.purpose === "challenge" && i.verdict);
+  const items = allItems.filter((i) => i.purpose !== "challenge");
   const traces = input.traces.filter((t) => inWeek(t.created_at) && (!t.lesson_id || lessonIds.has(t.lesson_id)));
 
   const lessonLines: LessonLine[] = lessons.map((l) => {
     const own = items.filter((i) => i.lesson_id === l.id && i.verdict);
+    const ownChallenge = challengeItems.filter((i) => i.lesson_id === l.id);
     const r = l.result ?? {};
     const finished = l.status !== "in_progress";
     return {
@@ -298,9 +311,9 @@ export function buildWeekReport(input: WeekInput): WeekReport {
       objectiveId: l.objective_id,
       calc: calcOf(l.objective_id) ?? l.objective_id,
       kind: l.kind,
-      kindLabel: l.kind === "practice" ? "복습 놀이" : LESSON_KIND_LABEL[l.kind],
+      kindLabel: KIND_LABEL[l.kind] ?? l.kind,
       status: l.status,
-      stars: finished && l.kind !== "practice" && l.status !== "stopped" ? num(r.stars) : null,
+      stars: finished && isScriptKind(l.kind) && l.status !== "stopped" ? num(r.stars) : null,
       calcSolo: num(r.calcSolo),
       calcTotal: num(r.calcTotal),
       answered: own.length,
@@ -308,10 +321,27 @@ export function buildWeekReport(input: WeekInput): WeekReport {
       hints: own.reduce((s, i) => s + Math.min(i.hint_level, 4), 0),
       maxHint: own.reduce((s, i) => Math.max(s, i.hint_level), 0),
       seconds: Math.round(own.reduce((s, i) => s + (i.seconds ?? 0), 0)),
+      challengeTried: ownChallenge.length,
+      stamps: ownChallenge.filter((i) => right(i.verdict)).length,
     };
   });
 
-  const learned = [...new Set(lessons.filter((l) => l.kind !== "practice" && l.status === "passed").map((l) => l.objective_id))];
+  const learned = [...new Set(lessons.filter((l) => isScriptKind(l.kind) && l.status === "passed").map((l) => l.objective_id))];
+
+  // 도전 문제: 목표별로
+  const byObjective = new Map<string, ChallengeLine>();
+  for (const i of challengeItems) {
+    const line = byObjective.get(i.objective_id) ?? { objectiveId: i.objective_id, calc: calcOf(i.objective_id) ?? i.objective_id, tried: 0, stamps: 0 };
+    line.tried += 1;
+    if (right(i.verdict)) line.stamps += 1;
+    byObjective.set(i.objective_id, line);
+  }
+  const challenge = {
+    tried: challengeItems.length,
+    stamps: challengeItems.filter((i) => right(i.verdict)).length,
+    solo: challengeItems.filter((i) => right(i.verdict) && i.hint_level <= 1).length,
+    byObjective: [...byObjective.values()],
+  };
 
   // 진도율: 부모가 허용한 단계까지를 분모로
   const byStage: StageProgress[] = STAGES.map((s) => {
@@ -398,7 +428,7 @@ export function buildWeekReport(input: WeekInput): WeekReport {
   };
 
   // 집에서 해 볼 것: 이번 주에 배운 목표 → 대본의 놀이, 없으면 목표 문장
-  const homeTargets = learned.length ? learned : [...new Set(lessons.filter((l) => l.kind !== "practice").map((l) => l.objective_id))];
+  const homeTargets = learned.length ? learned : [...new Set(lessons.filter((l) => isScriptKind(l.kind)).map((l) => l.objective_id))];
   const homePlays = homeTargets.map((id) => ({
     objectiveId: id,
     text: input.homePlays.get(id) ?? `${calcOf(id) ?? id} — 생활 속 물건으로 같이 해 보세요.`,
@@ -430,6 +460,7 @@ export function buildWeekReport(input: WeekInput): WeekReport {
     },
     review: purposeScore("review"),
     verify: purposeScore("verify"),
+    challenge,
     shown: items.filter((i) => i.hint_level >= 5).length,
     flags,
     homePlays,
@@ -458,6 +489,13 @@ export function templateSummary(r: WeekReport): string | null {
       t.doubtFound > 0
         ? `생각 고르기 ${t.choices}번 중 ${t.sound}번 이치에 맞는 생각을 골랐고, 자룡이가 일부러 한 실수도 ${t.doubtFound}번 알아챘어요.`
         : `생각 고르기 ${t.choices}번 중 ${t.sound}번 이치에 맞는 생각을 골랐어요.`,
+    );
+  }
+  if (r.challenge.tried > 0) {
+    s.push(
+      r.challenge.stamps > 0
+        ? `어려운 도전 문제 ${r.challenge.tried}개 중 ${r.challenge.stamps}개를 해내서 도전 도장을 받았어요.`
+        : `어려운 도전 문제 ${r.challenge.tried}개에 끝까지 도전했어요.`,
     );
   }
   const open = r.misconceptions.filter((m) => !m.resolved);

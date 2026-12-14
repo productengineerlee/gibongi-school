@@ -54,8 +54,19 @@ const TODAY_SAMPLES: [string, Extract<TodayView, { ok: true }>][] = [
     },
   ],
   [
-    "선행 상한",
+    "선행 상한 · 도전 놀이 오늘 함",
     { ok: true, minutesLeft: 15, practiceItems: 0, script: null, plan: { kind: "limit", reason: "부모님이 정한 선행 상한(1학년 1학기)까지 모두 배웠어요.", verify: [], reviews: [] } },
+  ],
+  [
+    "선행 상한 · 도전 놀이",
+    {
+      ok: true,
+      minutesLeft: 15,
+      practiceItems: 0,
+      script: null,
+      plan: { kind: "limit", reason: "부모님이 정한 선행 상한(1학년 1학기)까지 모두 배웠어요.", verify: [], reviews: [] },
+      challenge: { objectiveIds: ["1-3-7", "1-3-5", "1-3-3", "1-1-6"], reason: "부모님이 정한 선행 상한(1학년 1학기)까지 모두 배웠어요. 오늘은 이미 할 수 있는 목표로 도전 문제를 풀어요 (진도에는 반영하지 않아요)." },
+    },
   ],
 ];
 

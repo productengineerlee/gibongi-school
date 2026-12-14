@@ -15,7 +15,9 @@ export function todayLine(view: Extract<TodayView, { ok: true }>): string {
   if (view.unitTest) return `‘${view.unitTest.title}’ 다 배웠구나! 오늘은 단원 놀이로 별 도장을 받아 볼까?`;
   if (plan.kind === "lesson" && script) return `오늘은 '${script.title}' 해 볼까?`;
   if (plan.kind === "lesson") return view.practiceItems > 0 ? "자룡이가 다음 수업을 준비하고 있어! 그동안 배운 걸로 놀이하자." : "자룡이가 다음 수업을 준비하고 있어! 조금만 기다려 줘.";
-  return "와, 정말 많이 배웠구나! 오늘은 배운 걸로 재미있는 놀이를 하자.";
+  if (view.practiceItems > 0) return "와, 정말 많이 배웠구나! 오늘은 배운 걸로 재미있는 놀이를 하자.";
+  if (view.challenge) return "와, 정말 많이 배웠구나! 오늘은 어려운 도전 문제에 도전해 볼까?";
+  return "오늘 놀이는 다 했어! 내일 또 만나!";
 }
 
 /** 자룡이 홈의 오늘의 수업. 버튼 아래 작은 글은 부모용 설명 (진도 결정과 이유). */
@@ -57,6 +59,10 @@ export function TodayCard({ view, childId }: { view: TodayView; childId: string 
         ) : practiceItems > 0 ? (
           <Link href={`/tutor/${childId}/lesson`} className={BIG_BUTTON}>
             복습 놀이
+          </Link>
+        ) : !hasLesson && view.challenge ? (
+          <Link href={`/tutor/${childId}/lesson`} className={BIG_BUTTON}>
+            도전 놀이 🏔️
           </Link>
         ) : (
           <button type="button" disabled className={`${BIG_BUTTON} opacity-50`}>
@@ -103,7 +109,12 @@ export function TodayCard({ view, childId }: { view: TodayView; childId: string 
             {hasLesson ? "수업 시작에" : "복습 놀이에서"} {extra}를 문제로 확인해요.
           </span>
         )}
-        {!hasLesson && practiceItems === 0 && <span className="break-keep">지금은 복습하거나 확인할 목표가 없어요.</span>}
+        {!hasLesson && practiceItems === 0 && view.challenge && (
+          <span className="break-keep">
+            <span className="font-semibold text-[var(--ink)]">도전 놀이</span> · 이미 할 수 있는 목표({view.challenge.objectiveIds.join(", ")})로 도전 문제 4개를 풀어요. 맞히면 도전 도장을 받고, 진도에는 반영하지 않아요. 하루 한 번이에요.
+          </span>
+        )}
+        {!hasLesson && practiceItems === 0 && !view.challenge && <span className="break-keep">지금은 복습하거나 확인할 목표가 없어요.</span>}
         <Link href="/tutor/parent" className="w-fit text-[var(--composite)] hover:underline">
           설정 바꾸기 →
         </Link>

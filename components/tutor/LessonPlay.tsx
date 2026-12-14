@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Jaryong, type Mood } from "@/components/hanja/Jaryong";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
-import { beatLine, isItemBeat, type Beat, type BeatInput, type DoubtPart } from "@/lib/tutor/lesson";
+import { beatLine, BONUS_NO, BONUS_YES, isItemBeat, type Beat, type BeatInput, type DoubtPart } from "@/lib/tutor/lesson";
 import type { AskReply, LessonStart, StepReply } from "@/app/tutor/lesson-actions";
 import type { ItemView } from "@/lib/tutor/quiz";
 import type { Scene as SceneData } from "@/lib/tutor/diagnosis";
@@ -55,6 +55,8 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
   const [stars, setStars] = useState(3);
   const [passed, setPassed] = useState<boolean | null>(null);
   const [paused, setPaused] = useState(false);
+  /** 끝났을 때 도전 도장 수 (도전 문제를 풀지 않았으면 null) */
+  const [stamps, setStamps] = useState<number | null>(null);
   /** 다시 해 봐도 되는 오류인지 (시간이 다 됨·할 것 없음은 아니다) */
   const [retryable, setRetryable] = useState(true);
   const [chat, setChat] = useState("");
@@ -158,6 +160,7 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
     setStars(reply.stars ?? 3);
     setPassed(reply.passed);
     setPaused(reply.paused);
+    setStamps(reply.stamps);
     byeOverride.current = reply.bye;
   }
 
@@ -342,6 +345,11 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
             </div>
           )}
           {!paused && passed !== null && <p className="text-base font-semibold text-[var(--ink-soft)]">{passed ? "오늘 목표를 해냈어요!" : "끝까지 열심히 했어요! 다음에 또 해 봐요."}</p>}
+          {!paused && stamps !== null && (
+            <p className="rounded-full bg-[#E8F1FF] px-4 py-1.5 text-base font-semibold text-[#1F4E8C]">
+              {stamps > 0 ? `🏔️ 도전 도장 ${stamps}개!` : "🏔️ 어려운 문제에 끝까지 도전했어요!"}
+            </p>
+          )}
           <Link href={homeHref} onClick={() => stopSpeaking()} className="rounded-3xl bg-[var(--prime)] px-10 py-4 font-display text-xl font-bold text-[var(--surface)] shadow-[var(--shadow)]">
             처음으로
           </Link>
@@ -402,14 +410,14 @@ function BeatView({
   onTaps,
   send,
 }: {
-  beat: Exclude<Beat, { kind: "items" | "quiz" }>;
+  beat: Exclude<Beat, { kind: "items" | "quiz" | "bonus" }>;
   part: DoubtPart | null;
   busy: boolean;
   taps: number;
   onTaps: (n: number) => void;
   send: (given: string | null) => void;
 }) {
-  const scene = beat.kind === "goal" || beat.kind === "think" || beat.kind === "other_ways" ? null : beat.scene;
+  const scene = beat.kind === "goal" || beat.kind === "think" || beat.kind === "other_ways" || beat.kind === "bonus_ask" ? null : beat.scene;
   const next = (
     <button type="button" disabled={busy} onClick={() => send(null)} className={BIG}>
       {beat.kind === "goal" ? "좋아!" : "다음"}
@@ -459,9 +467,21 @@ function BeatView({
     case "closing":
       answer = /^\d+$/.test(beat.closing.answer.trim()) ? countAnswer : next;
       break;
+    case "bonus_ask":
+      answer = (
+        <div className="flex flex-col items-center gap-4">
+          <button type="button" disabled={busy} onClick={() => send(BONUS_YES)} className={BIG}>
+            {BONUS_YES} 🏔️
+          </button>
+          <button type="button" disabled={busy} onClick={() => send(BONUS_NO)} className="rounded-3xl border-2 border-[var(--border)] bg-[var(--surface)] px-8 py-4 font-display text-xl font-bold text-[var(--ink-soft)] disabled:opacity-50">
+            {BONUS_NO}
+          </button>
+        </div>
+      );
+      break;
   }
 
-  const askable = !(beat.kind === "goal" || beat.kind === "story" || (beat.kind === "step" && beat.step.action === "watch") || beat.kind === "other_ways");
+  const askable = !(beat.kind === "goal" || beat.kind === "story" || (beat.kind === "step" && beat.step.action === "watch") || beat.kind === "other_ways" || beat.kind === "bonus_ask");
 
   return (
     <div className="flex flex-col items-center gap-7">

@@ -4,13 +4,14 @@
  */
 
 import type { Child } from "./children";
-import { OBJECTIVES, STAGES } from "./curriculum";
+import { OBJECTIVES, STAGES, type StageId } from "./curriculum";
 import type { DiagnosisResult } from "./assessment";
 import type { Level, Evidence } from "./diagnosis";
 import { listAssessments, type AssessmentRow } from "./diagnosis-store";
 import { decisionKey, fullMap, mergeDiagnosis, planDecisions, planToday, type Decision, type Mastery, type MasteryMap, type TodayPlan } from "./progression";
 import type { ParentGate } from "./server";
 import type { LessonState, PlayKind } from "./lesson";
+import { challengeDay, type ChallengeDay } from "./challenge";
 import { ScriptSchema, type Script } from "./script";
 import { BANKS } from "./items";
 import { WARMUP_IN_PRACTICE, warmupSpecs, type ItemRow, type ItemSpec } from "./quiz";
@@ -195,6 +196,8 @@ export type TodayView =
       practiceItems: number;
       /** 지금 볼 단원 평가 (있으면 수업보다 먼저). 08 SQL 전이면 늘 null */
       unitTest?: UnitTestPlan | null;
+      /** 오늘이 도전 놀이 날이면 (선행 상한·다 배움, 복습할 것 없음, 오늘 아직 안 함) */
+      challenge?: ChallengeDay | null;
     };
 
 /** 빠른 확인 문제를 낼 수 있는 목표 (수업 퀴즈 문제 틀이 있는 목표) */
@@ -219,12 +222,39 @@ export async function todayView(gate: Gate, child: Child, now = new Date()): Pro
   }
   const due = plan.kind === "needs_diagnosis" ? null : await dueUnitTestFor(gate, child.id, map);
   if (due) decisions.unshift({ decision: "unit_test", objectiveId: null, reason: due.plan.reason });
+  const practiceItems = plan.kind === "needs_diagnosis" ? 0 : warmupSpecs(plan.verify, plan.reviews, map, 1, WARMUP_IN_PRACTICE).length;
+  // 도전 놀이: 수업할 목표도 복습할 것도 없는 날, 하루 한 번
+  const challenge =
+    !due && practiceItems === 0 && (plan.kind === "limit" || plan.kind === "all_done") && !(await challengeDoneToday(gate, child.id, now))
+      ? challengeDay(plan, map, child.max_stage as StageId, await solvedChallenges(gate, child.id))
+      : null;
+  if (challenge) decisions.push({ decision: "challenge", objectiveId: null, reason: challenge.reason });
   await recordDecisions(gate, child.id, decisions);
 
   const used = await secondsUsedToday(gate, child.id, now);
   const minutesLeft = Math.max(0, Math.ceil((child.daily_minutes * 60 - used) / 60));
-  const practiceItems = plan.kind === "needs_diagnosis" ? 0 : warmupSpecs(plan.verify, plan.reviews, map, 1, WARMUP_IN_PRACTICE).length;
-  return { ok: true, plan, script, minutesLeft, practiceItems, unitTest: due?.plan ?? null };
+  return { ok: true, plan, script, minutesLeft, practiceItems, unitTest: due?.plan ?? null, challenge };
+}
+
+// ───────────────────────── 도전 문제 ─────────────────────────
+
+/** 이 아이가 전에 맞힌 도전 틀 (다른 틀이 남아 있으면 다시 내지 않으려고). 12 SQL 전이면 빈 집합 */
+export async function solvedChallenges(gate: Gate, childId: string): Promise<Set<string>> {
+  const { data } = await gate.supabase
+    .from("tutor_lesson_items")
+    .select("template_id, tutor_lessons!inner(child_id)")
+    .eq("tutor_lessons.child_id", childId)
+    .eq("purpose", "challenge")
+    .in("verdict", ["strong", "weak"])
+    .limit(2000);
+  return new Set(((data ?? []) as { template_id: string }[]).map((r) => r.template_id));
+}
+
+/** 오늘(서울 날짜) 도전 놀이를 이미 마쳤는지 */
+async function challengeDoneToday(gate: Gate, childId: string, now: Date): Promise<boolean> {
+  const from = new Date(`${kstDay(now)}T00:00:00+09:00`).toISOString();
+  const { data } = await gate.supabase.from("tutor_lessons").select("id").eq("child_id", childId).eq("kind", "challenge").neq("status", "in_progress").gte("started_at", from).limit(1);
+  return Boolean(data?.length);
 }
 
 // ───────────────────────── 수업 한 번 ─────────────────────────
@@ -284,16 +314,19 @@ export async function getLesson(gate: Gate, lessonId: string): Promise<LessonRow
 /** 멈춘 수업을 이어서 할 수 있는 시간 (시간이 돼서 멈춘 수업을 다음 날 이어 하도록 넉넉히) */
 export const RESUME_HOURS = 72;
 
+/** 대본으로 하는 수업 종류 (복습 놀이·도전 놀이 제외) */
+const SCRIPT_KINDS = ["normal", "quick_check", "relearn"];
+
 /**
- * 이어 할 수업: 같은 종류(수업은 같은 목표·같은 대본, 복습 놀이는 오늘 시작한 것)로 RESUME_HOURS 안에 시작했고 아직 안 끝난 것 (미리보기 제외)
+ * 이어 할 수업: 같은 종류(수업은 같은 목표·같은 대본, 복습 놀이·도전 놀이는 오늘 시작한 것)로 RESUME_HOURS 안에 시작했고 아직 안 끝난 것 (미리보기 제외)
  */
-export async function openLesson(gate: Gate, childId: string, match: { objectiveId: string; scriptId: string } | "practice"): Promise<LessonRow | null> {
+export async function openLesson(gate: Gate, childId: string, match: { objectiveId: string; scriptId: string } | "practice" | "challenge"): Promise<LessonRow | null> {
   const since = new Date(Date.now() - RESUME_HOURS * 3600 * 1000).toISOString();
   let q = gate.supabase.from("tutor_lessons").select(LESSON_COLUMNS).eq("child_id", childId).eq("status", "in_progress").gte("started_at", since);
-  q = match === "practice" ? q.eq("kind", "practice") : q.eq("objective_id", match.objectiveId).eq("script_id", match.scriptId).neq("kind", "practice");
+  q = typeof match === "string" ? q.eq("kind", match) : q.eq("objective_id", match.objectiveId).eq("script_id", match.scriptId).in("kind", SCRIPT_KINDS);
   const { data } = await q.order("started_at", { ascending: false }).limit(5);
   const rows = ((data ?? []) as LessonRow[]).filter((l) => !l.state?.preview);
-  if (match === "practice") return rows.find((l) => kstDay(new Date(l.started_at)) === kstDay()) ?? null;
+  if (typeof match === "string") return rows.find((l) => kstDay(new Date(l.started_at)) === kstDay()) ?? null;
   return rows[0] ?? null;
 }
 
@@ -440,9 +473,9 @@ export async function unseenFlagCounts(gate: Gate): Promise<Map<string, number>>
   return counts;
 }
 
-/** 수업(복습 놀이·미리보기 제외)을 통과한 목표 */
+/** 수업(복습 놀이·도전 놀이·미리보기 제외)을 통과한 목표 */
 export async function learnedObjectives(gate: Gate, childId: string): Promise<Set<string>> {
-  const { data } = await gate.supabase.from("tutor_lessons").select("objective_id, state").eq("child_id", childId).eq("status", "passed").neq("kind", "practice");
+  const { data } = await gate.supabase.from("tutor_lessons").select("objective_id, state").eq("child_id", childId).eq("status", "passed").in("kind", SCRIPT_KINDS);
   const rows = (data ?? []) as { objective_id: string; state: LessonState | null }[];
   return new Set(rows.filter((r) => !r.state?.preview).map((r) => r.objective_id));
 }

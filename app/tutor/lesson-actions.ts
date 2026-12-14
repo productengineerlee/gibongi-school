@@ -2,9 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  afterBonus,
   beatLine,
+  CHALLENGE_BYE,
+  challengeBeats,
   closingAt,
   freshState,
+  isScriptKind,
   isItemBeat,
   judgeBeat,
   lessonBeats,
@@ -32,6 +36,7 @@ import {
   openLesson,
   saveItemAnswer,
   stopOpenLessons,
+  solvedChallenges,
   stopPreviewLessons,
   tickSession,
   todayView,
@@ -58,6 +63,8 @@ import {
   type ItemView,
 } from "@/lib/tutor/quiz";
 import { hasBank } from "@/lib/tutor/items";
+import { bonusCount, CHALLENGE_DAY_SIZE, challengeOutcome, challengeSpecs } from "@/lib/tutor/challenge";
+import { hasChallenge } from "@/lib/tutor/challenge-items";
 import { isScriptObjective, type Script } from "@/lib/tutor/script";
 import { isAdmin } from "@/lib/tutor/script-store";
 import { getChild, getParent, isUuid } from "@/lib/tutor/server";
@@ -89,6 +96,8 @@ import {
  * 화면은 단계 목록(beats)과 서버가 돌려준 말·위치·지금 문제(정답 없음)만 따른다.
  * 하루 수업 시간과 지친 신호(lib/tutor/feelings.ts)도 서버가 본다: 시간이 되거나 그만하기로 하면
  * 맞힐 수 있는 마무리 문제로 끝내고, 하던 자리는 남겨 두었다가 다음에 이어 한다.
+ * 도전 문제(lib/tutor/challenge.ts)는 퀴즈를 빠르게 통과한 수업 끝의 보너스와, 선행 상한에 닿은 날의 도전 놀이로 낸다.
+ * 도전 문제는 학습목표 상태를 바꾸지 않고, 맞힌 수만큼 도전 도장을 준다 (기록·보고서에만 쓴다).
  */
 
 type Gate = Extract<Awaited<ReturnType<typeof getParent>>, { ok: true }>;
@@ -136,17 +145,20 @@ export type StepReply =
       paused: boolean;
       /** 끝 인사를 바꿀 때 (시간이 됨·그만함) */
       bye: string | null;
+      /** 끝났을 때 도전 도장 수 (도전 문제를 풀지 않았으면 null) */
+      stamps: number | null;
     }
   | { ok: false; error: string; at?: number; part?: DoubtPart | null; item?: ItemView | null };
 
 const fail = (error: string, reason?: StartFail): LessonStart => ({ ok: false, error, reason });
 
-type LessonShape = Pick<LessonRow, "kind" | "objective_id" | "seed"> & { state: Pick<LessonState, "warmup" | "quiz"> };
+type LessonShape = Pick<LessonRow, "kind" | "objective_id" | "seed"> & { state: Pick<LessonState, "warmup" | "quiz" | "bonus"> };
 
 /** 수업 줄의 단계 목록 (시작할 때 정한 문제 칸 여부로 늘 같게 펼친다) */
 function beatsOf(lesson: LessonShape, script: Script | null): Beat[] {
-  if (lesson.kind === "practice" || !script) return practiceBeats();
-  return lessonBeats(script, lesson.kind, { warmup: Boolean(lesson.state.warmup), quiz: Boolean(lesson.state.quiz) });
+  if (lesson.kind === "challenge") return challengeBeats();
+  if (!isScriptKind(lesson.kind) || !script) return practiceBeats();
+  return lessonBeats(script, lesson.kind, { warmup: Boolean(lesson.state.warmup), quiz: Boolean(lesson.state.quiz), bonus: Boolean(lesson.state.bonus) });
 }
 
 /** 진행 표시(phase): 문제 칸은 문제 번호·힌트 단계까지 넣어, 같은 자리에서 한 번만 바뀌게 한다 */
@@ -176,7 +188,7 @@ function wrapUp(beats: Beat[], state: LessonState, reason: EndReason): { state: 
 /** 끝 인사: 일찍 마무리했으면 바꾼다 (null이면 대본 그대로) */
 function byeFor(kind: PlayKind, state: LessonState, paused: boolean): string | null {
   if (!state.endReason) return null;
-  if (kind === "practice") return state.endReason === "time" ? SLEEPY_PRACTICE_BYE : PRACTICE_BYE;
+  if (!isScriptKind(kind)) return state.endReason === "time" ? SLEEPY_PRACTICE_BYE : PRACTICE_BYE;
   if (!paused) return null;
   return state.endReason === "time" ? SLEEPY_BYE : PAUSE_BYE;
 }
@@ -185,8 +197,8 @@ function byeFor(kind: PlayKind, state: LessonState, paused: boolean): string | n
 const stepKey = (b: Beat, item: { idx: number } | null | undefined) => (isItemBeat(b) ? `${b.key}#${item?.idx ?? -1}` : b.key);
 
 /**
- * at부터 보며, 문제 칸이면 그 칸의 다음 문제를 고른다 (수업 시작 문제는 미리 넣어 둔 것, 퀴즈는 지금 만든다).
- * 낼 문제가 없는 칸은 건너뛴다.
+ * at부터 보며, 문제 칸이면 그 칸의 다음 문제를 고른다 (수업 시작 문제·도전 문제는 미리 넣어 둔 것, 퀴즈는 지금 만든다).
+ * 낼 문제가 없는 칸은 건너뛴다 (보너스를 하지 않기로 했으면 도전 문제 칸도).
  */
 function enter(beats: Beat[], at: number, rows: ItemRow[], lesson: LessonShape): { at: number; item: ItemSpec | null } {
   let i = at;
@@ -194,7 +206,8 @@ function enter(beats: Beat[], at: number, rows: ItemRow[], lesson: LessonShape):
     const b = beats[i];
     let spec: ItemSpec | null = null;
     if (b.kind === "items") spec = rows.find((r) => (r.purpose === "review" || r.purpose === "verify") && !r.verdict) ?? null;
-    else if (lesson.kind !== "practice") {
+    else if (b.kind === "bonus") spec = rows.find((r) => r.purpose === "challenge" && !r.verdict) ?? null;
+    else if (isScriptKind(lesson.kind)) {
       spec = rows.find((r) => (r.purpose === "quiz" || r.purpose === "retry") && !r.verdict) ?? nextQuizSpec(lesson.kind, lesson.objective_id, rows, lesson.seed);
     }
     if (spec) return { at: i, item: spec };
@@ -216,7 +229,8 @@ async function createLesson(
 ): Promise<LessonRow | null> {
   const seed = Math.floor(Math.random() * 2_000_000) + 1;
   const specs = o.warmup(seed);
-  const state = freshState(o.preview, { warmup: specs.length > 0, quiz: o.kind !== "practice" && hasBank(o.objectiveId) });
+  const quiz = isScriptKind(o.kind) && hasBank(o.objectiveId);
+  const state = freshState(o.preview, { warmup: specs.length > 0, quiz, bonus: quiz && hasChallenge(o.objectiveId) });
   const shape: LessonShape = { kind: o.kind, objective_id: o.objectiveId, seed, state };
   const beats = beatsOf(shape, o.script?.content ?? null);
   // 첫 단계가 문제 칸이면 첫 문제를 정해 둔다
@@ -306,6 +320,22 @@ export async function startLesson(childId: string, previewObjective?: string): P
           warmup: (seed) => warmupSpecs(plan.verify, plan.reviews, map, seed, WARMUP_IN_PRACTICE),
         });
       }
+    } else if (today.challenge) {
+      const day = today.challenge;
+      lesson = await openLesson(gate, child.id, "challenge");
+      resumed = Boolean(lesson);
+      if (!lesson) {
+        await stopOpenLessons(gate, child.id);
+        const solved = await solvedChallenges(gate, child.id);
+        lesson = await createLesson(gate, child.id, {
+          objectiveId: day.objectiveIds[0],
+          kind: "challenge",
+          script: null,
+          preview: false,
+          warmup: (seed) => challengeSpecs(day.objectiveIds, CHALLENGE_DAY_SIZE, 0, seed, solved),
+        });
+        if (!lesson) return fail("도전 놀이를 준비하지 못했어요. supabase/tutor/12_stage9-8_challenge.sql을 실행했는지 확인해 주세요.");
+      }
     } else if (plan.kind === "lesson") {
       return fail("자룡이가 다음 수업을 준비하고 있어! 조금만 기다려 줘.", "no_script");
     } else {
@@ -325,14 +355,14 @@ export async function startLesson(childId: string, previewObjective?: string): P
     ok: true,
     lessonId: lesson.id,
     objectiveId: lesson.objective_id,
-    title: script?.title ?? "복습 놀이",
+    title: script?.title ?? (lesson.kind === "challenge" ? "도전 놀이" : "복습 놀이"),
     kind: lesson.kind,
     beats,
     at: Math.min(state.at ?? 0, beats.length),
     part: state.part ?? null,
     item: row && beats[state.at] && isItemBeat(beats[state.at]) ? itemView(row) : null,
     preview: Boolean(state.preview),
-    bye: script?.closing.bye ?? PRACTICE_BYE,
+    bye: script?.closing.bye ?? (lesson.kind === "challenge" ? CHALLENGE_BYE : PRACTICE_BYE),
     tired: script?.feelings.tired ?? DEFAULT_TIRED,
     resumed: resumed && (state.at ?? 0) > 0,
   };
@@ -352,7 +382,7 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
   if (!lesson || !child) return { ok: false, error: "수업을 찾지 못했어요." };
   if (lesson.status !== "in_progress") return finishedReply(at);
   let script: Script | null = null;
-  if (lesson.kind !== "practice") {
+  if (isScriptKind(lesson.kind)) {
     script = lesson.script_id ? await lessonScript(gate, lesson.script_id) : null;
     if (!script) return { ok: false, error: "수업 대본이 바뀌었어요. 처음 화면에서 다시 시작해 주세요." };
   }
@@ -435,7 +465,11 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
         if (beat.kind === "quiz") {
           quizFinished = true;
           next.outcome = lessonOutcome(lessonKind, newRows, state.sound ?? 0);
+          next.bonusCount = state.bonus && !state.preview ? bonusCount(lesson.objective_id, next.outcome, newRows) : state.bonus ? 1 : 0;
           line = `${line} ${outcomeLine(next.outcome)}`;
+        } else if (beat.kind === "bonus") {
+          next.challenge = challengeOutcome(newRows);
+          line = `${line} ${next.challenge.line}`;
         }
       }
     }
@@ -449,6 +483,18 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
       signal = { finished: outcome.advance, solved: result === "right", answered: clean.given !== null, seconds: clean.seconds };
     }
     if (outcome.trace?.sound === true && (beat.kind === "think" || (beat.kind === "doubt" && part === "claim"))) next.sound = (state.sound ?? 0) + 1;
+    // 도전하기로 했으면 도전 문제를 지금 정해 넣는다 (넣지 못하면 도전 문제 칸을 건너뛴다)
+    if (beat.kind === "bonus_ask" && result === "right") {
+      const specs = challengeSpecs([lesson.objective_id], Math.max(1, state.bonusCount ?? 0), rows.length, lesson.seed, await solvedChallenges(gate, child.id));
+      if (specs.length && (await insertItems(gate, lesson.id, specs))) newRows = [...rows, ...specs.map(blank)];
+      else line = "도전 문제를 준비하지 못했어. 다음에 같이 도전하자!";
+    }
+  }
+
+  // 보너스를 줄 만큼 빠르게 통과하지 않았으면 '도전해 볼래?'를 묻지 않고 건너뛴다
+  if (beats[next.at]?.kind === "bonus_ask" && !((next.bonusCount ?? 0) > 0)) {
+    next.at = afterBonus(beats, next.at);
+    next.part = null;
   }
 
   // 지금(또는 다음) 단계가 문제 칸이면 다음 문제를 정한다. 퀴즈 문제는 지금 만들어 넣는다.
@@ -494,14 +540,9 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
   const paused = done && Boolean(next.resume) && !state.preview;
   const saved: LessonState = paused ? { ...next, ...next.resume!, resume: null, rest: false, endReason: null, mood: calmMood() } : next;
   const outcome = next.outcome ?? null;
-  const practiceRight = newRows.filter((r) => r.verdict === "strong" || r.verdict === "weak").length;
-  const finalResult =
-    lesson.kind === "practice"
-      ? { practice: true, right: practiceRight, total: newRows.length }
-      : outcome
-        ? { scriptDone: done, ...outcome }
-        : { scriptDone: done, quiz: null };
-  const status = lesson.kind === "practice" ? "passed" : outcome ? (outcome.passed ? "passed" : "not_passed") : "stopped";
+  const challenge = next.challenge ?? null;
+  const finalResult = resultOf(lesson.kind, newRows, done, outcome, challenge);
+  const status = !isScriptKind(lesson.kind) ? "passed" : outcome ? (outcome.passed ? "passed" : "not_passed") : "stopped";
 
   // 진행 위치 저장: 같은 위치·같은 문제·같은 힌트 단계에서 한 번만 (동시에 두 번 오면 하나만 바뀐다)
   const { data: updated, error } = await gate.supabase
@@ -558,7 +599,7 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
         lesson_id: lesson.id,
         objective_id: finished.objectiveId,
         item_idx: finished.idx,
-        kind: finished.purpose === "quiz" || finished.purpose === "retry" ? "quiz" : "probe",
+        kind: finished.purpose === "quiz" || finished.purpose === "retry" ? "quiz" : finished.purpose === "challenge" ? "challenge" : "probe",
         action: {
           purpose: finished.purpose,
           template: finished.templateId,
@@ -604,15 +645,25 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
     part: next.part,
     item: nextRow && !done && isItemBeat(beats[next.at]) ? itemView(nextRow) : null,
     done,
-    stars: done && !paused ? (lesson.kind === "practice" ? 3 : (outcome?.stars ?? 3)) : null,
+    stars: done && !paused ? (!isScriptKind(lesson.kind) ? 3 : (outcome?.stars ?? 3)) : null,
     passed: done && !paused ? (outcome ? outcome.passed : null) : null,
     rest,
     paused,
-    bye: done ? byeFor(lesson.kind, next, paused) : null,
+    bye: done ? (lesson.kind === "challenge" && !next.endReason ? CHALLENGE_BYE : byeFor(lesson.kind, next, paused)) : null,
+    stamps: done && !paused && challenge ? challenge.stamps : null,
   };
 }
 
-const finishedReply = (at: number): StepReply => ({ ok: true, result: "ok", line: "", at, part: null, item: null, done: true, stars: null, passed: null, rest: false, paused: false, bye: null });
+/** 끝난 수업의 결과 (tutor_lessons.result). 도전 문제 결과는 진도와 따로 둔다 */
+function resultOf(kind: PlayKind, rows: ItemRow[], done: boolean, outcome: LessonState["outcome"], challenge: LessonState["challenge"]) {
+  const right = rows.filter((r) => r.verdict === "strong" || r.verdict === "weak").length;
+  const ch = challenge ? { challenge: { tried: challenge.tried, stamps: challenge.stamps, solo: challenge.solo } } : {};
+  if (kind === "practice") return { practice: true, right, total: rows.length };
+  if (kind === "challenge") return { challengeDay: true, right, total: rows.length, ...ch };
+  return outcome ? { scriptDone: done, ...outcome, ...ch } : { scriptDone: done, quiz: null };
+}
+
+const finishedReply = (at: number): StepReply => ({ ok: true, result: "ok", line: "", at, part: null, item: null, done: true, stars: null, passed: null, rest: false, paused: false, bye: null, stamps: null });
 
 /**
  * 쉬기 고르기: '조금 더 할래'면 지금 문제를 계속하고, '그만할래'면 마무리 문제로 건너뛴다 (하던 자리는 다음에 이어 한다).
@@ -627,8 +678,8 @@ export async function lessonRest(lessonId: string, choice: "more" | "stop"): Pro
   if (!lesson || !child) return { ok: false, error: "수업을 찾지 못했어요." };
   const state: LessonState = { ...freshState(), ...lesson.state };
   if (lesson.status !== "in_progress") return finishedReply(state.at);
-  const script = lesson.kind !== "practice" && lesson.script_id ? await lessonScript(gate, lesson.script_id) : null;
-  if (lesson.kind !== "practice" && !script) return { ok: false, error: "수업 대본이 바뀌었어요. 처음 화면에서 다시 시작해 주세요." };
+  const script = isScriptKind(lesson.kind) && lesson.script_id ? await lessonScript(gate, lesson.script_id) : null;
+  if (isScriptKind(lesson.kind) && !script) return { ok: false, error: "수업 대본이 바뀌었어요. 처음 화면에서 다시 시작해 주세요." };
   const beats = beatsOf(lesson, script);
   const now = new Date();
   if (!state.preview) await tickSession(gate, child.id, now);
@@ -649,7 +700,9 @@ export async function lessonRest(lessonId: string, choice: "more" | "stop"): Pro
   const paused = done && Boolean(next.resume) && !state.preview;
   const saved: LessonState = paused ? { ...next, ...next.resume!, resume: null, rest: false, endReason: null, mood: calmMood() } : next;
   const rows = beats.some(isItemBeat) ? await lessonItems(gate, lesson.id) : [];
-  const right = rows.filter((r) => r.verdict === "strong" || r.verdict === "weak").length;
+  const stopResult = isScriptKind(lesson.kind)
+    ? { scriptDone: false, quiz: null }
+    : resultOf(lesson.kind, rows, true, null, lesson.kind === "challenge" ? challengeOutcome(rows) : null);
 
   const { data: updated, error } = await gate.supabase
     .from("tutor_lessons")
@@ -657,7 +710,7 @@ export async function lessonRest(lessonId: string, choice: "more" | "stop"): Pro
       state: saved,
       phase: phaseOf(beats, saved),
       // 마무리 단계가 없는 복습 놀이는 여기서 끝난다 (푼 문제는 이미 학습목표에 들어갔다)
-      ...(done && !paused ? { status: lesson.kind === "practice" ? "passed" : "stopped", finished_at: now.toISOString(), result: lesson.kind === "practice" ? { practice: true, right, total: rows.length } : { scriptDone: false, quiz: null } } : {}),
+      ...(done && !paused ? { status: isScriptKind(lesson.kind) ? "stopped" : "passed", finished_at: now.toISOString(), result: stopResult } : {}),
     })
     .eq("id", lesson.id)
     .eq("status", "in_progress")
@@ -683,6 +736,7 @@ export async function lessonRest(lessonId: string, choice: "more" | "stop"): Pro
     rest: false,
     paused,
     bye: done ? byeFor(lesson.kind, next, paused) : null,
+    stamps: null,
   };
 }
 
@@ -705,7 +759,7 @@ export async function askJaryong(lessonId: string, text: string): Promise<AskRep
   const child = lesson ? await getChild(gate, lesson.child_id) : null;
   if (!lesson || !child) return { ok: false, error: "수업을 찾지 못했어요." };
   if (lesson.status !== "in_progress") return { ok: false, error: "수업이 끝났어요." };
-  const script = lesson.kind !== "practice" && lesson.script_id ? await lessonScript(gate, lesson.script_id) : null;
+  const script = isScriptKind(lesson.kind) && lesson.script_id ? await lessonScript(gate, lesson.script_id) : null;
   const state: LessonState = { ...freshState(), ...lesson.state };
   const masked = maskChild(text, [child.nickname, callName(child.nickname)]);
   if (!masked) return { ok: true, line: "응? 다시 한번 써 줄래?" };

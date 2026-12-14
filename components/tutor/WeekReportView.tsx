@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { WeekReport } from "@/lib/tutor/reports";
+import { isScriptKind } from "@/lib/tutor/lesson";
 
 /** 주간 보고서 (부모 전용, 서버 컴포넌트). "몇 문제 풀었나"보다 "어떻게 생각했나"를 먼저 보여 준다 */
 
@@ -73,7 +74,8 @@ export function WeekReportView({ report: r }: { report: WeekReport }) {
     );
   }
   const t = r.thinking;
-  const passed = r.lessons.filter((l) => l.status === "passed" && l.kind !== "practice").length;
+  const passed = r.lessons.filter((l) => l.status === "passed" && isScriptKind(l.kind)).length;
+  const ch = r.challenge;
 
   return (
     <div className="flex flex-col gap-6">
@@ -103,6 +105,21 @@ export function WeekReportView({ report: r }: { report: WeekReport }) {
           )}
         </ul>
       </Section>
+
+      {ch.tried > 0 && (
+        <Section title="도전 문제 🏔️" note="빠르게 해낸 날의 보너스와 도전 놀이에서 푼 어려운 문제예요. 진도에는 반영하지 않아요.">
+          <ul className="flex flex-col gap-1.5 text-sm text-[var(--ink)]">
+            <li>
+              도전 문제 {ch.tried}개 중 <b>{ch.stamps}개</b>를 해냈어요{ch.solo ? ` (그중 ${ch.solo}개는 힌트 없이 또는 첫 힌트만 듣고)` : ""}. 도전 도장 {ch.stamps}개.
+            </li>
+            {ch.byObjective.map((c) => (
+              <li key={c.objectiveId} className="break-keep text-[var(--ink-soft)]">
+                {c.calc} <span className="text-xs text-[var(--ink-faint)]">{c.objectiveId}</span> · {c.stamps}/{c.tried}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       {(r.misconceptions.length > 0 || r.guesses.length > 0) && (
         <Section title="헷갈린 생각" note="서버가 확인한 것은 함정 답을 골랐을 때예요. 다시 맞히면 '해결'로 바뀌어요.">
@@ -156,8 +173,9 @@ export function WeekReportView({ report: r }: { report: WeekReport }) {
                     </span>
                   </td>
                   <td className="py-2 pr-2 whitespace-nowrap">
-                    {l.kind === "practice" ? `${l.right}/${l.answered} 맞힘` : STATUS_LABEL[l.status]}
+                    {l.kind === "practice" ? `${l.right}/${l.answered} 맞힘` : l.kind === "challenge" ? `도전 ${l.stamps}/${l.challengeTried}` : STATUS_LABEL[l.status]}
                     {l.stars !== null && <span className="ml-1">{"⭐".repeat(l.stars)}</span>}
+                    {l.kind !== "challenge" && l.challengeTried > 0 && <span className="ml-1 text-xs text-[var(--ink-soft)]">· 🏔️ {l.stamps}/{l.challengeTried}</span>}
                   </td>
                   <td className="py-2 pr-2 whitespace-nowrap">{l.calcTotal ? `${l.calcSolo}/${l.calcTotal}` : "-"}</td>
                   <td className="py-2 pr-2 whitespace-nowrap">{l.maxHint ? `최고 ${l.maxHint}단계` : "없이"}</td>
