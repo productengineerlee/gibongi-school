@@ -554,6 +554,295 @@ export const CHALLENGES: Record<string, ChallengeGen[]> = {
       };
     },
   ],
+  // ── 2단계 (9-5) ──
+
+  // 100 알아보기: 몇십에서 100까지 묶음 몇 개 더
+  "2-1-2": [
+    (r) => {
+      const k = int(r, 5, 9);
+      const thing = pick(r, ["밤", "귤", "사탕"]);
+      return {
+        format: "number",
+        say: `${josa(thing, "이", "가")} 10개씩 묶음으로 ${k}묶음 있어. 100개가 되려면 10개씩 묶음이 몇 개 더 있어야 할까?`,
+        text: `10개씩 ${k}묶음. 100개가 되려면 몇 묶음 더?`,
+        scene: { kind: "bundles", tens: k, ones: 0 },
+        choices: null,
+        answer: String(10 - k),
+        traps: { [String(100 - k * 10)]: "2-1-2:a" },
+        hints: ["괜찮아, 다시 생각해 보자. 100은 99 바로 다음 수야. 100은 10개씩 묶음 몇 개일까?", "100의 묶음 수에서 지금 있는 묶음 수만큼 빼 봐."],
+        reveal: `100은 10개씩 묶음 10개야. 지금 ${k}묶음이니까 ${10 - k}묶음이 더 있어야 해.`,
+      };
+    },
+  ],
+  // 수 배열표 빈칸 채우기: 아래로 한 칸, 오른쪽으로 한 칸
+  "2-1-3": [
+    (r) => {
+      const c = int(r, 3, 7) * 10 + int(r, 1, 8);
+      return {
+        format: "choose",
+        say: `수 배열표에서 ${c}의 바로 아래 칸으로 내려간 다음, 오른쪽으로 한 칸 가면 어떤 수가 있을까?`,
+        text: `${c} → 아래로 한 칸 → 오른쪽으로 한 칸`,
+        scene: null,
+        choices: shuffled(r, [String(c + 11), String(c + 2), String(c + 20)]),
+        answer: String(c + 11),
+        traps: { [String(c + 2)]: "2-5-3:a" },
+        hints: ["괜찮아, 수 배열표를 떠올려 볼까? 한 줄에 10칸이야.", "아래로 한 칸 가면 10 커지고, 오른쪽으로 한 칸 가면 1 커져. 차례로 해 봐."],
+        reveal: `아래로 한 칸 가면 ${c + 10}, 오른쪽으로 한 칸 가면 ${josa(c + 11, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 이야기로 세 수 식 만들기
+  "2-2-1": [
+    (r) => {
+      const a = int(r, 2, 5);
+      const b = int(r, 1, 9 - a);
+      const c = int(r, 1, a + b - 1);
+      const right = `${a} + ${b} ${MINUS} ${c}`;
+      const allPlus = `${a} + ${b} + ${c}`;
+      return {
+        format: "choose",
+        say: `버스에 ${a}명이 타고 있었어. 정류장에서 ${b}명이 타고, ${c}명이 내렸어. 이 이야기에 알맞은 식은 무엇일까?`,
+        text: `${a}명, ${b}명 탐, ${c}명 내림. 알맞은 식은?`,
+        scene: null,
+        choices: shuffled(r, [right, `${a} ${MINUS} ${b} + ${c}`, allPlus]),
+        answer: right,
+        traps: { [allPlus]: "2-4-3:a" },
+        hints: ["괜찮아, 이야기를 다시 들어 볼까? 일이 일어난 차례대로 식을 써.", "타면 더하고, 내리면 빼. 처음 수에서 시작해."],
+        reveal: `${a}명에서 ${b}명이 타서 더하고, ${c}명이 내려서 빼. ${right} = ${a + b - c}.`,
+      };
+    },
+  ],
+  // 편한 순서 찾기: 네 수에서 10 짝꿍 찾기
+  "2-2-3": [
+    (r) => {
+      const p = int(r, 1, 9);
+      const q = int(r, 1, 9);
+      const two = r() < 0.5;
+      const x = int(r, 1, 4);
+      const y = int(r, 1, 9 - x);
+      const nums = two ? [p, q, 10 - p, 10 - q] : [p, x, 10 - p, y];
+      const ans = two ? 20 : 10 + x + y;
+      return {
+        format: "number",
+        say: `${josa(nums.join(" 더하기 "), "은", "는")} 얼마일까? 편한 순서로 더해 봐.`,
+        text: `${nums.join(" + ")} = □`,
+        scene: { kind: "number_sentence", text: nums.join(" + ") },
+        choices: null,
+        answer: String(ans),
+        traps: { [String(ans - 1)]: "2-2-3:b" },
+        hints: ["괜찮아, 네 수를 다시 볼까? 더하기만 있으면 순서를 바꿔도 돼.", "더해서 10이 되는 두 수를 먼저 짝지어 봐."],
+        reveal: two
+          ? `${p} + ${10 - p} = 10, ${q} + ${10 - q} = 10. 10 + 10 = 20이야.`
+          : `${p} + ${10 - p} = 10을 먼저 만들고, ${x} + ${y} = ${x + y}. 10 + ${x + y} = ${josa(ans, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 모양 조각으로 그림 만들기: 조각들의 꼭짓점 세기
+  "2-3-1": [
+    (r) => {
+      const sq = int(r, 1, 2);
+      const tri = int(r, 1, 3);
+      const what = pick(r, [["집", "지붕"], ["로켓", "날개"], ["나무", "잎"]] as const);
+      return {
+        format: "number",
+        say: `□ 모양 조각 ${sq}개와 △ 모양 조각 ${tri}개로 ${josa(what[0], "을", "를")} 만들었어. 조각들의 꼭짓점은 모두 몇 개일까?`,
+        text: `□ 조각 ${sq}개, △ 조각 ${tri}개. 꼭짓점은 모두?`,
+        scene: null,
+        choices: null,
+        answer: String(sq * 4 + tri * 3),
+        traps: {},
+        hints: ["괜찮아, 조각 하나씩 생각해 보자. □ 조각과 △ 조각은 꼭짓점이 몇 개씩일까?", "□ 조각들의 꼭짓점과 △ 조각들의 꼭짓점을 따로 세고 더해 봐."],
+        reveal: `□ 조각은 꼭짓점 4개씩, △ 조각은 3개씩이야. ${sq * 4} + ${tri * 3} = ${josa(sq * 4 + tri * 3, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 하루 일과와 시각 연결
+  "2-3-2": [
+    (r) => {
+      const others = shuffled(r, [
+        [7, "일어나기"],
+        [8, "아침 먹기"],
+        [3, "놀이터 가기"],
+        [6, "저녁 먹기"],
+      ] as [number, string][]).slice(0, 2);
+      const [hour, act] = others[0];
+      const plan = [...others, [12, "점심 먹기"] as [number, string]].sort((x, y) => (x[0] < 7 ? x[0] + 12 : x[0]) - (y[0] < 7 ? y[0] + 12 : y[0]));
+      return {
+        format: "choose",
+        say: `자룡이의 하루야. ${plan.map(([h, a]) => `${h}시에 ${a}`).join(", ")}. 시계를 봐. 지금 자룡이는 무엇을 할 시간일까?`,
+        text: plan.map(([h, a]) => `${h}시 ${a}`).join(" · "),
+        scene: { kind: "clock", hour, minute: 0 },
+        choices: shuffled(r, plan.map(([, a]) => a)),
+        answer: act,
+        traps: { "점심 먹기": "2-3-2:a" },
+        hints: ["괜찮아, 시계를 다시 볼까? 짧은바늘과 긴바늘을 따로 봐.", "짧은바늘이 '몇 시'를 알려 줘. 그 시각에 하는 일을 찾아봐."],
+        reveal: `짧은바늘이 ${josa(hour, "을", "를")} 가리키니까 ${hour}시. ${hour}시에는 ${act}야.`,
+      };
+    },
+  ],
+  // 여러 방법으로 풀기: 다른 수를 갈라 10 만들기
+  "2-4-1": [
+    (r) => {
+      const [a, b] = shuffled(r, [6, 7, 8, 9]).slice(0, 2);
+      return {
+        format: "number",
+        say: `자룡이는 ${a} + ${josa(b, "을", "를")} 풀 때 ${josa(b, "을", "를")} 갈라서 ${josa(a, "을", "를")} 10으로 만들었어. 이번에는 ${josa(a, "을", "를")} 갈라서 ${josa(b, "을", "를")} 10으로 만들어 보자. ${b}에게 몇을 보내야 할까?`,
+        text: `${a} + ${b}: ${josa(a, "을", "를")} 갈라 ${josa(b, "을", "를")} 10으로. ${b}에게 몇을?`,
+        scene: { kind: "number_sentence", text: `${a} + ${b}` },
+        choices: null,
+        answer: String(10 - b),
+        traps: { [String(10 - a)]: "2-4-1:a" },
+        hints: ["괜찮아, 다시 생각해 보자. 이번에 10이 되어야 하는 수는 어느 쪽일까?", `${b}에 몇을 더하면 10이 되는지 생각해 봐.`],
+        reveal: `${b} + ${10 - b} = 10이니까 ${josa(a, "을", "를")} ${josa(10 - b, "과", "와")} ${a - (10 - b)}로 갈라. 10 + ${a - (10 - b)} = ${a + b}. 어느 쪽을 갈라도 답은 같아.`,
+      };
+    },
+  ],
+  // 덧셈으로 확인하기
+  "2-4-2": [
+    (r) => {
+      const o = int(r, 1, 5);
+      const n = 10 + o;
+      let b = int(r, o + 1, 9);
+      if (b === 2 * o) b = b === 9 ? o + 1 : b + 1; // 틀린 답이 처음 수와 같아지지 않게
+      const wrong = 10 + (b - o);
+      const right = r() < 0.4;
+      const said = right ? n - b : wrong;
+      return {
+        format: "number",
+        say: `자룡이가 ${n} ${MINUS} ${josa(b, "을", "를")} ${josa(said, "이라고", "라고")} 했어. ${said} + ${josa(b, "을", "를")} 계산해서 확인해 봐. 바른 답은 얼마일까?`,
+        text: `${n} ${MINUS} ${b} = ${said}? 덧셈으로 확인하고 바른 답을`,
+        scene: { kind: "number_sentence", text: `${n} ${MINUS} ${b} = ${said}` },
+        choices: null,
+        answer: String(n - b),
+        traps: right ? {} : { [String(wrong)]: "2-4-2:a" },
+        hints: [`괜찮아, 다시 보자. 뺄셈 답에 빼는 수를 더하면 처음 수 ${josa(n, "이", "가")} 되어야 해.`, `자룡이 답에 빼는 수를 더해서 ${josa(n, "이", "가")} 되는지 계산해 봐. 아니면 ${n}에서 ${josa(o, "을", "를")} 먼저 빼서 10을 만들어 다시 풀어.`],
+        reveal: right
+          ? `${said} + ${b} = ${n}. 자룡이 답이 맞아. ${n} ${MINUS} ${b} = ${josa(n - b, "이야", "야")}.`
+          : `${said} + ${b} = ${josa(said + b, "이라서", "라서")} ${josa(n, "이", "가")} 아니야. 바른 답은 ${josa(n - b, "이야", "야")}. ${n - b} + ${b} = ${n}.`,
+      };
+    },
+  ],
+  // 문제 만들기: 식에 맞는 이야기 고르기
+  "2-4-3": [
+    (r) => {
+      const sub = r() < 0.5;
+      const o = int(r, 1, 6);
+      const n = 10 + o;
+      const b = int(r, o + 1, 9);
+      const a = int(r, 11 - b, 9);
+      const expr = sub ? `${n} ${MINUS} ${b}` : `${a} + ${b}`;
+      const big = sub ? n : Math.max(a, b);
+      const small = sub ? b : Math.min(a, b);
+      const addStory = sub ? `사탕 ${n}개가 있는데 ${b}개를 더 받았어. 모두 몇 개?` : `사탕 ${a}개가 있는데 ${b}개를 더 받았어. 모두 몇 개?`;
+      const subStory = `사탕 ${big}개 중 ${small}개를 먹었어. 남은 것은 몇 개?`;
+      return {
+        format: "choose",
+        say: `${expr}에 맞는 이야기 문제를 만들려고 해. 어느 이야기가 알맞을까?`,
+        text: `${expr}에 맞는 이야기는?`,
+        scene: { kind: "number_sentence", text: expr },
+        choices: shuffled(r, [addStory, subStory]),
+        answer: sub ? subStory : addStory,
+        traps: sub ? { [addStory]: "2-4-3:a" } : {},
+        hints: ["괜찮아, 식을 다시 볼까? 더하기인지 빼기인지 먼저 봐.", sub ? "빼기는 줄어들거나 남은 것을 묻는 이야기야." : "더하기는 많아지거나 모두를 묻는 이야기야."],
+        reveal: sub ? `${josa(expr, "은", "는")} ${n}개에서 ${b}개가 줄어드는 이야기야. 먹고 남은 것을 묻는 이야기가 맞아.` : `${josa(expr, "은", "는")} ${a}개에 ${b}개가 더해지는 이야기야. 더 받아서 모두를 묻는 이야기가 맞아.`,
+      };
+    },
+  ],
+  // 자룡이에게 규칙 문제 내기: 규칙대로 바르게 늘어놓은 것 고르기
+  "2-5-2": [
+    (r) => {
+      const unit = pick(r, [["○", "○", "△"], ["□", "△", "△"], ["△", "□", "○"], ["○", "□", "□"]]);
+      const right = [...unit, ...unit].join("");
+      const rotated = [...unit, unit[1], unit[2], unit[0]].join("");
+      const lastOff = [...unit, unit[0], unit[1], unit[1] === unit[2] ? unit[0] : unit[1]].join("");
+      const choices = [...new Set([right, rotated, lastOff, [...unit, ...unit.slice().reverse()].join("")])].slice(0, 3);
+      return {
+        format: "choose",
+        say: `자룡이에게 규칙 문제를 내려고 해. ${unit.join("")} 묶음이 되풀이되도록 바르게 늘어놓은 것은 무엇일까?`,
+        text: `${unit.join("")} 묶음이 되풀이되는 것은?`,
+        scene: null,
+        choices: shuffled(r, choices),
+        answer: right,
+        traps: {},
+        hints: ["괜찮아, 하나씩 다시 볼까? 앞의 세 개와 뒤의 세 개를 나눠 봐.", "뒤의 세 개가 앞의 세 개와 똑같은 차례인지 확인해."],
+        reveal: `${unit.join("")}, ${unit.join("")}처럼 묶음이 똑같이 되풀이돼야 해. 그래서 ${right}.`,
+      };
+    },
+  ],
+  // 규칙 있는 수 배열 만들기
+  "2-5-3": [
+    (r) => {
+      if (r() < 0.5) {
+        const s = int(r, 1, 20);
+        const k = pick(r, [2, 3, 4, 5, 10]);
+        return {
+          format: "number",
+          say: `자룡이가 ${s}에서 시작해서 ${k}씩 커지는 수 배열을 만들려고 해. ${s}, ${s + k}, … 다섯째 수는 무엇일까?`,
+          text: `${s}에서 ${k}씩: ${s}, ${s + k}, □, □, □ 다섯째는?`,
+          scene: { kind: "number_sentence", text: `${s}, ${s + k}, □, □, □` },
+          choices: null,
+          answer: String(s + 4 * k),
+          traps: {},
+          hints: ["괜찮아, 차근차근 해 보자. 셋째 수부터 하나씩 구해.", `앞의 수에 ${josa(k, "을", "를")} 더하면 다음 수야. 다섯째까지 이어 가.`],
+          reveal: `${[0, 1, 2, 3, 4].map((i) => s + i * k).join(", ")}. 다섯째 수는 ${josa(s + 4 * k, "이야", "야")}.`,
+        };
+      }
+      const s = int(r, 1, 5) * 10 + int(r, 1, 6);
+      return {
+        format: "number",
+        say: `수 배열표에서 ${s}부터 오른쪽 아래로 한 칸씩 내려가며 수를 적었어. ${s}, ${s + 11}, ${s + 22}, 다음 수는 무엇일까?`,
+        text: `${s}, ${s + 11}, ${s + 22}, □`,
+        scene: { kind: "number_sentence", text: `${s}, ${s + 11}, ${s + 22}, □` },
+        choices: null,
+        answer: String(s + 33),
+        traps: { [String(s + 32)]: "2-5-3:a" },
+        hints: ["괜찮아, 이웃한 두 수가 얼마씩 커지는지 볼까?", "오른쪽 아래로 한 칸은 아래로 한 칸(10)과 오른쪽으로 한 칸(1)을 합친 거야."],
+        reveal: `오른쪽 아래로 한 칸마다 11씩 커져. ${s + 22} 다음은 ${josa(s + 33, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 어림하고 계산하기: 가장 가까운 몇십 고르기
+  "2-6-1": [
+    (r) => {
+      const ta = int(r, 1, 5);
+      const tb = int(r, 1, 8 - ta);
+      const oa = int(r, 0, 3);
+      const ob = int(r, 1, 4 - oa);
+      const a = ta * 10 + oa;
+      const b = tb * 10 + ob;
+      const T = (ta + tb) * 10;
+      return {
+        format: "choose",
+        say: `${a} + ${josa(b, "은", "는")} 어느 수에 가장 가까울까? 묶음끼리 먼저 더해서 어림해 봐.`,
+        text: `${a} + ${b}에 가장 가까운 수는?`,
+        scene: { kind: "number_sentence", text: `${a} + ${b}` },
+        choices: shuffled(r, [String(T), String(T + 10), String(T + 20)]),
+        answer: String(T),
+        traps: {},
+        hints: ["괜찮아, 낱개는 잠깐 두고 10개씩 묶음만 볼까?", "묶음끼리 더하면 몇십이 돼. 낱개는 모두 합쳐도 10이 안 돼."],
+        reveal: `묶음끼리 ${ta} + ${josa(tb, "이니까", "니까")} ${T}에 가까워. 계산하면 ${a} + ${b} = ${josa(a + b, "이야", "야")}.`,
+      };
+    },
+  ],
+  // 필요 없는 정보가 섞인 이야기
+  "2-6-3": [
+    (r) => {
+      const a = int(r, 4, 9) * 10 + int(r, 4, 9);
+      const b = int(r, 1, Math.floor(a / 10) - 1) * 10 + int(r, 0, 3);
+      const balls = int(r, 3, 9);
+      return {
+        format: "number",
+        say: `운동장에 학생이 ${a}명 있었어. 공은 ${balls}개 있었어. 그중 ${b}명이 교실로 들어갔어. 운동장에 남은 학생은 몇 명일까?`,
+        text: `학생 ${a}명, 공 ${balls}개, ${b}명이 들어감. 남은 학생은?`,
+        scene: null,
+        choices: null,
+        answer: String(a - b),
+        traps: { [String(a + b)]: "2-6-3:a" },
+        hints: ["괜찮아, 이야기를 다시 들어 볼까? 무엇을 묻는지, 필요 없는 수는 무엇인지 찾아봐.", "공의 수는 학생과 상관없어. 학생 수만 가지고 계산해."],
+        reveal: `공은 필요 없는 정보야. ${a} ${MINUS} ${b} = ${a - b}. 남은 학생은 ${a - b}명이야.`,
+      };
+    },
+  ],
 };
 
 // ───────────────────────── 만들기 ─────────────────────────

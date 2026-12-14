@@ -16,13 +16,14 @@ import { objectiveById } from "./curriculum";
 import { josa, seededRand, type Response, type ShapeKind, type Thing, type Verdict } from "./diagnosis";
 import { type ItemKind, type ItemLevel, type QuizItem, type Draft, type Bank, FAST_CHOOSE, FAST_MANIPULATE, FAST_STORY, YES, NO, THINGS, FOOD, NATIVE, COUNTER, SINO, ORD, SHAPE_NAME, SHAPE_FEATURE, int, pick, shuffled, byLevel, digits, ro, words, quoted, numChoices, countTraps, countHints, mistake, strategy, SIDE, type Side, other, groupsScene, compareHints, thingsHint } from "./item-kit";
 import { BANK_1 } from "./bank-1";
+import { BANK_2_A, BANK_2_B } from "./bank-2";
 
 export type { ItemKind, ItemLevel, Hints, QuizItem, PublicQuizItem } from "./item-kit";
 export { publicQuizItem } from "./item-kit";
 
 // ───────────────────────── 학습목표별 문제 틀 ─────────────────────────
 
-/** 0-1·1-1 단원. 1-2~1-5는 bank-1.ts */
+/** 0-1·1-1 단원. 1-2~1-5는 bank-1.ts, 2단계는 bank-2.ts */
 const START_BANKS: Record<string, Bank> = {
   // ── 0-1-1 5개까지 하나씩 세기 (오개념 a 빠뜨림, b 두 번 셈, c 순서 뒤섞임) ──
   "0-1-1": {
@@ -1317,7 +1318,7 @@ const START_BANKS: Record<string, Bank> = {
 
 
 /** 학습목표별 문제 틀 전체 */
-export const BANKS: Record<string, Bank> = { ...START_BANKS, ...BANK_1 };
+export const BANKS: Record<string, Bank> = { ...START_BANKS, ...BANK_1, ...BANK_2_A, ...BANK_2_B };
 
 // ───────────────────────── 만들기 ─────────────────────────
 
@@ -1481,5 +1482,6 @@ export function maxNumberForObjective(objectiveId: string): number {
   const o = objectiveById(objectiveId);
   if (o.stage === 0) return 5;
   if (o.stage === 1) return o.unit === 5 ? 50 : 9;
+  if (o.stage === 2) return 100;
   return 9999;
 }

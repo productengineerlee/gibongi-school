@@ -1540,7 +1540,7 @@ export const BANK_1: Record<string, Bank> = {
         return {
           format: "number",
           say: `${josa(n, "은", "는")} 10개씩 묶음 몇 개와 낱개 몇 개일까? ${askTens ? "10개씩 묶음의 수" : "낱개의 수"}를 눌러 줘.`,
-          text: `${n}: ${askTens ? "10개씩 묶음" : "낱개"}은 몇 개?`,
+          text: `${n}: ${askTens ? "10개씩 묶음은" : "낱개는"} 몇 개?`,
           scene: null,
           choices: null,
           answer: String(askTens ? t : o),
