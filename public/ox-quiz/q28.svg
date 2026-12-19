@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#FFF1E6"/>
+
+<g transform="translate(240 120) scale(1.05)">
+<ellipse cx="0" cy="66" rx="34" ry="34" fill="#B9773F"/><ellipse cx="0" cy="72" rx="20" ry="22" fill="#E3B47F"/>
+<circle cx="-27" cy="-30" r="12" fill="#B9773F"/><circle cx="-27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="27" cy="-30" r="12" fill="#B9773F"/><circle cx="27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="0" cy="0" r="38" fill="#B9773F"/>
+<ellipse cx="0" cy="10" rx="16" ry="12" fill="#E3B47F"/>
+<ellipse cx="0" cy="5" rx="5.5" ry="4" fill="#3B2414"/>
+<circle cx="-16" cy="-8" r="6" fill="#fff"/><circle cx="-16" cy="-7" r="3.2" fill="#3B2414"/><circle cx="16" cy="-8" r="6" fill="#fff"/><circle cx="16" cy="-7" r="3.2" fill="#3B2414"/><ellipse cx="0" cy="18" rx="4.5" ry="5.5" fill="#7A3B1A"/>
+<circle cx="-27" cy="8" r="5" fill="#F28B82" opacity=".55"/><circle cx="27" cy="8" r="5" fill="#F28B82" opacity=".55"/>
+</g>
+<g transform="translate(240 48)"><ellipse cx="0" cy="0" rx="20" ry="12" fill="#F2C29B"/><rect x="-10" y="-60" width="20" height="54" rx="10" fill="#F2C29B"/></g>
+<path d="M200 40 l-14 -8 M280 40 l14 -8" stroke="#F2994A" stroke-width="4" stroke-linecap="round"/>
+<g transform="translate(240 205)"><path d="M-12 0 a12 12 0 1 1 12 12 a20 20 0 1 1 -20 -20" stroke="#7A3B1A" stroke-width="3" fill="none"/></g>
+<g transform="translate(380 200) scale(0.9)"><circle cx="0" cy="0" r="22" fill="#fff" stroke="#F2994A" stroke-width="4"/><text x="0" y="10" font-size="30" font-weight="800" fill="#F2994A" text-anchor="middle">?</text></g>
+</g>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#FFF1F0"/>
+
+<g transform="translate(60 150) rotate(-12)"><rect width="150" height="90" rx="8" fill="#6D3B1F"/><rect x="8" y="8" width="30" height="21" rx="4" fill="#8A4B27"/><rect x="44" y="8" width="30" height="21" rx="4" fill="#8A4B27"/><rect x="80" y="8" width="30" height="21" rx="4" fill="#8A4B27"/><rect x="116" y="8" width="30" height="21" rx="4" fill="#8A4B27"/><rect x="8" y="35" width="30" height="21" rx="4" fill="#8A4B27"/><rect x="44" y="35" width="30" height="21" rx="4" fill="#8A4B27"/><rect x="80" y="35" width="30" height="21" rx="4" fill="#8A4B27"/><rect x="116" y="35" width="30" height="21" rx="4" fill="#8A4B27"/><rect x="8" y="62" width="30" height="21" rx="4" fill="#8A4B27"/><rect x="44" y="62" width="30" height="21" rx="4" fill="#8A4B27"/><rect x="80" y="62" width="30" height="21" rx="4" fill="#8A4B27"/><rect x="116" y="62" width="30" height="21" rx="4" fill="#8A4B27"/><rect x="-6" y="40" width="162" height="50" fill="#E53935"/><text x="75" y="72" font-size="18" font-weight="800" fill="#fff" text-anchor="middle">초콜릿</text></g>
+<g transform="translate(330 140) scale(0.95)">
+<ellipse cx="0" cy="66" rx="34" ry="34" fill="#B9773F"/><ellipse cx="0" cy="72" rx="20" ry="22" fill="#E3B47F"/>
+<circle cx="-27" cy="-30" r="12" fill="#B9773F"/><circle cx="-27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="27" cy="-30" r="12" fill="#B9773F"/><circle cx="27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="0" cy="0" r="38" fill="#B9773F"/>
+<ellipse cx="0" cy="10" rx="16" ry="12" fill="#E3B47F"/>
+<ellipse cx="0" cy="5" rx="5.5" ry="4" fill="#3B2414"/>
+<circle cx="-16" cy="-8" r="6" fill="#fff"/><circle cx="-16" cy="-7" r="3.2" fill="#3B2414"/><circle cx="16" cy="-8" r="6" fill="#fff"/><circle cx="16" cy="-7" r="3.2" fill="#3B2414"/><ellipse cx="0" cy="18" rx="4.5" ry="5.5" fill="#7A3B1A"/>
+<circle cx="-27" cy="8" r="5" fill="#F28B82" opacity=".55"/><circle cx="27" cy="8" r="5" fill="#F28B82" opacity=".55"/>
+</g>
+<ellipse cx="330" cy="200" rx="9" ry="6" fill="#E53935" opacity=".9"/>
+<g transform="translate(395 205)"><rect width="46" height="34" rx="6" fill="#fff" stroke="#BDBDBD" stroke-width="2"/><path d="M8 0 q15 -18 30 0" fill="#fff" stroke="#BDBDBD" stroke-width="2"/></g>
+<g transform="translate(240 70) scale(0.9)"><circle cx="0" cy="0" r="22" fill="#fff" stroke="#F2994A" stroke-width="4"/><text x="0" y="10" font-size="30" font-weight="800" fill="#F2994A" text-anchor="middle">?</text></g>
+</g>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#E8F5FB"/>
+<rect y="280" width="480" height="40" fill="#D7ECD0"/>
+<g transform="translate(110 200)"><ellipse rx="40" ry="60" fill="#263238"/><ellipse cy="10" rx="26" ry="44" fill="#fff"/><circle cy="-56" r="28" fill="#263238"/><circle cx="-10" cy="-60" r="5" fill="#fff"/><circle cx="10" cy="-60" r="5" fill="#fff"/><path d="M-8 -48 h16 l-8 10z" fill="#FFA000"/><ellipse cx="-40" cy="0" rx="10" ry="30" fill="#263238" transform="rotate(20 -40 0)"/><ellipse cx="-14" cy="62" rx="12" ry="5" fill="#FFA000"/><ellipse cx="14" cy="62" rx="12" ry="5" fill="#FFA000"/></g>
+<g transform="translate(260 160)"><ellipse cx="0" cy="40" rx="50" ry="36" fill="#5D4037"/><path d="M-30 30 q-20 -10 -30 10 q20 10 30 0z" fill="#fff"/><path d="M30 20 q8 -70 -4 -110" stroke="#F2C29B" stroke-width="12" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="-96" rx="16" ry="12" fill="#F2C29B"/><circle cx="26" cy="-100" r="3" fill="#222"/><path d="M36 -94 l14 4 l-14 4z" fill="#FFA000"/><path d="M-10 70 l-6 60 M14 70 l6 60" stroke="#F2C29B" stroke-width="8" stroke-linecap="round"/></g>
+<g transform="translate(390 240)"><ellipse rx="40" ry="32" fill="#8D6E63"/><circle cx="-30" cy="-14" r="18" fill="#8D6E63"/><path d="M-46 -10 l-40 18" stroke="#BCAAA4" stroke-width="4" stroke-linecap="round"/><circle cx="-34" cy="-18" r="3" fill="#222"/><path d="M-10 28 l-4 18 M14 28 l4 18" stroke="#BCAAA4" stroke-width="5" stroke-linecap="round"/></g>
+<text x="110" y="300" font-size="14" font-weight="800" fill="#5B3A12" text-anchor="middle">펭귄</text><text x="260" y="300" font-size="14" font-weight="800" fill="#5B3A12" text-anchor="middle">타조</text><text x="390" y="300" font-size="14" font-weight="800" fill="#5B3A12" text-anchor="middle">키위</text>
+</g>
+</svg>

@@ -483,6 +483,12 @@ function RevealView({ revealed, combo, gotStar, last, busy, onNext }: { revealed
         <button type="button" onClick={() => speak(revealed.explain)} className="mt-3 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--ink-soft)]">
           🔊 해설 듣기
         </button>
+        <p className="mt-3 text-xs text-[var(--ink-faint)]">
+          근거:{" "}
+          <a href={revealed.source.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-[var(--prime)]">
+            {revealed.source.title}
+          </a>
+        </p>
       </div>
       <BigButton onClick={onNext} disabled={busy}>
         {last ? "결과 보기" : "다음 문제"}

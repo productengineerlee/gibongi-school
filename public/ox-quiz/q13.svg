@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#22305A"/>
+
+<circle cx="390" cy="70" r="34" fill="#FFE9A8"/><circle cx="405.3" cy="59.8" r="30.6" fill="#22305A"/><polygon points="80.0,55.0 81.3,58.2 84.8,58.5 82.1,60.7 82.9,64.0 80.0,62.3 77.1,64.0 77.9,60.7 75.2,58.5 78.7,58.2" fill="#fff"/><polygon points="180.0,36.0 181.1,38.5 183.8,38.8 181.7,40.6 182.4,43.2 180.0,41.8 177.6,43.2 178.3,40.6 176.2,38.8 178.9,38.5" fill="#fff"/><polygon points="280.0,76.0 281.1,78.5 283.8,78.8 281.7,80.6 282.4,83.2 280.0,81.8 277.6,83.2 278.3,80.6 276.2,78.8 278.9,78.5" fill="#fff"/>
+<path d="M0 200 q30 -12 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 V320 H0z" fill="#2F5D8A"/><path d="M0 200 q30 -12 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0" fill="none" stroke="#5E8CBB" stroke-width="5"/>
+<path d="M0 290 q120 -30 240 0 t240 0 V320 H0z" fill="#E9D3A1"/>
+<g transform="translate(140 260)"><circle cx="0" cy="0" r="34" fill="#FF6B6B"/><circle cx="0" cy="0" r="16" fill="#E9D3A1"/><rect x="-6" y="-34" width="12" height="18" fill="#fff" transform="rotate(45)"/><rect x="-6" y="-34" width="12" height="18" fill="#fff" transform="rotate(135)"/><rect x="-6" y="-34" width="12" height="18" fill="#fff" transform="rotate(225)"/><rect x="-6" y="-34" width="12" height="18" fill="#fff" transform="rotate(315)"/></g>
+<g transform="translate(300 220)"><rect width="110" height="76" rx="10" fill="#fff"/><rect width="110" height="24" rx="10" fill="#E53935"/><rect y="14" width="110" height="10" fill="#E53935"/><text x="55" y="17" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">음력</text><text x="55" y="62" font-size="20" font-weight="800" fill="#333" text-anchor="middle">7월 15일</text></g>
+</g>
+</svg>

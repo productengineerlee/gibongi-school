@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#FFF0F0"/>
+
+<g transform="translate(200 140)"><ellipse rx="40" ry="16" fill="#5D4037"/><circle cx="-46" cy="-4" r="16" fill="#5D4037"/><line x1="-60" y1="0" x2="-100" y2="16" stroke="#3E2723" stroke-width="4" stroke-linecap="round"/><circle cx="-50" cy="-10" r="4" fill="#E53935"/>
+<ellipse cx="-4" cy="-34" rx="40" ry="16" fill="#E3F2FD" opacity=".85" transform="rotate(-20)"/><ellipse cx="14" cy="-30" rx="36" ry="14" fill="#E3F2FD" opacity=".85" transform="rotate(20)"/>
+<path d="M-20 12 l-16 40 M-20 12 l-4 44" stroke="#3E2723" stroke-width="3" fill="none"/><path d="M0 12 l-6 40 M0 12 l6 44" stroke="#3E2723" stroke-width="3" fill="none"/><path d="M20 12 l4 40 M20 12 l16 44" stroke="#3E2723" stroke-width="3" fill="none"/></g>
+<g transform="translate(360 210)"><path d="M0 -70 q44 56 44 86 a44 44 0 0 1 -88 0 q0 -30 44 -86z" fill="#E53935"/><text x="0" y="32" font-size="38" font-weight="800" fill="#fff" text-anchor="middle">O</text></g>
+<g transform="translate(80 250) scale(0.9)"><circle cx="0" cy="0" r="22" fill="#fff" stroke="#F2994A" stroke-width="4"/><text x="0" y="10" font-size="30" font-weight="800" fill="#F2994A" text-anchor="middle">?</text></g>
+</g>
+</svg>

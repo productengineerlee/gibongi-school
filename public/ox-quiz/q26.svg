@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#E6F4EA"/>
+<rect y="270" width="480" height="50" fill="#B5D99C"/>
+<g transform="translate(40 160)"><rect x="-6" y="40" width="12" height="70" fill="#7B5B3A"/><path d="M0 -40 l40 70 h-80z M0 -10 l46 70 h-92z" fill="#2E7D4F"/></g><g transform="translate(110 180)"><rect x="-6" y="40" width="12" height="70" fill="#7B5B3A"/><path d="M0 -40 l40 70 h-80z M0 -10 l46 70 h-92z" fill="#2E7D4F"/></g><g transform="translate(400 160)"><rect x="-6" y="40" width="12" height="70" fill="#7B5B3A"/><path d="M0 -40 l40 70 h-80z M0 -10 l46 70 h-92z" fill="#2E7D4F"/></g><g transform="translate(450 180)"><rect x="-6" y="40" width="12" height="70" fill="#7B5B3A"/><path d="M0 -40 l40 70 h-80z M0 -10 l46 70 h-92z" fill="#2E7D4F"/></g>
+<g transform="translate(300 140) scale(1.15)">
+<ellipse cx="0" cy="66" rx="34" ry="34" fill="#6D4C2F"/><ellipse cx="0" cy="72" rx="20" ry="22" fill="#A9805A"/>
+<circle cx="-27" cy="-30" r="12" fill="#6D4C2F"/><circle cx="-27" cy="-30" r="6" fill="#A9805A"/>
+<circle cx="27" cy="-30" r="12" fill="#6D4C2F"/><circle cx="27" cy="-30" r="6" fill="#A9805A"/>
+<circle cx="0" cy="0" r="38" fill="#6D4C2F"/>
+<ellipse cx="0" cy="10" rx="16" ry="12" fill="#A9805A"/>
+<ellipse cx="0" cy="5" rx="5.5" ry="4" fill="#3B2414"/>
+<circle cx="-16" cy="-8" r="6" fill="#fff"/><circle cx="-16" cy="-7" r="3.2" fill="#3B2414"/><circle cx="16" cy="-8" r="6" fill="#fff"/><circle cx="16" cy="-7" r="3.2" fill="#3B2414"/><ellipse cx="0" cy="18" rx="4.5" ry="5.5" fill="#7A3B1A"/>
+<circle cx="-27" cy="8" r="5" fill="#F28B82" opacity=".55"/><circle cx="27" cy="8" r="5" fill="#F28B82" opacity=".55"/>
+</g>
+<g transform="translate(140 260)"><ellipse cx="0" cy="0" rx="56" ry="14" fill="#5B9BD5"/><circle cx="-56" cy="-6" r="14" fill="#F2C29B"/><path d="M-62 -14 h12" stroke="#3B2414" stroke-width="2"/><text x="10" y="-26" font-size="14" font-weight="800" fill="#2E4A2E" text-anchor="middle">쿨쿨…?</text></g>
+</g>
+</svg>

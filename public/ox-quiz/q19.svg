@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#FFF0F3"/>
+
+<g transform="translate(70 230)"><path d="M0 -60 q34 44 34 70 a34 34 0 0 1 -68 0 q0 -26 34 -70z" fill="#E53935"/><ellipse cx="-12" cy="-6" rx="6" ry="12" fill="#fff" opacity=".45"/><text x="0" y="26" font-size="26" font-weight="800" fill="#fff" text-anchor="middle">A</text></g><g transform="translate(182 230)"><path d="M0 -60 q34 44 34 70 a34 34 0 0 1 -68 0 q0 -26 34 -70z" fill="#E53935"/><ellipse cx="-12" cy="-6" rx="6" ry="12" fill="#fff" opacity=".45"/><text x="0" y="26" font-size="26" font-weight="800" fill="#fff" text-anchor="middle">B</text></g><g transform="translate(294 230)"><path d="M0 -60 q34 44 34 70 a34 34 0 0 1 -68 0 q0 -26 34 -70z" fill="#E53935"/><ellipse cx="-12" cy="-6" rx="6" ry="12" fill="#fff" opacity=".45"/><text x="0" y="26" font-size="26" font-weight="800" fill="#fff" text-anchor="middle">O</text></g><g transform="translate(406 230)"><path d="M0 -60 q34 44 34 70 a34 34 0 0 1 -68 0 q0 -26 34 -70z" fill="#E53935"/><ellipse cx="-12" cy="-6" rx="6" ry="12" fill="#fff" opacity=".45"/><text x="0" y="26" font-size="22" font-weight="800" fill="#fff" text-anchor="middle">AB</text></g>
+<g transform="translate(240 70) scale(0.6)">
+
+<circle cx="-27" cy="-30" r="12" fill="#B9773F"/><circle cx="-27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="27" cy="-30" r="12" fill="#B9773F"/><circle cx="27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="0" cy="0" r="38" fill="#B9773F"/>
+<ellipse cx="0" cy="10" rx="16" ry="12" fill="#E3B47F"/>
+<ellipse cx="0" cy="5" rx="5.5" ry="4" fill="#3B2414"/>
+<circle cx="-16" cy="-8" r="6" fill="#fff"/><circle cx="-16" cy="-7" r="3.2" fill="#3B2414"/><circle cx="16" cy="-8" r="6" fill="#fff"/><circle cx="16" cy="-7" r="3.2" fill="#3B2414"/><ellipse cx="0" cy="18" rx="4.5" ry="5.5" fill="#7A3B1A"/>
+<circle cx="-27" cy="8" r="5" fill="#F28B82" opacity=".55"/><circle cx="27" cy="8" r="5" fill="#F28B82" opacity=".55"/>
+</g>
+<circle cx="320" cy="60" r="8" fill="#fff" stroke="#D1C4E9" stroke-width="2"/><circle cx="342" cy="40" r="12" fill="#fff" stroke="#D1C4E9" stroke-width="2"/>
+<g><rect x="360" y="10" width="110" height="40" rx="20" fill="#fff" stroke="#E2C99A" stroke-width="2.5"/>
+<path d="M384 49 l-14 16 l10 -16z" fill="#fff" stroke="#E2C99A" stroke-width="2.5" stroke-linejoin="round"/>
+<rect x="378" y="45" width="28" height="5" fill="#fff" transform="translate(-14 0)"/>
+<text x="415" y="35.4" font-size="15" font-weight="800" fill="#5B3A12" text-anchor="middle">내 생각은?</text></g>
+</g>
+</svg>

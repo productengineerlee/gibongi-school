@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#F1F8E9"/>
+
+<g transform="translate(170 150) scale(1.05)">
+<ellipse cx="0" cy="66" rx="34" ry="34" fill="#B9773F"/><ellipse cx="0" cy="72" rx="20" ry="22" fill="#E3B47F"/>
+<circle cx="-27" cy="-30" r="12" fill="#B9773F"/><circle cx="-27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="27" cy="-30" r="12" fill="#B9773F"/><circle cx="27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="0" cy="0" r="38" fill="#B9773F"/>
+<ellipse cx="0" cy="10" rx="16" ry="12" fill="#E3B47F"/>
+<ellipse cx="0" cy="5" rx="5.5" ry="4" fill="#3B2414"/>
+<circle cx="-16" cy="-8" r="6" fill="#fff"/><circle cx="-16" cy="-7" r="3.2" fill="#3B2414"/><circle cx="16" cy="-8" r="6" fill="#fff"/><circle cx="16" cy="-7" r="3.2" fill="#3B2414"/><ellipse cx="0" cy="18" rx="4.5" ry="5.5" fill="#7A3B1A"/>
+<circle cx="-27" cy="8" r="5" fill="#F28B82" opacity=".55"/><circle cx="27" cy="8" r="5" fill="#F28B82" opacity=".55"/>
+</g>
+<circle cx="164" cy="160" r="4" fill="#A5D6A7"/>
+<g transform="translate(320 140)"><rect x="-40" y="-30" width="80" height="70" rx="8" fill="#fff" stroke="#BDBDBD" stroke-width="3"/><path d="M-40 -30 q40 -30 80 0" fill="#fff" stroke="#BDBDBD" stroke-width="3"/></g>
+<g transform="translate(380 230)"><circle r="16" fill="#81C784"/><line x1="0" y1="0" x2="24" y2="0" stroke="#81C784" stroke-width="3"/><line x1="0" y1="0" x2="12.967255340835354" y2="20.195303635389514" stroke="#81C784" stroke-width="3"/><line x1="0" y1="0" x2="-9.987524077131418" y2="21.82313824381636" stroke="#81C784" stroke-width="3"/><line x1="0" y1="0" x2="-23.75981991841069" y2="3.386880193436813" stroke="#81C784" stroke-width="3"/><line x1="0" y1="0" x2="-15.687446900726687" y2="-18.163259887390275" stroke="#81C784" stroke-width="3"/><line x1="0" y1="0" x2="6.80789245111743" y2="-23.014182591915322" stroke="#81C784" stroke-width="3"/><circle cx="-5" cy="-3" r="2.5" fill="#222"/><circle cx="5" cy="-3" r="2.5" fill="#222"/></g><g transform="translate(420 180)"><circle r="16" fill="#BA68C8"/><line x1="0" y1="0" x2="24" y2="0" stroke="#BA68C8" stroke-width="3"/><line x1="0" y1="0" x2="12.967255340835354" y2="20.195303635389514" stroke="#BA68C8" stroke-width="3"/><line x1="0" y1="0" x2="-9.987524077131418" y2="21.82313824381636" stroke="#BA68C8" stroke-width="3"/><line x1="0" y1="0" x2="-23.75981991841069" y2="3.386880193436813" stroke="#BA68C8" stroke-width="3"/><line x1="0" y1="0" x2="-15.687446900726687" y2="-18.163259887390275" stroke="#BA68C8" stroke-width="3"/><line x1="0" y1="0" x2="6.80789245111743" y2="-23.014182591915322" stroke="#BA68C8" stroke-width="3"/><circle cx="-5" cy="-3" r="2.5" fill="#222"/><circle cx="5" cy="-3" r="2.5" fill="#222"/></g><g transform="translate(330 250)"><circle r="16" fill="#4FC3F7"/><line x1="0" y1="0" x2="24" y2="0" stroke="#4FC3F7" stroke-width="3"/><line x1="0" y1="0" x2="12.967255340835354" y2="20.195303635389514" stroke="#4FC3F7" stroke-width="3"/><line x1="0" y1="0" x2="-9.987524077131418" y2="21.82313824381636" stroke="#4FC3F7" stroke-width="3"/><line x1="0" y1="0" x2="-23.75981991841069" y2="3.386880193436813" stroke="#4FC3F7" stroke-width="3"/><line x1="0" y1="0" x2="-15.687446900726687" y2="-18.163259887390275" stroke="#4FC3F7" stroke-width="3"/><line x1="0" y1="0" x2="6.80789245111743" y2="-23.014182591915322" stroke="#4FC3F7" stroke-width="3"/><circle cx="-5" cy="-3" r="2.5" fill="#222"/><circle cx="5" cy="-3" r="2.5" fill="#222"/></g>
+</g>
+</svg>

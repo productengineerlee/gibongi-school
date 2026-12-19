@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#E0F7FA"/>
+
+<g transform="translate(110 200)"><path d="M-50 0 h100 l-14 70 h-72z" fill="#fff" stroke="#BDBDBD" stroke-width="3"/><path d="M-56 0 q56 -110 112 0z" fill="#F5F5F5" stroke="#E0E0E0" stroke-width="2"/><path d="M-40 -6 q40 -70 80 0 q-40 16 -80 0z" fill="#E53935" opacity=".85"/><text x="0" y="50" font-size="16" font-weight="800" fill="#555" text-anchor="middle">딸기</text></g><g transform="translate(240 200)"><path d="M-50 0 h100 l-14 70 h-72z" fill="#fff" stroke="#BDBDBD" stroke-width="3"/><path d="M-56 0 q56 -110 112 0z" fill="#F5F5F5" stroke="#E0E0E0" stroke-width="2"/><path d="M-40 -6 q40 -70 80 0 q-40 16 -80 0z" fill="#43A047" opacity=".85"/><text x="0" y="50" font-size="16" font-weight="800" fill="#555" text-anchor="middle">멜론</text></g><g transform="translate(370 200)"><path d="M-50 0 h100 l-14 70 h-72z" fill="#fff" stroke="#BDBDBD" stroke-width="3"/><path d="M-56 0 q56 -110 112 0z" fill="#F5F5F5" stroke="#E0E0E0" stroke-width="2"/><path d="M-40 -6 q40 -70 80 0 q-40 16 -80 0z" fill="#FDD835" opacity=".85"/><text x="0" y="50" font-size="16" font-weight="800" fill="#555" text-anchor="middle">레몬</text></g>
+<g transform="translate(240 60) scale(0.9)"><circle cx="0" cy="0" r="22" fill="#fff" stroke="#F2994A" stroke-width="4"/><text x="0" y="10" font-size="30" font-weight="800" fill="#F2994A" text-anchor="middle">?</text></g><text x="130" y="70" font-size="20" font-weight="800" fill="#F2994A" text-anchor="middle">같은 맛?</text>
+</g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#F3F7EC"/>
+<rect y="300" width="480" height="20" fill="#C5B08A"/>
+<g transform="translate(240 300)"><path d="M-90 0 q-10 -110 90 -120 q100 10 90 120z" fill="#8E244D"/><path d="M-60 0 q0 -80 60 -90 q60 10 60 90z" fill="#B23A68"/><path d="M-14 -100 q14 -150 28 0z" fill="#C8B273"/><path d="M-120 0 q30 -40 60 -10 M120 0 q-30 -40 -60 -10" stroke="#5E8C3A" stroke-width="12" fill="none" stroke-linecap="round"/></g>
+<path d="M150 120 q10 -12 0 -24 q-10 -12 0 -24" stroke="#8BC34A" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M330 110 q10 -12 0 -24 q-10 -12 0 -24" stroke="#8BC34A" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M360 170 q10 -12 0 -24 q-10 -12 0 -24" stroke="#8BC34A" stroke-width="4" fill="none" stroke-linecap="round"/>
+<g transform="translate(390 70)"><ellipse rx="12" ry="8" fill="#37474F"/><ellipse cx="-6" cy="-8" rx="8" ry="5" fill="#E3F2FD" opacity=".9"/><ellipse cx="6" cy="-8" rx="8" ry="5" fill="#E3F2FD" opacity=".9"/><circle cx="-10" cy="0" r="5" fill="#B71C1C"/></g>
+<g transform="translate(80 220) scale(0.55)">
+<ellipse cx="0" cy="66" rx="34" ry="34" fill="#B9773F"/><ellipse cx="0" cy="72" rx="20" ry="22" fill="#E3B47F"/>
+<circle cx="-27" cy="-30" r="12" fill="#B9773F"/><circle cx="-27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="27" cy="-30" r="12" fill="#B9773F"/><circle cx="27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="0" cy="0" r="38" fill="#B9773F"/>
+<ellipse cx="0" cy="10" rx="16" ry="12" fill="#E3B47F"/>
+<ellipse cx="0" cy="5" rx="5.5" ry="4" fill="#3B2414"/>
+<circle cx="-16" cy="-8" r="6" fill="#fff"/><circle cx="-16" cy="-7" r="3.2" fill="#3B2414"/><circle cx="16" cy="-8" r="6" fill="#fff"/><circle cx="16" cy="-7" r="3.2" fill="#3B2414"/><ellipse cx="0" cy="18" rx="4.5" ry="5.5" fill="#7A3B1A"/>
+<circle cx="-27" cy="8" r="5" fill="#F28B82" opacity=".55"/><circle cx="27" cy="8" r="5" fill="#F28B82" opacity=".55"/>
+</g><path d="M70 226 h20" stroke="#3B2414" stroke-width="3"/>
+</g>
+</svg>

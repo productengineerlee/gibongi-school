@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#5AAEE0"/>
+
+<path d="M0 40 q30 -12 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 V320 H0z" fill="#6CB8E6"/><path d="M0 40 q30 -12 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0" fill="none" stroke="#9FD6F5" stroke-width="5"/>
+<rect y="40" width="480" height="280" fill="#5AAEE0"/>
+<g transform="translate(130 140)"><path d="M0 -70 l30 40 v60 h-60 v-60z" fill="#F4A7A0"/><ellipse cx="0" cy="10" rx="30" ry="40" fill="#F4A7A0"/><path d="M-24 46 q-8 30 -12 56" stroke="#F4A7A0" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-12 46 q-4 30 -6 56" stroke="#F4A7A0" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M0 46 q0 30 0 56" stroke="#F4A7A0" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M12 46 q4 30 6 56" stroke="#F4A7A0" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M24 46 q8 30 12 56" stroke="#F4A7A0" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="-10" cy="6" r="5" fill="#222"/><circle cx="10" cy="6" r="5" fill="#222"/></g>
+<ellipse cx="130" cy="260" rx="26" ry="20" fill="#1E1E2E"/>
+<g transform="translate(350 140)"><ellipse cx="0" cy="-10" rx="44" ry="40" fill="#E9785F"/><path d="M-36 20 q-36 40 -46.800000000000004 70" stroke="#E9785F" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M-18 20 q-18 40 -23.400000000000002 70" stroke="#E9785F" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M0 20 q0 40 0 70" stroke="#E9785F" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M18 20 q18 40 23.400000000000002 70" stroke="#E9785F" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M36 20 q36 40 46.800000000000004 70" stroke="#E9785F" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="-14" cy="-6" r="6" fill="#222"/><circle cx="14" cy="-6" r="6" fill="#222"/></g>
+<circle cx="310" cy="262" r="22" fill="#1E1E2E" opacity="0.55"/><circle cx="332" cy="274" r="21" fill="#1E1E2E" opacity="0.48000000000000004"/><circle cx="354" cy="262" r="20" fill="#1E1E2E" opacity="0.41000000000000003"/><circle cx="376" cy="274" r="19" fill="#1E1E2E" opacity="0.34"/><circle cx="398" cy="262" r="18" fill="#1E1E2E" opacity="0.27"/>
+<text x="130" y="305" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">오징어</text><text x="350" y="305" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">문어</text>
+</g>
+</svg>

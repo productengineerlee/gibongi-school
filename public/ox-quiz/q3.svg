@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#DDF1FF"/>
+
+<g transform="translate(60 50) scale(0.9)" fill="#fff"><circle cx="0" cy="0" r="20"/><circle cx="24" cy="-10" r="24"/><circle cx="50" cy="0" r="20"/><rect x="0" y="0" width="50" height="20"/></g><g transform="translate(330 40) scale(0.8)" fill="#fff"><circle cx="0" cy="0" r="20"/><circle cx="24" cy="-10" r="24"/><circle cx="50" cy="0" r="20"/><rect x="0" y="0" width="50" height="20"/></g><path d="M0 130 q30 -12 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 V320 H0z" fill="#7CC7EE"/><path d="M0 130 q30 -12 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0" fill="none" stroke="#A9DDF5" stroke-width="5"/>
+<g transform="translate(240 210)"><ellipse cx="0" cy="0" rx="150" ry="52" fill="#4F86C6"/><path d="M140 -6 l46 -30 v68z" fill="#4F86C6"/><ellipse cx="-20" cy="22" rx="120" ry="24" fill="#BFD9F2"/><circle cx="-110" cy="-10" r="6" fill="#1D2B4A"/><path d="M-130 14 q20 10 40 4" stroke="#1D2B4A" stroke-width="3" fill="none"/><path d="M-60 -52 q-6 -24 6 -40 M-60 -52 q8 -26 -2 -44" stroke="#BFE7FF" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+<rect x="70" y="282" width="340" height="12" rx="6" fill="#FFD54A"/><rect x="78" y="282" width="3" height="12" fill="#B08A00"/><rect x="118" y="282" width="3" height="12" fill="#B08A00"/><rect x="158" y="282" width="3" height="12" fill="#B08A00"/><rect x="198" y="282" width="3" height="12" fill="#B08A00"/><rect x="238" y="282" width="3" height="12" fill="#B08A00"/><rect x="278" y="282" width="3" height="12" fill="#B08A00"/><rect x="318" y="282" width="3" height="12" fill="#B08A00"/><rect x="358" y="282" width="3" height="12" fill="#B08A00"/><rect x="398" y="282" width="3" height="12" fill="#B08A00"/>
+<g transform="translate(420 90) scale(1.1)"><circle cx="0" cy="0" r="22" fill="#fff" stroke="#F2994A" stroke-width="4"/><text x="0" y="10" font-size="30" font-weight="800" fill="#F2994A" text-anchor="middle">?</text></g>
+</g>
+</svg>

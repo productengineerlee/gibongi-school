@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#F3EEFF"/>
+
+<g transform="translate(240 120)">
+<rect x="-6" y="0" width="12" height="150" fill="#9E7B4F"/><rect x="-70" y="150" width="140" height="16" rx="6" fill="#9E7B4F"/>
+<rect x="-150" y="-6" width="300" height="12" rx="6" fill="#C9A26B"/><circle cx="0" cy="0" r="12" fill="#E0B94F"/>
+<path d="M-130 6 l-30 70 h60z M130 6 l-30 70 h60z" fill="none" stroke="#9E7B4F" stroke-width="3"/>
+<ellipse cx="-130" cy="78" rx="44" ry="10" fill="#C9A26B"/><ellipse cx="130" cy="78" rx="44" ry="10" fill="#C9A26B"/>
+<g transform="translate(-130 40)"><path d="M0 30 c-30 -20 -24 -50 0 -36 c24 -14 30 16 0 36z" fill="#FFB6C8" opacity=".85"/><polygon points="-24.0,-25.0 -22.1,-20.5 -17.3,-20.2 -21.0,-17.0 -19.9,-12.3 -24.0,-14.8 -28.1,-12.3 -27.0,-17.0 -30.7,-20.2 -25.9,-20.5" fill="#FFE48A"/><polygon points="26.0,-16.0 27.6,-12.2 31.7,-11.9 28.6,-9.2 29.5,-5.1 26.0,-7.3 22.5,-5.1 23.4,-9.2 20.3,-11.9 24.4,-12.2" fill="#FFE48A"/></g>
+<g transform="translate(130 56)"><rect x="-22" y="-8" width="44" height="22" rx="4" fill="#78909C"/><text x="0" y="9" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">21g</text></g>
+</g>
+<g transform="translate(420 60) scale(0.9)"><circle cx="0" cy="0" r="22" fill="#fff" stroke="#F2994A" stroke-width="4"/><text x="0" y="10" font-size="30" font-weight="800" fill="#F2994A" text-anchor="middle">?</text></g>
+</g>
+</svg>

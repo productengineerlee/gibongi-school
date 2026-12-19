@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#4A5773"/>
+
+<g transform="translate(120 40) scale(1.4)" fill="#6B7A99"><circle cx="0" cy="0" r="20"/><circle cx="24" cy="-10" r="24"/><circle cx="50" cy="0" r="20"/><rect x="0" y="0" width="50" height="20"/></g><g transform="translate(260 30) scale(1.2)" fill="#7C8BA8"><circle cx="0" cy="0" r="20"/><circle cx="24" cy="-10" r="24"/><circle cx="50" cy="0" r="20"/><rect x="0" y="0" width="50" height="20"/></g>
+<path d="M240 60 l-30 60 h28 l-24 56 l60 -76 h-30 l26 -40z" fill="#FFE14D" stroke="#F2B705" stroke-width="3"/>
+<path d="M0 170 q30 -12 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 V320 H0z" fill="#3E7CB1"/><path d="M0 170 q30 -12 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0" fill="none" stroke="#7FB6E0" stroke-width="5"/>
+<path d="M200 176 q40 -14 80 0" stroke="#FFE14D" stroke-width="3" fill="none" opacity=".8"/>
+<g transform="translate(150 250) scale(1 1)"><ellipse cx="0" cy="0" rx="22" ry="13" fill="#F7A541"/><path d="M18 0 l18 -12 v24z" fill="#F7A541"/><circle cx="-10" cy="-3" r="3" fill="#2B2B2B"/><path d="M-2 -8 q5 8 0 16" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/></g><g transform="translate(330 270) scale(-0.9 0.9)"><ellipse cx="0" cy="0" rx="22" ry="13" fill="#FF7F7F"/><path d="M18 0 l18 -12 v24z" fill="#FF7F7F"/><circle cx="-10" cy="-3" r="3" fill="#2B2B2B"/><path d="M-2 -8 q5 8 0 16" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/></g><g transform="translate(240 295) scale(0.7 0.7)"><ellipse cx="0" cy="0" rx="22" ry="13" fill="#8BD3DD"/><path d="M18 0 l18 -12 v24z" fill="#8BD3DD"/><circle cx="-10" cy="-3" r="3" fill="#2B2B2B"/><path d="M-2 -8 q5 8 0 16" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/></g>
+</g>
+</svg>

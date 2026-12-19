@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#FFF3EE"/>
+
+<g transform="translate(240 190)"><rect x="-70" y="-10" width="140" height="110" rx="40" fill="#F2C29B"/><rect x="-64" y="-85" width="28" height="100" rx="14" fill="#F2C29B"/><path d="M-58 -35 h16" stroke="#D99A6C" stroke-width="2.5"/><rect x="-32" y="-95" width="28" height="100" rx="14" fill="#F2C29B"/><path d="M-26 -45 h16" stroke="#D99A6C" stroke-width="2.5"/><rect x="0" y="-95" width="28" height="100" rx="14" fill="#F2C29B"/><path d="M6 -45 h16" stroke="#D99A6C" stroke-width="2.5"/><rect x="32" y="-85" width="28" height="100" rx="14" fill="#F2C29B"/><path d="M38 -35 h16" stroke="#D99A6C" stroke-width="2.5"/><rect x="56" y="-4" width="60" height="28" rx="14" fill="#F2C29B" transform="rotate(-30 56 -4)"/></g>
+<text x="150" y="80" font-size="34" font-weight="800" fill="#E57373" text-anchor="middle">뚝!</text><text x="340" y="70" font-size="28" font-weight="800" fill="#E57373" text-anchor="middle">뚝!</text>
+<path d="M120 100 l-12 -12 M126 96 l4 -16 M114 104 l-16 0" stroke="#E57373" stroke-width="3" stroke-linecap="round"/><path d="M360 90 l-12 -12 M366 86 l4 -16 M354 94 l-16 0" stroke="#E57373" stroke-width="3" stroke-linecap="round"/>
+</g>
+</svg>

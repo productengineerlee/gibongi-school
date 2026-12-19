@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#FFFDE7"/>
+
+<g transform="translate(120 250)"><circle r="18" fill="#FF8A80"/><circle r="6" fill="#E53935"/></g><g transform="translate(360 250)"><circle r="18" fill="#FF8A80"/><circle r="6" fill="#E53935"/></g>
+<g transform="translate(240 130)"><ellipse cx="0" cy="0" rx="70" ry="50" fill="#FFD54A"/><rect x="-42" y="-48" width="16" height="96" fill="#3B2414"/><rect x="-8" y="-48" width="16" height="96" fill="#3B2414"/><rect x="26" y="-48" width="16" height="96" fill="#3B2414"/><path d="M68 0 l26 6 l-26 6z" fill="#3B2414"/><circle cx="-70" cy="-6" r="30" fill="#3B2414"/><circle cx="-80" cy="-12" r="7" fill="#fff"/><circle cx="-80" cy="-12" r="3" fill="#222"/>
+<ellipse cx="-10" cy="-60" rx="34" ry="22" fill="#E3F2FD" opacity=".9"/><ellipse cx="30" cy="-58" rx="30" ry="20" fill="#E3F2FD" opacity=".9"/></g>
+<text x="120" y="296" font-size="16" font-weight="800" fill="#5B3A12" text-anchor="middle">1번</text><text x="360" y="296" font-size="16" font-weight="800" fill="#5B3A12" text-anchor="middle">2번</text>
+</g>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#FFF0F5"/>
+
+<g transform="translate(170 130) scale(1)">
+<ellipse cx="0" cy="66" rx="34" ry="34" fill="#B9773F"/><ellipse cx="0" cy="72" rx="20" ry="22" fill="#E3B47F"/>
+<circle cx="-27" cy="-30" r="12" fill="#B9773F"/><circle cx="-27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="27" cy="-30" r="12" fill="#B9773F"/><circle cx="27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="0" cy="0" r="38" fill="#B9773F"/>
+<ellipse cx="0" cy="10" rx="16" ry="12" fill="#E3B47F"/>
+<ellipse cx="0" cy="5" rx="5.5" ry="4" fill="#3B2414"/>
+<circle cx="-16" cy="-8" r="6" fill="#fff"/><circle cx="-16" cy="-7" r="3.2" fill="#3B2414"/><circle cx="16" cy="-8" r="6" fill="#fff"/><circle cx="16" cy="-7" r="3.2" fill="#3B2414"/><ellipse cx="0" cy="18" rx="4.5" ry="5.5" fill="#7A3B1A"/>
+<circle cx="-27" cy="8" r="5" fill="#F28B82" opacity=".55"/><circle cx="27" cy="8" r="5" fill="#F28B82" opacity=".55"/>
+</g>
+<g transform="translate(170 205)"><path d="M0 18 c-26 -16 -22 -40 0 -28 c22 -12 26 12 0 28z" fill="#E53935"/></g>
+<path d="M130 205 q-10 -10 -20 0 M210 205 q10 -10 20 0" stroke="#E53935" stroke-width="3" fill="none" stroke-linecap="round"/>
+<text x="300" y="120" font-size="30" font-weight="800" fill="#E57373" text-anchor="middle">두근</text><text x="330" y="170" font-size="24" font-weight="800" fill="#EF9A9A" text-anchor="middle">두근</text>
+<path d="M380 80 c-14 -9 -12 -22 0 -15 c12 -7 14 7 0 15z" fill="#F48FB1"/><path d="M420 230 c-14 -9 -12 -22 0 -15 c12 -7 14 7 0 15z" fill="#F48FB1"/><path d="M300 250 c-14 -9 -12 -22 0 -15 c12 -7 14 7 0 15z" fill="#F48FB1"/>
+<g transform="translate(410 130) scale(0.8)"><circle cx="0" cy="0" r="22" fill="#fff" stroke="#F2994A" stroke-width="4"/><text x="0" y="10" font-size="30" font-weight="800" fill="#F2994A" text-anchor="middle">?</text></g>
+</g>
+</svg>

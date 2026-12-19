@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#F5F9FF"/>
+
+<g transform="translate(130 140) scale(0.9)">
+<ellipse cx="0" cy="66" rx="34" ry="34" fill="#B9773F"/><ellipse cx="0" cy="72" rx="20" ry="22" fill="#E3B47F"/>
+<circle cx="-27" cy="-30" r="12" fill="#B9773F"/><circle cx="-27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="27" cy="-30" r="12" fill="#B9773F"/><circle cx="27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="0" cy="0" r="38" fill="#B9773F"/>
+<ellipse cx="0" cy="10" rx="16" ry="12" fill="#E3B47F"/>
+<ellipse cx="0" cy="5" rx="5.5" ry="4" fill="#3B2414"/>
+<path d="M-22 -6 q6 5 12 0 M10 -6 q6 5 12 0" stroke="#3B2414" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-6 15 q6 6 12 0" stroke="#3B2414" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<circle cx="-27" cy="8" r="5" fill="#F28B82" opacity=".55"/><circle cx="27" cy="8" r="5" fill="#F28B82" opacity=".55"/>
+</g><rect x="104" y="148" width="52" height="30" rx="8" fill="#E3F2FD" stroke="#90CAF9" stroke-width="2"/>
+<path d="M160 150 l40 -10 M160 160 l46 4 M160 170 l38 16" stroke="#BDBDBD" stroke-width="3" stroke-linecap="round"/>
+<g transform="translate(360 150) scale(0.9)">
+<ellipse cx="0" cy="66" rx="34" ry="34" fill="#B9773F"/><ellipse cx="0" cy="72" rx="20" ry="22" fill="#E3B47F"/>
+<circle cx="-27" cy="-30" r="12" fill="#B9773F"/><circle cx="-27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="27" cy="-30" r="12" fill="#B9773F"/><circle cx="27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="0" cy="0" r="38" fill="#B9773F"/>
+<ellipse cx="0" cy="10" rx="16" ry="12" fill="#E3B47F"/>
+<ellipse cx="0" cy="5" rx="5.5" ry="4" fill="#3B2414"/>
+<circle cx="-16" cy="-8" r="6" fill="#fff"/><circle cx="-16" cy="-7" r="3.2" fill="#3B2414"/><circle cx="16" cy="-8" r="6" fill="#fff"/><circle cx="16" cy="-7" r="3.2" fill="#3B2414"/><ellipse cx="0" cy="18" rx="4.5" ry="5.5" fill="#7A3B1A"/>
+<circle cx="-27" cy="8" r="5" fill="#F28B82" opacity=".55"/><circle cx="27" cy="8" r="5" fill="#F28B82" opacity=".55"/>
+</g>
+<g transform="translate(230 110)"><circle r="13" fill="#81C784"/><line x1="0" y1="0" x2="20" y2="0" stroke="#81C784" stroke-width="3"/><line x1="0" y1="0" x2="5.349976572491747" y2="19.27116370834386" stroke="#81C784" stroke-width="3"/><line x1="0" y1="0" x2="-17.137775067378946" y2="10.310027436429284" stroke="#81C784" stroke-width="3"/><line x1="0" y1="0" x2="-14.518646084002798" y2="-13.755323183679483" stroke="#81C784" stroke-width="3"/><line x1="0" y1="0" x2="9.370333426007543" y2="-17.66909311440306" stroke="#81C784" stroke-width="3"/></g><g transform="translate(260 170)"><circle r="13" fill="#BA68C8"/><line x1="0" y1="0" x2="20" y2="0" stroke="#BA68C8" stroke-width="3"/><line x1="0" y1="0" x2="5.349976572491747" y2="19.27116370834386" stroke="#BA68C8" stroke-width="3"/><line x1="0" y1="0" x2="-17.137775067378946" y2="10.310027436429284" stroke="#BA68C8" stroke-width="3"/><line x1="0" y1="0" x2="-14.518646084002798" y2="-13.755323183679483" stroke="#BA68C8" stroke-width="3"/><line x1="0" y1="0" x2="9.370333426007543" y2="-17.66909311440306" stroke="#BA68C8" stroke-width="3"/></g><g transform="translate(290 120)"><circle r="13" fill="#4FC3F7"/><line x1="0" y1="0" x2="20" y2="0" stroke="#4FC3F7" stroke-width="3"/><line x1="0" y1="0" x2="5.349976572491747" y2="19.27116370834386" stroke="#4FC3F7" stroke-width="3"/><line x1="0" y1="0" x2="-17.137775067378946" y2="10.310027436429284" stroke="#4FC3F7" stroke-width="3"/><line x1="0" y1="0" x2="-14.518646084002798" y2="-13.755323183679483" stroke="#4FC3F7" stroke-width="3"/><line x1="0" y1="0" x2="9.370333426007543" y2="-17.66909311440306" stroke="#4FC3F7" stroke-width="3"/></g>
+<text x="130" y="290" font-size="20" font-weight="800" fill="#64B5F6" text-anchor="middle">에취!</text><g transform="translate(420 60) scale(0.8)"><circle cx="0" cy="0" r="22" fill="#fff" stroke="#F2994A" stroke-width="4"/><text x="0" y="10" font-size="30" font-weight="800" fill="#F2994A" text-anchor="middle">?</text></g>
+</g>
+</svg>

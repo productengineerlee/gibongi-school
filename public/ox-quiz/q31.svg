@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#3D7FA8"/>
+
+<path d="M90 320 q30 -80 -10 -170 q30 20 20 60" stroke="#6B7F2A" stroke-width="26" fill="none" stroke-linecap="round"/><path d="M160 320 q20 -80 -4 -180 q30 20 20 60" stroke="#6B7F2A" stroke-width="23" fill="none" stroke-linecap="round"/><path d="M240 320 q10 -80 2 -190 q30 20 20 60" stroke="#6B7F2A" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M320 320 q0 -80 8 -200 q30 20 20 60" stroke="#6B7F2A" stroke-width="17" fill="none" stroke-linecap="round"/>
+<g transform="translate(400 80) scale(-0.8 0.8)"><ellipse cx="0" cy="0" rx="22" ry="13" fill="#FFB74D"/><path d="M18 0 l18 -12 v24z" fill="#FFB74D"/><circle cx="-10" cy="-3" r="3" fill="#2B2B2B"/><path d="M-2 -8 q5 8 0 16" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/></g>
+<g transform="translate(400 250)"><path d="M-60 -10 h120 q-6 60 -60 60 q-54 0 -60 -60z" fill="#fff" stroke="#BDBDBD" stroke-width="3"/><ellipse cx="0" cy="-10" rx="60" ry="10" fill="#F3D28B"/><path d="M-20 -16 q8 -12 0 -24" stroke="#BDBDBD" stroke-width="3" fill="none"/><path d="M0 -30 q8 -12 0 -24" stroke="#BDBDBD" stroke-width="3" fill="none"/><path d="M20 -16 q8 -12 0 -24" stroke="#BDBDBD" stroke-width="3" fill="none"/></g>
+<circle cx="200" cy="70" r="6" fill="#fff" fill-opacity=".6"/><circle cx="260" cy="40" r="6" fill="#fff" fill-opacity=".6"/><circle cx="340" cy="160" r="6" fill="#fff" fill-opacity=".6"/>
+</g>
+</svg>

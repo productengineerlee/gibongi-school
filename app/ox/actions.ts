@@ -66,7 +66,7 @@ export async function startOxRound(childId: string, size: number, retryOf?: stri
   return { ok: true, roundId: round.id, size: round.size, mode, questions };
 }
 
-export type OxReveal = { ok: true; correct: boolean; answer: OxChoice; explain: string } | Fail;
+export type OxReveal = { ok: true; correct: boolean; answer: OxChoice; explain: string; source: { title: string; url: string } } | Fail;
 
 const REASON_MAX = 300;
 
@@ -93,9 +93,9 @@ export async function answerOx(roundId: string, questionId: number, choice: stri
   if (saved === "duplicate") {
     // 두 번 눌렀을 때: 처음 낸 답으로 정답을 보여 준다
     const first = (await roundAnswers(gate, round.id)).find((a) => a.question_id === questionId);
-    return { ok: true, correct: first?.correct ?? correct, answer, explain: q.explain };
+    return { ok: true, correct: first?.correct ?? correct, answer, explain: q.explain, source: q.source };
   }
-  return { ok: true, correct, answer, explain: q.explain };
+  return { ok: true, correct, answer, explain: q.explain, source: q.source };
 }
 
 export type OxFinish =

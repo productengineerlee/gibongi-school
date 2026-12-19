@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#EEF4F8"/>
+
+<rect x="40" y="220" width="400" height="16" rx="6" fill="#A1887F"/>
+<g transform="translate(150 140)"><rect x="-40" y="-40" width="80" height="70" rx="14" fill="#B0BEC5"/><rect x="-28" y="-26" width="56" height="30" rx="8" fill="#37474F"/><circle cx="-12" cy="-11" r="6" fill="#4DD0E1"/><circle cx="12" cy="-11" r="6" fill="#4DD0E1"/><line x1="0" y1="-40" x2="0" y2="-58" stroke="#78909C" stroke-width="4"/><circle cx="0" cy="-62" r="6" fill="#FF7043"/><rect x="-34" y="32" width="68" height="50" rx="10" fill="#90A4AE"/></g>
+<g transform="translate(150 206)"><rect x="-30" y="-6" width="60" height="10" rx="3" fill="#455A64"/></g>
+<g transform="translate(340 140) scale(0.7)">
+<ellipse cx="0" cy="66" rx="34" ry="34" fill="#B9773F"/><ellipse cx="0" cy="72" rx="20" ry="22" fill="#E3B47F"/>
+<circle cx="-27" cy="-30" r="12" fill="#B9773F"/><circle cx="-27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="27" cy="-30" r="12" fill="#B9773F"/><circle cx="27" cy="-30" r="6" fill="#E3B47F"/>
+<circle cx="0" cy="0" r="38" fill="#B9773F"/>
+<ellipse cx="0" cy="10" rx="16" ry="12" fill="#E3B47F"/>
+<ellipse cx="0" cy="5" rx="5.5" ry="4" fill="#3B2414"/>
+<circle cx="-16" cy="-8" r="4" fill="#3B2414"/><circle cx="16" cy="-8" r="4" fill="#3B2414"/><circle cx="-14.5" cy="-9.5" r="1.3" fill="#fff"/><circle cx="17.5" cy="-9.5" r="1.3" fill="#fff"/><path d="M-6 15 q6 6 12 0" stroke="#3B2414" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<circle cx="-27" cy="8" r="5" fill="#F28B82" opacity=".55"/><circle cx="27" cy="8" r="5" fill="#F28B82" opacity=".55"/>
+</g>
+<g transform="translate(400 70)"><g transform="translate(0 0) scale(0.8)"><circle cx="0" cy="0" r="22" fill="#fff" stroke="#F2994A" stroke-width="4"/><text x="0" y="10" font-size="30" font-weight="800" fill="#F2994A" text-anchor="middle">?</text></g></g>
+<text x="150" y="280" font-size="16" font-weight="800" fill="#546E7A" text-anchor="middle">로봇</text><text x="340" y="280" font-size="16" font-weight="800" fill="#8D6E63" text-anchor="middle">사람</text>
+</g>
+</svg>

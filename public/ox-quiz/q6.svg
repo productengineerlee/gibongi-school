@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+<defs><clipPath id="c"><rect width="480" height="320" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="480" height="320" fill="#22305A"/>
+
+<polygon points="60.0,35.0 61.3,38.2 64.8,38.5 62.1,40.7 62.9,44.0 60.0,42.3 57.1,44.0 57.9,40.7 55.2,38.5 58.7,38.2" fill="#fff"/><polygon points="200.0,66.0 201.1,68.5 203.8,68.8 201.7,70.6 202.4,73.2 200.0,71.8 197.6,73.2 198.3,70.6 196.2,68.8 198.9,68.5" fill="#fff"/><polygon points="420.0,25.0 421.3,28.2 424.8,28.5 422.1,30.7 422.9,34.0 420.0,32.3 417.1,34.0 417.9,30.7 415.2,28.5 418.7,28.2" fill="#fff"/>
+<path d="M80 30 L190 150" stroke="#FFB13B" stroke-width="18" stroke-linecap="round" opacity=".45"/>
+<circle cx="200" cy="160" r="28" fill="#8D6E63"/><circle cx="192" cy="152" r="6" fill="#6D4C41"/><circle cx="210" cy="170" r="5" fill="#6D4C41"/>
+<g transform="translate(270 150) rotate(-8)"><rect width="170" height="100" rx="10" fill="#FFF8E1" stroke="#E0B94F" stroke-width="4"/>
+<text x="85" y="30" font-size="18" font-weight="800" fill="#C2571A" text-anchor="middle">로또 6/45</text>
+<circle cx="22" cy="62" r="11" fill="#FFD54A"/><text x="22" y="67" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">3</text><circle cx="47" cy="62" r="11" fill="#4D96FF"/><text x="47" y="67" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">12</text><circle cx="72" cy="62" r="11" fill="#FF6B6B"/><text x="72" y="67" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">21</text><circle cx="97" cy="62" r="11" fill="#9E9E9E"/><text x="97" y="67" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">30</text><circle cx="122" cy="62" r="11" fill="#6BCB77"/><text x="122" y="67" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">38</text><circle cx="147" cy="62" r="11" fill="#FFD54A"/><text x="147" y="67" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">44</text></g>
+<text x="130" y="285" font-size="34" font-weight="800" fill="#FFD54A" text-anchor="middle">VS</text>
+</g>
+</svg>
