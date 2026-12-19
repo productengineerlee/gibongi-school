@@ -130,6 +130,15 @@ export const subjects: Subject[] = [
     ],
   },
   {
+    // /ox 는 전용 라우트(app/ox)가 있어 [subject] 페이지 대신 그쪽이 열린다.
+    slug: "ox",
+    name: "O,X퀴즈",
+    tagline: "맞다·틀리다·세모! 답을 고르고 이유를 말하며 생각하는 힘을 키우고, 점수를 모아 보상을 받는다.",
+    courses: [
+      { slug: "challenge", title: "O,X 퀴즈 도전", description: "10·20·30문제 도전, 이유 말하기, 보상 쿠폰.", placeholder: false, chapters: [] },
+    ],
+  },
+  {
     slug: "ai-basic",
     hidden: true,
     name: "AI기본",
