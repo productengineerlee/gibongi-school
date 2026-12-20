@@ -191,5 +191,15 @@ export const baeum: SokdamTopic = {
       art: "ear",
       english: { text: "In one ear and out the other.", meaning: "한 귀로 들어와 다른 귀로 나간다." },
     },
+    {
+      id: "bw17",
+      text: "될성부른 나무는 [떡잎]부터 알아본다",
+      halves: ["될성부른 나무는", "떡잎부터 알아본다"],
+      wrong: ["열매", "가지", "꽃"],
+      meaning: "크게 될 사람은 어릴 때부터 남다른 데가 보여요.",
+      word: "될성부르다: 잘될 것 같아 보이다 · 떡잎: 씨앗에서 처음 나오는 잎",
+      example: "어릴 때부터 매일 그림을 그리던 사촌 언니는 커서 화가가 됐어요.",
+      art: "sprout",
+    },
   ],
 };

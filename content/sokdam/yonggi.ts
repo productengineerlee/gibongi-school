@@ -126,5 +126,17 @@ export const yonggi: SokdamTopic = {
       art: "sky-hole",
       english: { text: "Where there's a will, there's a way.", meaning: "뜻이 있는 곳에 길이 있다." },
     },
+    {
+      id: "yg11",
+      similar: "희망",
+      text: "호랑이에게 물려 가도 [정신]만 차리면 산다",
+      halves: ["호랑이에게 물려 가도", "정신만 차리면 산다"],
+      wrong: ["밥", "옷", "잠"],
+      meaning: "아무리 급하고 무서운 일이 생겨도 침착하게 생각하면 이겨 낼 수 있어요.",
+      word: "정신을 차리다: 당황하지 않고 똑똑히 생각하다",
+      example: "엘리베이터가 잠깐 멈췄을 때, 당황하지 않고 비상 버튼을 눌러 도움을 요청했어요.",
+      art: "calm-tiger",
+      hanja: "虎",
+    },
   ],
 };

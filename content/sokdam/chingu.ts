@@ -158,5 +158,15 @@ export const chingu: SokdamTopic = {
       hanja: "友",
       english: { text: "Old friends and old wine are best.", meaning: "친구와 포도주는 오래될수록 좋다." },
     },
+    {
+      id: "cg14",
+      text: "달면 [삼키고] 쓰면 뱉는다",
+      halves: ["달면 삼키고", "쓰면 뱉는다"],
+      wrong: ["버리고", "뱉고", "던지고"],
+      meaning: "나에게 좋을 때만 친하게 지내고, 필요 없어지면 모른 척하는 이기적인 마음이에요.",
+      example: "새 장난감이 있을 땐 같이 놀자더니, 장난감이 고장 나자 모른 척하는 친구는 좋은 친구가 아니에요.",
+      art: "sweet-bitter",
+      idiom: { hanja: "甘呑苦吐", reading: "감탄고토", meaning: "달면 삼키고 쓰면 뱉는다" },
+    },
   ],
 };

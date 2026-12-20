@@ -8,6 +8,8 @@ import { jeolje } from "./jeolje";
 import { gajok } from "./gajok";
 import { iut } from "./iut";
 import { nalssi } from "./nalssi";
+import { il } from "./il";
+import { maeum } from "./maeum";
 import type { Sokdam, SokdamTopic } from "./types";
 
 export type { Sokdam, SokdamTopic } from "./types";
@@ -15,7 +17,7 @@ export type { Sokdam, SokdamTopic } from "./types";
 export const SOKDAM_LEVELS = [{ id: "intro", title: "입문", lede: "1~2학년이 처음 배우는 속담" }] as const;
 
 /** 새 주제는 파일을 하나 만들고 여기에 더한다. */
-export const SOKDAM_TOPICS: SokdamTopic[] = [malJosim, chingu, baeum, noryeok, sinjung, yonggi, jeolje, gajok, iut, nalssi];
+export const SOKDAM_TOPICS: SokdamTopic[] = [malJosim, chingu, baeum, noryeok, sinjung, yonggi, jeolje, gajok, iut, nalssi, il, maeum];
 
 export function findTopic(id: string) {
   return SOKDAM_TOPICS.find((t) => t.id === id);
