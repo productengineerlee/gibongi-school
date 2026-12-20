@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { findTopic, plainText, type Sokdam } from "@/content/sokdam";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
-import { MIX_UNLOCK, learnedTopics, useDoneSets } from "@/lib/sokdam/progress";
+import { MIX_UNLOCK, learnedTopics, useLearned } from "@/lib/sokdam/progress";
 import { makeQuiz, type QuizMode, type QuizQuestion } from "@/lib/sokdam/quiz";
 import { ProverbLine, SpeakButton } from "./SokdamParts";
 
@@ -17,7 +17,7 @@ type Answer = { q: QuizQuestion; picked: string };
  * 점수는 저장하지 않고 이번 판에서만 보여 준다.
  */
 export function SokdamQuiz({ topicId }: { topicId?: string }) {
-  const done = useDoneSets();
+  const done = useLearned();
   const topic = topicId ? findTopic(topicId) : undefined;
   const learned = learnedTopics(done);
   const pool: Sokdam[] = topic ? topic.items : learned.flatMap((t) => t.items);

@@ -11,10 +11,6 @@ export const malJosim: SokdamTopic = {
   lede: "말은 힘이 아주 세요. 고운 말, 바른 말을 하라는 속담을 배워요.",
   art: "topic-mal-josim",
   level: "intro",
-  sets: [
-    { id: "1", title: "말조심 ①", ids: ["mj01", "mj02", "mj03", "mj04", "mj05", "mj06", "mj07", "mj08", "mj09", "mj10"] },
-    { id: "2", title: "말조심 ②", ids: ["mj11", "mj12", "mj13", "mj14", "mj15", "mj16", "mj17", "mj18", "mj19", "mj20"] },
-  ],
   items: [
     {
       id: "mj01",

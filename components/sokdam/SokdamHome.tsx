@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { SOKDAM_LEVELS, SOKDAM_TOPICS, findTopic } from "@/content/sokdam";
-import { MIX_UNLOCK, isSetDone, isTopicLearned, learnedTopics, useDoneSets } from "@/lib/sokdam/progress";
+import { MIX_UNLOCK, isTopicLearned, learnedCount, learnedTopics, useLearned } from "@/lib/sokdam/progress";
 import { SokdamArt } from "./SokdamArt";
 
 /** 속담 홈: 레벨 → 주제 고르기, 종합퀴즈 */
 export function SokdamHome() {
-  const done = useDoneSets();
-  const learned = learnedTopics(done);
+  const learnedIds = useLearned();
+  const learned = learnedTopics(learnedIds);
   const mixOpen = learned.length >= MIX_UNLOCK;
 
   return (
@@ -21,8 +21,8 @@ export function SokdamHome() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {SOKDAM_TOPICS.filter((t) => t.level === level.id).map((t) => {
-              const doneCount = t.sets.filter((s) => isSetDone(done, t.id, s.id)).length;
-              const ok = isTopicLearned(done, t);
+              const doneCount = learnedCount(learnedIds, t);
+              const ok = isTopicLearned(learnedIds, t);
               return (
                 <Link key={t.id} href={`/sokdam/${t.id}`} className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow)] hover:border-[var(--prime)]">
                   <div className="overflow-hidden rounded-xl">
@@ -33,7 +33,7 @@ export function SokdamHome() {
                       {t.emoji} {t.title}
                     </span>
                     <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${ok ? "bg-[var(--prime-tint)] text-[var(--prime)]" : "bg-[var(--surface-soft)] text-[var(--ink-faint)]"}`}>
-                      {ok ? "다 배웠어요 ✓" : `${doneCount} / ${t.sets.length} 묶음`}
+                      {ok ? "다 배웠어요 ✓" : `${doneCount} / ${t.items.length} 배웠어요`}
                     </span>
                   </div>
                   <span className="text-sm text-[var(--ink-soft)]">

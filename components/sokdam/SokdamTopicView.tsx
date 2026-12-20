@@ -1,14 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { findTopic, setItems } from "@/content/sokdam";
-import { isSetDone, useDoneSets } from "@/lib/sokdam/progress";
+import { useRouter } from "next/navigation";
+import { findTopic } from "@/content/sokdam";
+import { isTopicLearned, learnedCount, pickToday, resetTopic, useLearned } from "@/lib/sokdam/progress";
 import { SokdamArt } from "./SokdamArt";
 
-/** 주제 화면: 묶음 고르기 + 주제별 퀴즈 */
+const COUNTS = [3, 5, 10] as const;
+
+/** 주제 화면: 오늘 배울 속담 수 고르기 + 주제별 퀴즈 */
 export function SokdamTopicView({ topicId }: { topicId: string }) {
   const topic = findTopic(topicId)!;
-  const done = useDoneSets();
+  const learned = useLearned();
+  const router = useRouter();
+  const total = topic.items.length;
+  const count = learnedCount(learned, topic);
+  const all = isTopicLearned(learned, topic);
+  const start = (n: number) => {
+    const { ids, review } = pickToday(topic, n);
+    router.push(`/sokdam/${topic.id}/learn?ids=${ids.join(",")}${review ? "&review=1" : ""}`);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -16,25 +27,38 @@ export function SokdamTopicView({ topicId }: { topicId: string }) {
         <SokdamArt name={topic.art} />
       </div>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-display text-lg font-bold text-[var(--ink)]">📖 카드로 배우기</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {topic.sets.map((s) => {
-            const ok = isSetDone(done, topic.id, s.id);
-            const first = setItems(topic, s.id)[0];
-            return (
-              <Link key={s.id} href={`/sokdam/${topic.id}/${s.id}`} className="flex flex-col gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)] hover:border-[var(--prime)]">
-                <span className="flex items-center justify-between">
-                  <span className="font-display text-xl font-bold text-[var(--ink)]">{s.title}</span>
-                  {ok && <span className="rounded-full bg-[var(--prime-tint)] px-2.5 py-1 text-xs font-bold text-[var(--prime)]">배웠어요 ✓</span>}
-                </span>
-                <span className="text-sm text-[var(--ink-soft)]">
-                  속담 {s.ids.length}개 · &ldquo;{first ? first.text.replace(/[[\]]/g, "") : ""}&rdquo; …
-                </span>
-              </Link>
-            );
-          })}
+      <section className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)]">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display text-lg font-bold text-[var(--ink)]">📖 카드로 배우기</h2>
+          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${all ? "bg-[var(--prime-tint)] text-[var(--prime)]" : "bg-[var(--surface-soft)] text-[var(--ink-soft)]"}`}>
+            {all ? "다 배웠어요 ✓" : `${count} / ${total} 배웠어요`}
+          </span>
         </div>
+        <div className="h-3 rounded-full bg-[var(--surface-soft)]">
+          <div className="h-3 rounded-full bg-[var(--prime)] transition-all" style={{ width: `${(count / total) * 100}%` }} />
+        </div>
+        <p className="text-[15px] font-semibold text-[var(--ink)]">{all ? "다 배웠어요! 복습할 속담을 골라 볼까요?" : "오늘 몇 개 배울까요?"}</p>
+        <div className="grid grid-cols-3 gap-3">
+          {COUNTS.map((n) => (
+            <button key={n} type="button" onClick={() => start(n)} className="rounded-2xl bg-[var(--prime)] py-4 font-display text-xl font-bold text-[var(--surface)]">
+              {n}개
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-[var(--ink-soft)]">
+          {all ? `${total}개 중에서 무작위로 골라 보여 줘요.` : `아직 안 배운 속담부터 순서대로 보여 줘요. 남은 속담 ${total - count}개.`}
+        </p>
+        {count > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm(`${topic.title} 진도를 지우고 처음부터 배울까요?`)) resetTopic(topic);
+            }}
+            className="w-fit text-sm text-[var(--ink-faint)] underline hover:text-[var(--ink-soft)]"
+          >
+            처음부터 다시 배우기
+          </button>
+        )}
       </section>
 
       <section className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)]">

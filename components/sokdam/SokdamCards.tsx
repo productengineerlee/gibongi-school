@@ -2,40 +2,54 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { blankWord, findTopic, idiomLabel, plainText, setItems, type Sokdam } from "@/content/sokdam";
+import { blankWord, findTopic, idiomLabel, itemsByIds, plainText, type Sokdam } from "@/content/sokdam";
 import { findHanja } from "@/content/sokdam/hanja";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
-import { markSetDone } from "@/lib/sokdam/progress";
+import { isTopicLearned, learnedCount, markLearned, useLearned } from "@/lib/sokdam/progress";
 import { SokdamArt } from "./SokdamArt";
 import { ProverbLine, SpeakButton } from "./SokdamParts";
 
-/** 카드 한 장씩 넘기며 배우기. 마지막 카드에서 "다 배웠어요"를 누르면 묶음 완료. */
-export function SokdamCards({ topicId, setId }: { topicId: string; setId: string }) {
+/**
+ * 오늘 고른 속담 카드를 한 장씩 넘기며 배우기.
+ * "다음"이나 마지막 "다 봤어요"로 넘긴 카드는 배운 속담으로 기억한다.
+ */
+export function SokdamCards({ topicId, ids, review }: { topicId: string; ids: string[]; review: boolean }) {
   const topic = findTopic(topicId)!;
-  const items = setItems(topic, setId);
+  const items = itemsByIds(topic, ids);
+  const learned = useLearned();
   const [index, setIndex] = useState(0);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [finished, setFinished] = useState(false);
-  const nextSet = topic.sets[topic.sets.findIndex((s) => s.id === setId) + 1];
+
+  if (!items.length) {
+    return (
+      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow)]">
+        <p className="text-[var(--ink-soft)]">볼 속담이 없어요. 주제 화면에서 몇 개 배울지 골라 주세요.</p>
+        <Link href={`/sokdam/${topic.id}`} className="w-fit rounded-xl bg-[var(--prime)] px-5 py-3 font-semibold text-[var(--surface)]">
+          주제로 가기
+        </Link>
+      </div>
+    );
+  }
 
   if (finished) {
+    const all = isTopicLearned(learned, topic);
+    const left = topic.items.length - learnedCount(learned, topic);
     return (
       <div className="flex flex-col items-center gap-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center shadow-[var(--shadow)]">
         <span className="text-6xl" aria-hidden="true">
-          🎉
+          {all ? "🏆" : "🎉"}
         </span>
-        <p className="font-display text-2xl font-bold text-[var(--ink)]">속담 {items.length}개를 다 배웠어요!</p>
+        <p className="font-display text-2xl font-bold text-[var(--ink)]">
+          속담 {items.length}개를 {review ? "복습했어요!" : "배웠어요!"}
+        </p>
+        <p className="text-[var(--ink-soft)]">{all ? `${topic.title} 속담 ${topic.items.length}개를 다 배웠어요.` : `${topic.title} 속담이 ${left}개 남았어요.`}</p>
         <div className="flex flex-wrap justify-center gap-3">
-          {nextSet ? (
-            <Link href={`/sokdam/${topic.id}/${nextSet.id}`} className="rounded-xl bg-[var(--prime)] px-5 py-3 font-semibold text-[var(--surface)]">
-              {nextSet.title} 배우기
-            </Link>
-          ) : null}
-          <Link href={`/sokdam/${topic.id}/quiz`} className={`rounded-xl px-5 py-3 font-semibold ${nextSet ? "border border-[var(--border)] text-[var(--ink)]" : "bg-[var(--prime)] text-[var(--surface)]"}`}>
-            {topic.title} 퀴즈 풀기
+          <Link href={`/sokdam/${topic.id}`} className="rounded-xl bg-[var(--prime)] px-5 py-3 font-semibold text-[var(--surface)]">
+            {all ? "주제로 돌아가기" : "더 배우기"}
           </Link>
-          <Link href={`/sokdam/${topic.id}`} className="rounded-xl border border-[var(--border)] px-5 py-3 font-semibold text-[var(--ink-soft)]">
-            주제로 돌아가기
+          <Link href={`/sokdam/${topic.id}/quiz`} className="rounded-xl border border-[var(--border)] px-5 py-3 font-semibold text-[var(--ink)]">
+            {topic.title} 퀴즈 풀기
           </Link>
         </div>
       </div>
@@ -73,15 +87,22 @@ export function SokdamCards({ topicId, setId }: { topicId: string; setId: string
             type="button"
             onClick={() => {
               stopSpeaking();
-              markSetDone(topic.id, setId);
+              markLearned(item.id);
               setFinished(true);
             }}
             className="flex-[2] rounded-xl bg-[var(--prime)] py-3.5 font-semibold text-[var(--surface)]"
           >
-            다 배웠어요 ✓
+            다 봤어요 ✓
           </button>
         ) : (
-          <button type="button" onClick={() => go(index + 1)} className="flex-[2] rounded-xl bg-[var(--prime)] py-3.5 font-semibold text-[var(--surface)]">
+          <button
+            type="button"
+            onClick={() => {
+              markLearned(item.id);
+              go(index + 1);
+            }}
+            className="flex-[2] rounded-xl bg-[var(--prime)] py-3.5 font-semibold text-[var(--surface)]"
+          >
             다음 →
           </button>
         )}

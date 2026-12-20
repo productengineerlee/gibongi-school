@@ -1,7 +1,7 @@
 import { malJosim } from "./mal-josim";
 import type { Sokdam, SokdamTopic } from "./types";
 
-export type { Sokdam, SokdamTopic, SokdamSet } from "./types";
+export type { Sokdam, SokdamTopic } from "./types";
 
 export const SOKDAM_LEVELS = [{ id: "intro", title: "입문", lede: "1~2학년이 처음 배우는 속담" }] as const;
 
@@ -12,14 +12,9 @@ export function findTopic(id: string) {
   return SOKDAM_TOPICS.find((t) => t.id === id);
 }
 
-export function findSet(topic: SokdamTopic, setId: string) {
-  return topic.sets.find((s) => s.id === setId);
-}
-
-export function setItems(topic: SokdamTopic, setId: string): Sokdam[] {
-  const set = findSet(topic, setId);
-  if (!set) return [];
-  return set.ids.map((id) => topic.items.find((i) => i.id === id)).filter((i): i is Sokdam => !!i);
+/** id 순서대로 속담을 찾는다 (없는 id는 뺀다) */
+export function itemsByIds(topic: SokdamTopic, ids: string[]): Sokdam[] {
+  return ids.map((id) => topic.items.find((i) => i.id === id)).filter((i): i is Sokdam => !!i);
 }
 
 /** 빈칸 낱말: 처음 나오는 [ ] 안 */

@@ -28,8 +28,6 @@ export type Sokdam = {
   similar?: string;
 };
 
-export type SokdamSet = { id: string; title: string; ids: string[] };
-
 export type SokdamTopic = {
   id: string;
   title: string;
@@ -39,6 +37,4 @@ export type SokdamTopic = {
   art: string;
   level: "intro";
   items: Sokdam[];
-  /** 한 번에 보기 좋은 묶음 (1학년은 10장씩) */
-  sets: SokdamSet[];
 };
