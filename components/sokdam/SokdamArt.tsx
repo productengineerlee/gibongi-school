@@ -2087,6 +2087,294 @@ const ARTS: Record<string, () => ReactNode> = {
       </text>
     </Frame>
   ),
+  // ── 이웃 ──
+  "topic-iut": () => (
+    <Frame bg="#FFF6E6">
+      {[
+        [30, "#9FD6A9"],
+        [140, "#BFE7FF"],
+      ].map(([x, c]) => (
+        <g key={x as number}>
+          <path d={`M${x} 70 l35 -28 l35 28 v56 h-70Z`} fill={c as string} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+          <rect x={(x as number) + 26} y="96" width="18" height="30" fill={BROWN} stroke={INK} strokeWidth="2" />
+        </g>
+      ))}
+      <Kid x={112} y={104} s={0.6} hair={BROWN} mood="laugh" />
+      <Kid x={130} y={110} s={0.5} hair={ORANGE} mood="laugh" flip />
+      <Heart x={120} y={60} s={1} />
+      <path d="M0 132 H240" stroke="#C9B48E" strokeWidth="4" />
+    </Frame>
+  ),
+  "cat-bell": () => (
+    <Frame bg="#F3EEFA">
+      <g transform="translate(70 100)">
+        <ellipse rx="34" ry="22" fill="#F7B267" stroke={INK} strokeWidth="2.5" />
+        <circle cx="-30" cy="-14" r="18" fill="#F7B267" stroke={INK} strokeWidth="2.5" />
+        <path d="M-42 -28 l-2 -14 l10 8 M-24 -30 l6 -12 l2 12" fill="#F7B267" stroke={INK} strokeWidth="2" />
+        <path d="M-38 -16 q3 -3 6 0 M-26 -16 q3 -3 6 0" stroke={INK} strokeWidth="2" fill="none" />
+      </g>
+      <Mouse x={170} y={120} />
+      <Mouse x={200} y={110} />
+      <circle cx="186" cy="80" r="8" fill={YELLOW} stroke={INK} strokeWidth="2" />
+      <text x="140" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        누가 달지…?
+      </text>
+    </Frame>
+  ),
+  age: () => (
+    <Frame bg="#FFF0F3">
+      {[0, 1, 2, 3].map((i) => (
+        <rect key={i} x={40 + i * 26} y={130 - (i + 1) * 18} width="26" height={(i + 1) * 18} fill="#E8D3B0" stroke={INK} strokeWidth="2" />
+      ))}
+      <Kid x={170} y={84} s={0.95} hair="#E8E8EE" mood="frown" />
+      <path d="M156 76 h10 M174 76 h10" stroke={INK} strokeWidth="2" />
+      <text x="140" y="34" fontSize="12" fontWeight="800" fill={INK}>
+        아이고, 다리야
+      </text>
+    </Frame>
+  ),
+  spit: () => (
+    <Frame bg="#EAF2FC">
+      <path d="M30 120 H210" stroke="#C9B48E" strokeWidth="4" />
+      <Kid x={80} y={104} s={0.8} hair={BROWN} mood="open" />
+      <path d="M80 80 q10 -30 0 -56 q-10 26 0 56" stroke={BLUE} strokeWidth="2" fill="none" strokeDasharray="3 4" />
+      <ellipse cx="80" cy="22" rx="5" ry="6" fill="#BFE7FF" stroke={INK} strokeWidth="1.5" />
+      <text x="120" y="60" fontSize="12" fontWeight="800" fill={INK}>
+        나한테 돌아와요!
+      </text>
+    </Frame>
+  ),
+  "thief-foot": () => (
+    <Frame bg="#EEF1FA">
+      <Kid x={100} y={80} s={1} hair={INK} mood="frown" />
+      <rect x="76" y="70" width="48" height="10" rx="5" fill={INK} />
+      <path d="M80 112 l-12 26 M120 112 l12 26" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+      <Zig x={60} y={132} s={0.9} color={YELLOW} />
+      <Zig x={144} y={132} s={0.9} color={YELLOW} />
+      <text x="146" y="40" fontSize="12" fontWeight="800" fill={RED}>
+        난 안 그랬어!
+      </text>
+    </Frame>
+  ),
+  "dirty-dogs": () => (
+    <Frame bg="#FFF6E6">
+      {[
+        [70, "#C98A4B", BROWN],
+        [170, "#F4E7C8", "#E8D3B0"],
+      ].map(([x, c, spot], i) => (
+        <g key={i} transform={`translate(${x} 100) scale(${i ? -1 : 1} 1)`}>
+          <ellipse rx="30" ry="18" fill={c as string} stroke={INK} strokeWidth="2.5" />
+          <circle cx="28" cy="-14" r="14" fill={c as string} stroke={INK} strokeWidth="2.5" />
+          <ellipse cx="22" cy="-26" rx="5" ry="9" fill={c as string} stroke={INK} strokeWidth="2" />
+          <circle cx="32" cy="-16" r="2" fill={INK} />
+          <ellipse cx={-6} cy="0" rx={i ? 4 : 14} ry={i ? 3 : 10} fill={spot as string} />
+          <path d="M-18 16 v12 M14 16 v12" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+        </g>
+      ))}
+      <text x="40" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        너 지저분해!
+      </text>
+      <text x="150" y="40" fontSize="12" fontWeight="800" fill={RED}>
+        누가 할 소리?
+      </text>
+    </Frame>
+  ),
+  avoid: () => (
+    <Frame bg="#EDF7E6">
+      <path d="M0 126 H240" stroke="#C9B48E" strokeWidth="4" />
+      <path d="M100 120 q-12 0 -10 -8 q2 -8 10 -6 q4 -8 10 -2 q8 2 6 10 q-4 6 -16 6Z" fill="#8A6040" stroke={INK} strokeWidth="2" />
+      <path d="M96 96 q4 -8 0 -14 M108 94 q4 -8 0 -14" stroke="#9AA3B2" strokeWidth="2" fill="none" />
+      <Kid x={180} y={96} s={0.9} hair={BROWN} mood="smile" />
+      <path d="M130 100 q20 -30 40 -30" stroke={INK} strokeWidth="2" fill="none" strokeDasharray="4 4" />
+      <text x="20" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        살짝 비켜 가요
+      </text>
+    </Frame>
+  ),
+  flying: () => (
+    <Frame bg="#EAF2FC">
+      <path d="M0 130 H240" stroke="#C9B48E" strokeWidth="4" />
+      <Kid x={70} y={104} s={0.8} hair={BROWN} mood="laugh" />
+      <path d="M56 124 l-10 6 M84 124 l10 6" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+      <Bird x={170} y={50} />
+      <path d="M140 60 q-10 6 -24 4" stroke={INK} strokeWidth="2" fill="none" strokeDasharray="3 4" />
+      <text x="20" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        내가 제일 빨라!
+      </text>
+    </Frame>
+  ),
+  "extra-cake": () => (
+    <Frame bg="#FFF0F3">
+      <Kid x={60} y={92} s={0.95} hair={BROWN} mood="smile" />
+      <Kid x={180} y={92} s={0.95} hair={INK} mood="open" flip />
+      <g transform="translate(120 96)">
+        <ellipse rx="22" ry="7" fill="#fff" stroke={INK} strokeWidth="2" />
+        <rect x="-14" y="-16" width="12" height="10" rx="3" fill={PINK} stroke={INK} strokeWidth="1.5" />
+        <rect x="2" y="-16" width="12" height="10" rx="3" fill="#9FD6A9" stroke={INK} strokeWidth="1.5" />
+      </g>
+      <text x="80" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        너도 하나 더 먹어
+      </text>
+    </Frame>
+  ),
+  "trust-axe": () => (
+    <Frame bg="#FFF6E6">
+      <path d="M100 30 L130 110" stroke={BROWN} strokeWidth="6" strokeLinecap="round" />
+      <path d="M96 22 q-22 4 -18 24 q14 -6 24 -8Z" fill="#C9D2DE" stroke={INK} strokeWidth="2" />
+      <path d="M120 128 q20 -14 40 0 v6 h-40Z" fill={SKIN} stroke={INK} strokeWidth="2.5" />
+      <Zig x={150} y={108} s={1.1} color={RED} />
+      <text x="160" y="60" fontSize="14" fontWeight="800" fill={RED}>
+        앗, 내 발!
+      </text>
+    </Frame>
+  ),
+  fart: () => (
+    <Frame bg="#EDF7E6">
+      <Kid x={70} y={92} s={0.95} hair={BROWN} mood="angry" />
+      <path d="M40 116 q-16 4 -20 -6 q-4 -10 8 -12 q2 -10 14 -6" fill="#D9E6A0" stroke={INK} strokeWidth="1.5" opacity="0.8" />
+      <Kid x={180} y={96} s={0.85} hair={ORANGE} mood="frown" flip />
+      <text x="100" y="40" fontSize="12" fontWeight="800" fill={RED}>
+        왜 나만 쳐다봐!
+      </text>
+    </Frame>
+  ),
+  "paper-lift": () => (
+    <Frame bg="#EAF2FC">
+      <Kid x={60} y={100} s={0.85} hair={BROWN} mood="laugh" />
+      <Kid x={180} y={100} s={0.85} hair={ORANGE} mood="laugh" flip />
+      <path d="M80 72 L160 72 L168 82 L88 82Z" fill="#fff" stroke={INK} strokeWidth="2" />
+      <path d="M78 90 l6 -10 M162 90 l-6 -10" stroke={SKIN} strokeWidth="6" strokeLinecap="round" />
+      <text x="82" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        같이 하면 가뿐!
+      </text>
+    </Frame>
+  ),
+  "sick-medicine": () => (
+    <Frame bg="#FFF0F3">
+      <Kid x={70} y={92} s={0.95} hair={BROWN} mood="cry" />
+      <rect x="54" y="62" width="20" height="8" rx="2" fill="#fff" stroke={INK} strokeWidth="1.5" transform="rotate(-20 64 66)" />
+      <Kid x={180} y={92} s={0.95} hair={INK} mood="smile" flip />
+      <rect x="130" y="90" width="22" height="16" rx="4" fill="#fff" stroke={INK} strokeWidth="2" />
+      <path d="M141 94 v8 M137 98 h8" stroke={RED} strokeWidth="2.5" />
+      <text x="110" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        얄미워…
+      </text>
+    </Frame>
+  ),
+  "fan-fire": () => (
+    <Frame bg="#FFF6E6">
+      <path d="M40 70 l40 -32 l40 32 v60 h-80Z" fill="#E8D3B0" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M60 60 q10 -30 20 -10 q10 -26 20 4 q-6 -6 -10 6 q-10 -10 -10 6 q-8 -8 -20 -6Z" fill={ORANGE} stroke={RED} strokeWidth="2" />
+      <Kid x={180} y={96} s={0.85} hair={BROWN} mood="laugh" flip />
+      <path d="M150 90 l-20 -20 a20 20 0 0 1 22 -6Z" fill={BLUE} stroke={INK} strokeWidth="2" />
+      <path d="M126 80 q-8 -2 -14 2 M128 92 q-10 0 -16 4" stroke={INK} strokeWidth="2" fill="none" />
+      <text x="140" y="40" fontSize="12" fontWeight="800" fill={RED}>
+        그러면 안 돼요!
+      </text>
+    </Frame>
+  ),
+  boatmen: () => (
+    <Frame bg="#E4F4FA">
+      <path d="M140 110 L190 40 L240 110Z" fill="#6FC28A" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M0 120 q20 -6 40 0 t40 0 t40 0 V132 a18 18 0 0 1 -18 18 H0Z" fill="#5BB5F0" />
+      <path d="M100 90 h70 l-10 20 h-50Z" fill={BROWN} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" transform="rotate(-25 135 100)" />
+      {[110, 130, 150].map((x, i) => (
+        <circle key={x} cx={x} cy={84 - i * 9} r="7" fill={SKIN} stroke={INK} strokeWidth="1.5" />
+      ))}
+      <text x="16" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        이쪽! 저쪽! 아니 산으로?
+      </text>
+    </Frame>
+  ),
+  "people-money": () => (
+    <Frame bg="#EDF7E6">
+      <Kid x={70} y={90} s={1.05} hair={BROWN} mood="laugh" />
+      <Heart x={70} y={40} s={1.2} />
+      <text x="110" y="96" fontSize="22" fontWeight="800" fill={INK}>
+        &gt;
+      </text>
+      {[0, 1, 2].map((i) => (
+        <circle key={i} cx="180" cy={110 - i * 10} r="16" fill={YELLOW} stroke={INK} strokeWidth="2" />
+      ))}
+      <text x="174" y="95" fontSize="12" fontWeight="800" fill={INK}>
+        ₩
+      </text>
+    </Frame>
+  ),
+  equal: () => (
+    <Frame bg="#F3EEFA">
+      <path d="M20 120 H220" stroke="#9AA3B2" strokeWidth="4" />
+      <Kid x={50} y={96} s={0.75} hair={INK} mood="smile" />
+      <Kid x={95} y={96} s={0.75} hair={BROWN} mood="laugh" />
+      <Kid x={140} y={96} s={0.75} hair={ORANGE} mood="smile" />
+      <Kid x={185} y={96} s={0.75} hair={YELLOW} mood="laugh" />
+      <text x="56" y="40" fontSize="12" fontWeight="800" fill={PURPLE}>
+        모두 똑같이 소중해요
+      </text>
+    </Frame>
+  ),
+  "kid-fight": () => (
+    <Frame bg="#FFF6E6">
+      <Kid x={80} y={110} s={0.6} hair={BROWN} mood="angry" />
+      <Kid x={160} y={110} s={0.6} hair={ORANGE} mood="angry" flip />
+      <Kid x={50} y={60} s={0.9} hair={INK} mood="angry" />
+      <Kid x={190} y={60} s={0.9} hair={BROWN} mood="angry" flip />
+      <Zig x={120} y={100} s={1} color={RED} />
+      <Zig x={120} y={52} s={1.4} color={RED} />
+    </Frame>
+  ),
+  jade: () => (
+    <Frame bg="#EAF2FC">
+      <ellipse cx="120" cy="80" rx="56" ry="44" fill="#6FC28A" stroke={INK} strokeWidth="2.5" />
+      <ellipse cx="100" cy="64" rx="14" ry="8" fill="#BFEBCB" />
+      <circle cx="148" cy="98" r="3" fill={INK} />
+      <path d="M156 106 a14 14 0 1 0 -16 -16" stroke={RED} strokeWidth="2" fill="none" strokeDasharray="3 3" />
+      <text x="20" y="140" fontSize="12" fontWeight="800" fill={INK}>
+        아주 작은 흠 하나
+      </text>
+    </Frame>
+  ),
+  "log-bridge": () => (
+    <Frame bg="#E4F4FA">
+      <path d="M0 120 q30 -8 60 0 t60 0 t60 0 t60 0 V132 a18 18 0 0 1 -18 18 H18 a18 18 0 0 1 -18 -18Z" fill="#5BB5F0" />
+      <rect x="20" y="96" width="200" height="12" rx="6" fill={BROWN} stroke={INK} strokeWidth="2.5" />
+      <Kid x={80} y={70} s={0.8} hair={BROWN} mood="frown" />
+      <Kid x={160} y={70} s={0.8} hair={INK} mood="frown" flip />
+      <text x="96" y="30" fontSize="14" fontWeight="800" fill={RED}>
+        헉!
+      </text>
+    </Frame>
+  ),
+  neighbor: () => (
+    <Frame bg="#FFF6E6">
+      <path d="M20 70 l40 -30 l40 30 v60 h-80Z" fill="#BFE7FF" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M140 70 l40 -30 l40 30 v60 h-80Z" fill="#9FD6A9" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <Kid x={96} y={104} s={0.7} hair={BROWN} mood="laugh" />
+      <Kid x={146} y={98} s={0.85} hair={INK} mood="smile" flip />
+      <ellipse cx="122" cy="110" rx="12" ry="5" fill="#fff" stroke={INK} strokeWidth="1.5" />
+      <Heart x={120} y={64} s={1} />
+    </Frame>
+  ),
+  "puppy-tiger": () => (
+    <Frame bg="#EDF7E6">
+      <g transform="translate(170 90)">
+        <ellipse rx="40" ry="28" fill={ORANGE} stroke={INK} strokeWidth="2.5" />
+        <path d="M-20 -26 v14 M0 -28 v16 M20 -26 v14" stroke={INK} strokeWidth="3" />
+        <circle cx="-14" cy="-2" r="3.5" fill={INK} />
+        <circle cx="14" cy="-2" r="3.5" fill={INK} />
+        <path d="M-10 12 q10 8 20 0" stroke={INK} strokeWidth="2.5" fill="none" />
+      </g>
+      <g transform="translate(64 112) scale(1.6)">
+        <ellipse rx="16" ry="10" fill="#F4E7C8" stroke={INK} strokeWidth="2" />
+        <circle cx="14" cy="-8" r="9" fill="#F4E7C8" stroke={INK} strokeWidth="2" />
+        <ellipse cx="10" cy="-16" rx="3" ry="6" fill="#C98A4B" stroke={INK} strokeWidth="1.5" />
+        <circle cx="17" cy="-9" r="1.6" fill={INK} />
+      </g>
+      <text x="30" y="50" fontSize="13" fontWeight="800" fill={INK}>
+        멍! 덤벼!
+      </text>
+    </Frame>
+  ),
 };
 
 export function SokdamArt({ name }: { name: string }) {
