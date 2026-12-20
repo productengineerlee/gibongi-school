@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { findTopic, idiomLabel, plainText, setItems, type Sokdam } from "@/content/sokdam";
+import { blankWord, findTopic, idiomLabel, plainText, setItems, type Sokdam } from "@/content/sokdam";
 import { findHanja } from "@/content/sokdam/hanja";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
 import { markSetDone } from "@/lib/sokdam/progress";
@@ -14,7 +14,7 @@ export function SokdamCards({ topicId, setId }: { topicId: string; setId: string
   const topic = findTopic(topicId)!;
   const items = setItems(topic, setId);
   const [index, setIndex] = useState(0);
-  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [finished, setFinished] = useState(false);
   const nextSet = topic.sets[topic.sets.findIndex((s) => s.id === setId) + 1];
 
@@ -62,7 +62,7 @@ export function SokdamCards({ topicId, setId }: { topicId: string; setId: string
         </span>
       </div>
 
-      <Card key={item.id} item={item} revealed={!!revealed[item.id]} onReveal={() => setRevealed((r) => ({ ...r, [item.id]: true }))} />
+      <Card key={item.id} item={item} checked={!!checked[item.id]} onCheck={() => setChecked((r) => ({ ...r, [item.id]: true }))} />
 
       <div className="flex gap-3">
         <button type="button" disabled={index === 0} onClick={() => go(index - 1)} className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-3.5 font-semibold text-[var(--ink-soft)] disabled:opacity-40">
@@ -90,7 +90,8 @@ export function SokdamCards({ topicId, setId }: { topicId: string; setId: string
   );
 }
 
-function Card({ item, revealed, onReveal }: { item: Sokdam; revealed: boolean; onReveal: () => void }) {
+/** 카드 순서: 그림 → 속담(정답 낱말 표시) → 뜻 → 이럴 때 써요 → 초성으로 확인 → 더 알아보기 */
+function Card({ item, checked, onCheck }: { item: Sokdam; checked: boolean; onCheck: () => void }) {
   const [deepOpen, setDeepOpen] = useState(false);
   const hanja = item.hanja ? findHanja(item.hanja) : undefined;
   const hasDeep = !!(item.idiom || hanja || item.english);
@@ -102,24 +103,12 @@ function Card({ item, revealed, onReveal }: { item: Sokdam; revealed: boolean; o
       </div>
 
       <div className="flex flex-col gap-3">
-        <ProverbLine text={item.text} reveal={revealed} />
+        <ProverbLine text={item.text} reveal />
         <div className="flex flex-wrap gap-2">
-          {!revealed && (
-            <button type="button" onClick={onReveal} className="rounded-lg bg-[#E0483F] px-4 py-2 text-sm font-semibold text-white">
-              정답 보기
-            </button>
-          )}
-          <SpeakButton
-            onClick={() => {
-              onReveal();
-              speak(plainText(item));
-            }}
-          />
+          <SpeakButton onClick={() => speak(plainText(item))} />
         </div>
       </div>
 
-      {revealed && (
-        <>
           <section className="rounded-2xl bg-[var(--prime-tint)] p-4">
             <h3 className="text-sm font-bold text-[var(--prime)]">무슨 뜻일까?</h3>
             <p className="mt-1 text-[17px] leading-relaxed text-[var(--ink)]">{item.meaning}</p>
@@ -132,6 +121,26 @@ function Card({ item, revealed, onReveal }: { item: Sokdam; revealed: boolean; o
           <section className="rounded-2xl bg-[rgba(232,147,12,0.12)] p-4">
             <h3 className="text-sm font-bold text-[#B86E00]">이럴 때 써요</h3>
             <p className="mt-1 text-[16px] leading-relaxed text-[var(--ink)]">{item.example}</p>
+          </section>
+
+          <section className="flex flex-col gap-3 rounded-2xl border-2 border-[rgba(224,72,63,0.35)] bg-[rgba(224,72,63,0.05)] p-4">
+            <h3 className="text-sm font-bold text-[#D03B32]">🧩 초성으로 확인해요</h3>
+            <p className="text-sm text-[var(--ink-soft)]">위에서 배운 속담이에요. 빨간 동그라미에 들어갈 말을 소리 내어 말해 보세요.</p>
+            <ProverbLine text={item.text} reveal={checked} size="md" />
+            {checked ? (
+              <p className="text-[15px] font-semibold text-[#2E9E5B]">잘했어요! 정답은 &ldquo;{blankWord(item)}&rdquo;예요. 👍</p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onCheck();
+                  speak(plainText(item));
+                }}
+                className="w-fit rounded-lg bg-[#E0483F] px-4 py-2 text-sm font-semibold text-white"
+              >
+                정답 확인
+              </button>
+            )}
           </section>
 
           {hasDeep && (
@@ -173,8 +182,6 @@ function Card({ item, revealed, onReveal }: { item: Sokdam; revealed: boolean; o
               )}
             </section>
           )}
-        </>
-      )}
     </article>
   );
 }
