@@ -1,0 +1,19 @@
+/** 입문용 쉬운 한자. 한자 퀴즈의 오답 보기로도 쓴다. */
+export type SokdamHanja = { char: string; hun: string; eum: string };
+
+export const SOKDAM_HANJA: SokdamHanja[] = [
+  { char: "口", hun: "입", eum: "구" },
+  { char: "言", hun: "말씀", eum: "언" },
+  { char: "心", hun: "마음", eum: "심" },
+  { char: "耳", hun: "귀", eum: "이" },
+  { char: "目", hun: "눈", eum: "목" },
+  { char: "手", hun: "손", eum: "수" },
+  { char: "足", hun: "발", eum: "족" },
+  { char: "山", hun: "메(산)", eum: "산" },
+  { char: "水", hun: "물", eum: "수" },
+  { char: "人", hun: "사람", eum: "인" },
+];
+
+export function findHanja(char: string) {
+  return SOKDAM_HANJA.find((h) => h.char === char);
+}

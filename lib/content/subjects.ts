@@ -139,6 +139,15 @@ export const subjects: Subject[] = [
     ],
   },
   {
+    // /sokdam 은 전용 라우트(app/sokdam)가 있어 [subject] 페이지 대신 그쪽이 열린다.
+    slug: "sokdam",
+    name: "속담",
+    tagline: "주제별 속담을 그림 카드로 배우고, 사자성어·한자·영어까지 살짝 엿본 뒤 퀴즈로 확인한다.",
+    courses: [
+      { slug: "intro", title: "입문 속담", description: "1~2학년용 주제별 속담 카드와 퀴즈.", placeholder: false, chapters: [] },
+    ],
+  },
+  {
     slug: "ai-basic",
     hidden: true,
     name: "AI기본",
