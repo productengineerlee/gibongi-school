@@ -3,7 +3,7 @@ import { SOKDAM_HANJA, findHanja } from "@/content/sokdam/hanja";
 
 /** 기본: 빈칸·뜻·상황 / 심화: 사자성어·영어·한자 */
 export type QuizKind = "blank" | "meaning" | "situation" | "idiom" | "english" | "hanja";
-export type QuizMode = "basic" | "deep";
+export type QuizMode = "basic" | "deep" | "match";
 
 export type QuizQuestion = {
   kind: QuizKind;
@@ -116,4 +116,23 @@ export function makeQuiz(pool: Sokdam[], count: number, mode: QuizMode): QuizQue
     picked.push({ item, kind: "blank" });
   }
   return shuffle(picked).map((p) => build(p.kind, p.item, pool));
+}
+
+/** 짝 잇기 한 판에 넣는 최대 쌍 수 (휴대폰 화면에 들어가게) */
+export const MATCH_ROUND = 5;
+
+/** 짝 잇기: count 쌍을 5쌍씩 나눈다. 한 판 안에 뒷부분이 같은 속담은 넣지 않는다. */
+export function makeMatchRounds(pool: Sokdam[], count: number): Sokdam[][] {
+  const picked: Sokdam[] = [];
+  const seen = new Set<string>();
+  for (const item of shuffle(pool)) {
+    if (picked.length >= count) break;
+    if (seen.has(item.halves[1]) || seen.has(item.halves[0])) continue;
+    seen.add(item.halves[0]);
+    seen.add(item.halves[1]);
+    picked.push(item);
+  }
+  const rounds: Sokdam[][] = [];
+  for (let i = 0; i < picked.length; i += MATCH_ROUND) rounds.push(picked.slice(i, i + MATCH_ROUND));
+  return rounds;
 }

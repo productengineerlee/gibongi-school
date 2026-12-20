@@ -5,12 +5,13 @@ import { useState } from "react";
 import { findTopic, plainText, type Sokdam } from "@/content/sokdam";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
 import { MIX_UNLOCK, learnedTopics, useLearned } from "@/lib/sokdam/progress";
-import { makeQuiz, type QuizMode, type QuizQuestion } from "@/lib/sokdam/quiz";
+import { makeMatchRounds, makeQuiz, type QuizMode, type QuizQuestion } from "@/lib/sokdam/quiz";
+import { SokdamMatch } from "./SokdamMatch";
 import { ProverbLine, SpeakButton } from "./SokdamParts";
 
 const COUNTS = [3, 5, 10] as const;
 
-type Answer = { q: QuizQuestion; picked: string };
+type Answer = { item: Sokdam; ok: boolean };
 
 /**
  * 주제별 퀴즈(topicId 있음) 또는 종합퀴즈(배운 주제를 모두 섞음).
@@ -28,6 +29,9 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
+  const [rounds, setRounds] = useState<Sokdam[][] | null>(null);
+  const [round, setRound] = useState(0);
+  const [finished, setFinished] = useState(false);
 
   if (!topic && learned.length < MIX_UNLOCK) {
     return (
@@ -42,7 +46,15 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
 
   const start = (count: number) => {
     stopSpeaking();
-    setQuestions(makeQuiz(pool, count, mode));
+    if (mode === "match") {
+      setRounds(makeMatchRounds(pool, count));
+      setQuestions([]);
+    } else {
+      setRounds(null);
+      setQuestions(makeQuiz(pool, count, mode));
+    }
+    setRound(0);
+    setFinished(false);
     setIndex(0);
     setPicked(null);
     setAnswers([]);
@@ -54,10 +66,11 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
       <div className="flex flex-col gap-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow)]">
         <div className="flex flex-col gap-2">
           <p className="text-sm font-bold text-[var(--ink-soft)]">문제 종류</p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {(
               [
                 ["basic", "기본", "빈칸 · 뜻 · 상황"],
+                ["match", "짝 잇기", "앞뒤를 선으로 이어요"],
                 ["deep", "심화", "사자성어 · 영어 · 한자"],
               ] as const
             ).map(([m, label, sub]) => (
@@ -65,7 +78,7 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
                 key={m}
                 type="button"
                 onClick={() => setMode(m)}
-                className={`flex flex-col items-center gap-0.5 rounded-2xl border-2 p-4 ${mode === m ? "border-[var(--prime)] bg-[var(--prime-tint)]" : "border-[var(--border)]"}`}
+                className={`flex flex-col items-center gap-0.5 rounded-2xl border-2 p-3 text-center sm:p-4 ${mode === m ? "border-[var(--prime)] bg-[var(--prime-tint)]" : "border-[var(--border)]"}`}
               >
                 <span className="font-display text-lg font-bold text-[var(--ink)]">{label}</span>
                 <span className="text-xs text-[var(--ink-soft)]">{sub}</span>
@@ -74,11 +87,11 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-bold text-[var(--ink-soft)]">몇 문제 풀까요?</p>
+          <p className="text-sm font-bold text-[var(--ink-soft)]">{mode === "match" ? "몇 쌍 이을까요? (5쌍씩 한 판)" : "몇 문제 풀까요?"}</p>
           <div className="grid grid-cols-3 gap-3">
             {COUNTS.map((n) => (
               <button key={n} type="button" onClick={() => start(n)} className="rounded-2xl bg-[var(--prime)] py-5 font-display text-2xl font-bold text-[var(--surface)]">
-                {n}문제
+                {n}{mode === "match" ? "쌍" : "문제"}
               </button>
             ))}
           </div>
@@ -88,18 +101,19 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
   }
 
   // 3) 결과
-  if (index >= questions.length) {
-    const correct = answers.filter((a) => a.picked === a.q.answer).length;
-    const wrong = answers.filter((a) => a.picked !== a.q.answer);
-    const perfect = correct === questions.length;
+  if (finished || (!rounds && index >= questions.length)) {
+    const total = answers.length;
+    const correct = answers.filter((a) => a.ok).length;
+    const wrong = answers.filter((a) => !a.ok);
+    const perfect = correct === total;
     return (
       <div className="flex flex-col gap-5">
         <div className="flex flex-col items-center gap-2 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center shadow-[var(--shadow)]">
           <span className="text-6xl" aria-hidden="true">
-            {perfect ? "🏆" : correct >= questions.length / 2 ? "🌟" : "💪"}
+            {perfect ? "🏆" : correct >= total / 2 ? "🌟" : "💪"}
           </span>
           <p className="font-display text-3xl font-bold text-[var(--ink)]">
-            {questions.length}문제 중 {correct}개 맞혔어요!
+            {total}{rounds ? "쌍" : "문제"} 중 {correct}개 맞혔어요!
           </p>
           <p className="text-2xl" aria-label={`별 ${correct}개`}>
             {"⭐".repeat(correct)}
@@ -111,8 +125,8 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
             <h2 className="font-display text-lg font-bold text-[var(--ink)]">다시 읽어 볼 속담</h2>
             {wrong.map((a, i) => (
               <div key={i} className="rounded-xl bg-[var(--surface-soft)] p-3">
-                <p className="font-display text-[17px] font-bold text-[var(--ink)]">{plainText(a.q.item)}</p>
-                <p className="mt-1 text-sm text-[var(--ink-soft)]">{a.q.item.meaning}</p>
+                <p className="font-display text-[17px] font-bold text-[var(--ink)]">{plainText(a.item)}</p>
+                <p className="mt-1 text-sm text-[var(--ink-soft)]">{a.item.meaning}</p>
               </div>
             ))}
           </section>
@@ -129,15 +143,41 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
     );
   }
 
-  // 2) 문제 풀기
+  // 2-a) 짝 잇기
+  if (rounds) {
+    const items = rounds[round];
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between text-sm font-semibold text-[var(--ink-soft)]">
+          <span>
+            짝 잇기 {rounds.length > 1 ? `· ${round + 1} / ${rounds.length}판` : ""}
+          </span>
+          <span>⭐ {answers.filter((a) => a.ok).length}</span>
+        </div>
+        <SokdamMatch
+          key={round}
+          items={items}
+          last={round + 1 >= rounds.length}
+          onDone={(r) => {
+            stopSpeaking();
+            setAnswers((a) => [...a, ...r]);
+            if (round + 1 >= rounds.length) setFinished(true);
+            else setRound(round + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
+  // 2-b) 문제 풀기
   const q = questions[index];
   const answered = picked !== null;
-  const correctSoFar = answers.filter((a) => a.picked === a.q.answer).length;
+  const correctSoFar = answers.filter((a) => a.ok).length;
 
   const choose = (c: string) => {
     if (answered) return;
     setPicked(c);
-    setAnswers((a) => [...a, { q, picked: c }]);
+    setAnswers((a) => [...a, { item: q.item, ok: c === q.answer }]);
     const ok = c === q.answer;
     speak(ok ? `정답이야! ${plainText(q.item)}` : `아쉬워. 정답은 ${q.answer}. ${plainText(q.item)}`);
   };

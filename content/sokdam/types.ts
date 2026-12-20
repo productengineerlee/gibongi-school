@@ -9,6 +9,8 @@ export type Sokdam = {
   id: string;
   /** 속담. 빈칸 낱말을 [ ]로 감싼다. 예: "발 없는 말이 [천 리] 간다" */
   text: string;
+  /** 짝 잇기 퀴즈의 앞·뒷부분. 띄어 이으면 속담과 같아야 한다. */
+  halves: [string, string];
   /** 빈칸 퀴즈의 오답 보기 3개 */
   wrong: [string, string, string];
   /** 1~2학년 눈높이 뜻 (한두 문장) */
