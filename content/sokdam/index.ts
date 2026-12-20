@@ -1,6 +1,7 @@
 import { baeum } from "./baeum";
 import { chingu } from "./chingu";
 import { malJosim } from "./mal-josim";
+import { noryeok } from "./noryeok";
 import type { Sokdam, SokdamTopic } from "./types";
 
 export type { Sokdam, SokdamTopic } from "./types";
@@ -8,7 +9,7 @@ export type { Sokdam, SokdamTopic } from "./types";
 export const SOKDAM_LEVELS = [{ id: "intro", title: "입문", lede: "1~2학년이 처음 배우는 속담" }] as const;
 
 /** 새 주제는 파일을 하나 만들고 여기에 더한다. */
-export const SOKDAM_TOPICS: SokdamTopic[] = [malJosim, chingu, baeum];
+export const SOKDAM_TOPICS: SokdamTopic[] = [malJosim, chingu, baeum, noryeok];
 
 export function findTopic(id: string) {
   return SOKDAM_TOPICS.find((t) => t.id === id);
@@ -19,9 +20,10 @@ export function itemsByIds(topic: SokdamTopic, ids: string[]): Sokdam[] {
   return ids.map((id) => topic.items.find((i) => i.id === id)).filter((i): i is Sokdam => !!i);
 }
 
-/** 빈칸 낱말: 처음 나오는 [ ] 안 */
+/** 빈칸 낱말. 빈칸이 서로 다른 두 낱말이면 "산, 바다"처럼 잇는다 (같은 낱말은 한 번만). */
 export function blankWord(s: Sokdam) {
-  return s.text.match(/\[([^\]]+)\]/)?.[1] ?? "";
+  const words = [...s.text.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]);
+  return [...new Set(words)].join(", ");
 }
 
 /** 괄호를 뺀 속담 (읽어 주기·보기용) */

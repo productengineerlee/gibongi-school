@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { blankWord, findTopic, idiomLabel, itemsByIds, plainText, type Sokdam } from "@/content/sokdam";
 import { findHanja } from "@/content/sokdam/hanja";
-import { speak, stopSpeaking } from "@/lib/hanja/speech";
+import { josa, speak, stopSpeaking } from "@/lib/hanja/speech";
 import { isTopicLearned, learnedCount, markLearned, useLearned } from "@/lib/sokdam/progress";
 import { SokdamArt } from "./SokdamArt";
 import { ProverbLine, SpeakButton } from "./SokdamParts";
@@ -149,7 +149,7 @@ function Card({ item, checked, onCheck }: { item: Sokdam; checked: boolean; onCh
             <p className="text-sm text-[var(--ink-soft)]">위에서 배운 속담이에요. 빨간 동그라미에 들어갈 말을 소리 내어 말해 보세요.</p>
             <ProverbLine text={item.text} reveal={checked} size="md" />
             {checked ? (
-              <p className="text-[15px] font-semibold text-[#2E9E5B]">잘했어요! 정답은 &ldquo;{blankWord(item)}&rdquo;예요. 👍</p>
+              <p className="text-[15px] font-semibold text-[#2E9E5B]">잘했어요! 정답은 &ldquo;{blankWord(item)}&rdquo;{josa(blankWord(item), "이에요", "예요")}. 👍</p>
             ) : (
               <button
                 type="button"

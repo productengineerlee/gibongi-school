@@ -1052,6 +1052,267 @@ const ARTS: Record<string, () => ReactNode> = {
       </text>
     </Frame>
   ),
+  // ── 노력 ──
+  "topic-noryeok": () => (
+    <Frame bg="#EDF7E6">
+      <path d="M20 140 L120 30 L220 140Z" fill="#9FD6A9" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M120 30 v-18" stroke={INK} strokeWidth="2.5" />
+      <path d="M120 12 h22 l-6 6 l6 6 h-22" fill={RED} stroke={INK} strokeWidth="2" />
+      <path d="M60 120 q30 -10 40 -40 t40 -30" stroke="#fff" strokeWidth="3" fill="none" strokeDasharray="5 6" />
+      <Kid x={96} y={84} s={0.75} hair={BROWN} mood="laugh" />
+      <text x="164" y="58" fontSize="13" fontWeight="800" fill={INK}>
+        영차 영차!
+      </text>
+    </Frame>
+  ),
+  rainbow: () => (
+    <Frame bg="#EAF2FC">
+      {[RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE].map((c, i) => (
+        <path key={c} d={`M${96 + i * 7} 140 A${66 - i * 7} ${66 - i * 7} 0 0 1 ${228 - i * 7} 140`} stroke={c} strokeWidth="7" fill="none" />
+      ))}
+      <path d="M10 40 q20 -18 40 0 q20 -10 30 6 q14 2 10 16 h-80 q-14 -10 0 -22Z" fill="#9AA3B2" stroke={INK} strokeWidth="2" />
+      {[24, 44, 64].map((x) => (
+        <path key={x} d={`M${x} 70 l-4 10`} stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      ))}
+      <Kid x={60} y={118} s={0.8} hair={BROWN} mood="laugh" />
+      <Sun x={214} y={28} r={12} />
+    </Frame>
+  ),
+  tower: () => (
+    <Frame bg="#FFF6E6">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <rect key={i} x={70 + i * 8} y={130 - i * 22} width={100 - i * 16} height="20" rx="3" fill={["#C9B48E", "#D9BE90", "#E8D3B0", "#F4E7C8", "#FFF6E0"][i]} stroke={INK} strokeWidth="2.5" />
+      ))}
+      <path d="M120 20 l-12 22 h24Z" fill={RED} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <Kid x={200} y={104} s={0.8} hair={ORANGE} mood="laugh" flip />
+      <Heart x={190} y={60} s={1} />
+    </Frame>
+  ),
+  "rolling-stone": () => (
+    <Frame bg="#E9F6EE">
+      <path d="M0 120 L240 96 V132 a18 18 0 0 1 -18 18 H18 a18 18 0 0 1 -18 -18Z" fill="#B98A5E" />
+      <circle cx="60" cy="104" r="22" fill="#9AA3B2" stroke={INK} strokeWidth="2.5" />
+      <path d="M48 96 q12 -8 24 0" stroke={INK} strokeWidth="2" fill="none" />
+      <path d="M90 92 q10 -6 20 0 M90 104 q8 -4 16 0" stroke={INK} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+      <circle cx="190" cy="80" r="22" fill="#9AA3B2" stroke={INK} strokeWidth="2.5" />
+      <path d="M170 70 q6 -12 20 -10 q-4 8 6 10 q-10 6 -26 0Z M176 92 q10 6 26 -2" fill="#6FC28A" stroke={INK} strokeWidth="2" />
+      <text x="40" y="60" fontSize="12" fontWeight="800" fill={GREEN}>
+        데굴데굴 깨끗!
+      </text>
+      <text x="166" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        이끼…
+      </text>
+    </Frame>
+  ),
+  beads: () => (
+    <Frame bg="#FCEFF4">
+      {[
+        [30, 110, RED],
+        [52, 124, BLUE],
+        [44, 100, YELLOW],
+        [68, 112, GREEN],
+        [26, 128, PURPLE],
+      ].map(([x, y, c], i) => (
+        <circle key={i} cx={x as number} cy={y as number} r="8" fill={c as string} stroke={INK} strokeWidth="2" />
+      ))}
+      <path d="M104 86 h26 l-6 -6 M130 86 l-6 6" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M150 40 C140 90 160 130 190 130 S230 90 220 40" stroke={INK} strokeWidth="2" fill="none" />
+      {Array.from({ length: 11 }, (_, i) => {
+        const t = i / 10;
+        const x = 150 + (220 - 150) * t;
+        const y = 40 + Math.sin(t * Math.PI) * 88;
+        return <circle key={i} cx={x} cy={y} r="7" fill={[RED, BLUE, YELLOW, GREEN, PURPLE][i % 5]} stroke={INK} strokeWidth="2" />;
+      })}
+      <Star x={186} y={26} s={1.5} />
+    </Frame>
+  ),
+  grind: () => (
+    <Frame bg="#EEF1FA">
+      <rect x="20" y="100" width="120" height="26" rx="6" fill="#9AA3B2" stroke={INK} strokeWidth="2.5" />
+      <rect x="40" y="70" width="70" height="30" rx="4" fill="#5B5B66" stroke={INK} strokeWidth="2.5" />
+      <path d="M140 88 h22 l-6 -6 M162 88 l-6 6" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M180 120 L214 46" stroke="#9AA3B2" strokeWidth="4" strokeLinecap="round" />
+      <ellipse cx="211" cy="54" rx="2" ry="4" fill="#EEF1FA" stroke="#9AA3B2" strokeWidth="1.5" transform="rotate(25 211 54)" />
+      <Star x={222} y={36} />
+      <text x="30" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        쓱싹쓱싹 매일매일
+      </text>
+    </Frame>
+  ),
+  "mountain-sea": () => (
+    <Frame bg="#E4F4FA">
+      <path d="M0 130 L60 40 L120 130Z" fill="#6FC28A" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <g transform="translate(60 92)">
+        <ellipse rx="12" ry="8" fill={BROWN} stroke={INK} strokeWidth="2" />
+        <path d="M10 -2 q20 -10 30 -2" stroke={RED} strokeWidth="3" fill="none" />
+        <circle cx="-10" cy="-8" r="6" fill={GREEN} stroke={INK} strokeWidth="2" />
+      </g>
+      <path d="M120 100 q15 -8 30 0 t30 0 t30 0 t30 0 V132 a18 18 0 0 1 -18 18 H120Z" fill="#5BB5F0" stroke={INK} strokeWidth="2.5" />
+      <g transform="translate(180 124)">
+        <ellipse rx="14" ry="8" fill={ORANGE} stroke={INK} strokeWidth="2" />
+        <path d="M12 0 l10 -7 v14Z" fill={ORANGE} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      </g>
+      <text x="30" y="24" fontSize="12" fontWeight="800" fill={INK}>
+        꿩은 산에
+      </text>
+      <text x="150" y="80" fontSize="12" fontWeight="800" fill={INK}>
+        물고기는 바다에
+      </text>
+    </Frame>
+  ),
+  chop: () => (
+    <Frame bg="#EDF7E6">
+      <rect x="150" y="40" width="26" height="100" fill={BROWN} stroke={INK} strokeWidth="2.5" />
+      <circle cx="163" cy="34" r="30" fill="#6FC28A" stroke={INK} strokeWidth="2.5" />
+      <path d="M150 104 l12 -6 l-12 -4" fill="#F4E7C8" stroke={INK} strokeWidth="2" />
+      <Kid x={70} y={96} s={0.95} hair={BROWN} mood="angry" />
+      <path d="M96 100 L132 84" stroke={BROWN} strokeWidth="6" strokeLinecap="round" />
+      <path d="M132 84 q8 -14 14 -4 q-4 10 -14 4Z" fill="#C9D2DE" stroke={INK} strokeWidth="2" />
+      <text x="40" y="40" fontSize="13" fontWeight="800" fill={INK}>
+        여덟, 아홉, 열!
+      </text>
+    </Frame>
+  ),
+  dig: () => (
+    <Frame bg="#FFF6E6">
+      <path d="M0 70 H240 V132 a18 18 0 0 1 -18 18 H18 a18 18 0 0 1 -18 -18Z" fill="#B98A5E" />
+      {[30, 70, 200].map((x) => (
+        <ellipse key={x} cx={x} cy="78" rx="14" ry="5" fill="#8A6040" />
+      ))}
+      <path d="M120 70 v76" stroke="#5BB5F0" strokeWidth="22" />
+      <path d="M120 70 v76" stroke={INK} strokeWidth="0" />
+      <path d="M109 70 v76 M131 70 v76" stroke={INK} strokeWidth="2.5" />
+      <path d="M112 140 h16" stroke="#BFE7FF" strokeWidth="6" strokeLinecap="round" />
+      <Kid x={150} y={46} s={0.75} hair={BROWN} mood="laugh" flip />
+      <path d="M134 56 L120 74" stroke={BROWN} strokeWidth="4" strokeLinecap="round" />
+      <text x="16" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        여기저기 X
+      </text>
+      <text x="166" y="22" fontSize="12" fontWeight="800" fill={GREEN}>
+        한 곳만 깊게!
+      </text>
+    </Frame>
+  ),
+  spoon: () => (
+    <Frame bg="#FFF0F3">
+      <path d="M40 90 h80 a40 34 0 0 1 -80 0Z" fill="#fff" stroke={INK} strokeWidth="2.5" />
+      <path d="M50 90 q30 -22 60 0Z" fill="#fff" stroke={INK} strokeWidth="2" />
+      <Kid x={180} y={86} s={1.1} hair={BROWN} mood="open" flip />
+      <path d="M100 70 L150 82" stroke="#9AA3B2" strokeWidth="5" strokeLinecap="round" />
+      <ellipse cx="152" cy="84" rx="9" ry="6" fill="#fff" stroke={INK} strokeWidth="2" />
+      <text x="150" y="30" fontSize="12" fontWeight="800" fill={GREEN}>
+        내가 할래!
+      </text>
+    </Frame>
+  ),
+  sincere: () => (
+    <Frame bg="#E9F6EE">
+      <path d="M90 140 l8 -40 h44 l8 40Z" fill="#C98A4B" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M120 100 v-40" stroke={GREEN} strokeWidth="4" />
+      <path d="M120 80 q-18 -2 -20 -16 q16 0 20 16Z M120 74 q18 -4 22 -18 q-18 2 -22 18Z" fill="#6FC28A" stroke={INK} strokeWidth="2" />
+      {[0, 72, 144, 216, 288].map((a) => (
+        <ellipse key={a} transform={`translate(120 50) rotate(${a})`} cx="0" cy="-10" rx="6" ry="10" fill={PINK} stroke={INK} strokeWidth="1.5" />
+      ))}
+      <circle cx="120" cy="50" r="6" fill={YELLOW} stroke={INK} strokeWidth="1.5" />
+      <g transform="translate(46 70) rotate(-20)">
+        <path d="M0 0 h26 v20 h-26Z" fill={BLUE} stroke={INK} strokeWidth="2" />
+        <path d="M26 6 l20 -10" stroke={BLUE} strokeWidth="5" strokeLinecap="round" />
+      </g>
+      <path d="M90 70 l4 6 M84 80 l4 6" stroke={BLUE} strokeWidth="2.5" strokeLinecap="round" />
+      <Sun x={200} y={34} r={14} />
+    </Frame>
+  ),
+  beans: () => (
+    <Frame bg="#FFF6E6">
+      <path d="M0 110 H240 V132 a18 18 0 0 1 -18 18 H18 a18 18 0 0 1 -18 -18Z" fill="#B98A5E" />
+      {[
+        [60, "#E8D27A", "콩"],
+        [180, "#A2413A", "팥"],
+      ].map(([x, c, label]) => (
+        <g key={x as number}>
+          <path d={`M${x} 110 v-40`} stroke={GREEN} strokeWidth="4" />
+          <path d={`M${x} 90 q-18 -4 -20 -18 q18 2 20 18Z M${x} 82 q18 -6 22 -20 q-20 4 -22 20Z`} fill="#6FC28A" stroke={INK} strokeWidth="2" />
+          {[-14, 0, 14].map((dx) => (
+            <ellipse key={dx} cx={(x as number) + dx} cy="128" rx="6" ry="4.5" fill={c as string} stroke={INK} strokeWidth="1.5" />
+          ))}
+          <text x={(x as number) - 8} y="40" fontSize="16" fontWeight="800" fill={INK}>
+            {label}
+          </text>
+        </g>
+      ))}
+    </Frame>
+  ),
+  piggy: () => (
+    <Frame bg="#FFF0F3">
+      <g transform="translate(140 92)">
+        <ellipse rx="56" ry="40" fill={PINK} stroke={INK} strokeWidth="2.5" />
+        <path d="M-30 -32 l-6 -16 l18 8Z" fill={PINK} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+        <ellipse cx="-50" cy="6" rx="12" ry="10" fill="#F6B6CC" stroke={INK} strokeWidth="2.5" />
+        <circle cx="-54" cy="6" r="2" fill={INK} />
+        <circle cx="-46" cy="6" r="2" fill={INK} />
+        <circle cx="-30" cy="-10" r="3" fill={INK} />
+        <rect x="-10" y="-42" width="24" height="6" rx="3" fill={INK} />
+        <path d="M-30 38 v10 M30 38 v10" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+      </g>
+      {[0, 1, 2].map((i) => (
+        <g key={i} transform={`translate(${138 + i * 2} ${16 + i * 14})`}>
+          <circle r="7" fill={YELLOW} stroke={INK} strokeWidth="2" />
+        </g>
+      ))}
+      <text x="16" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        하루에 동전 하나
+      </text>
+    </Frame>
+  ),
+  "sky-help": () => (
+    <Frame bg="#EAF2FC">
+      <path d="M150 30 q14 -16 30 -4 q16 -6 22 8 q14 4 8 16 h-66 q-10 -10 6 -20Z" fill="#fff" stroke={INK} strokeWidth="2" />
+      <Sun x={210} y={24} r={10} />
+      <path d="M176 52 l-24 40" stroke={YELLOW} strokeWidth="6" strokeLinecap="round" opacity="0.8" />
+      <Kid x={90} y={104} s={0.95} hair={BROWN} mood="angry" />
+      <path d="M40 132 h160" stroke="#C9B48E" strokeWidth="4" />
+      <path d="M118 92 q14 -20 4 -36" stroke={SKIN} strokeWidth="8" strokeLinecap="round" fill="none" />
+      <Star x={150} y={96} s={1.6} />
+      <text x="20" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        혼자서도 열심히!
+      </text>
+    </Frame>
+  ),
+  "star-catch": () => (
+    <Frame bg="#26305A">
+      <Star x={180} y={34} s={3} />
+      <Star x={60} y={30} s={1.4} />
+      <Star x={220} y={80} s={1} />
+      <Star x={30} y={70} s={1} />
+      <path d="M70 130 L170 44" stroke={BROWN} strokeWidth="4" strokeLinecap="round" />
+      <path d="M170 44 v14" stroke="#fff" strokeWidth="1.5" />
+      <Kid x={80} y={116} s={0.8} hair={ORANGE} mood="open" />
+      <Kid x={130} y={124} s={0.65} hair={INK} mood="smile" flip />
+    </Frame>
+  ),
+  "one-spoon": () => (
+    <Frame bg="#FFF6E0">
+      <path d="M30 100 h70 a35 30 0 0 1 -70 0Z" fill="#fff" stroke={INK} strokeWidth="2.5" />
+      <path d="M40 100 q25 -20 50 0Z" fill="#fff" stroke={INK} strokeWidth="2" />
+      <path d="M112 60 L160 100" stroke="#9AA3B2" strokeWidth="5" strokeLinecap="round" />
+      <ellipse cx="108" cy="56" rx="10" ry="7" fill="#fff" stroke={INK} strokeWidth="2" />
+      <Kid x={196} y={96} s={0.95} hair={BROWN} mood="frown" flip />
+      <text x="132" y="36" fontSize="12" fontWeight="800" fill={INK}>
+        한 입으론 부족해~
+      </text>
+    </Frame>
+  ),
+  stream: () => (
+    <Frame bg="#E9F6EE">
+      <path d="M0 60 C60 40 100 110 160 90 S220 60 240 70 V100 C220 90 200 120 160 120 S60 80 0 100Z" fill="#5BB5F0" stroke={INK} strokeWidth="2.5" />
+      <path d="M20 76 q20 -6 40 4 M110 100 q20 6 40 -2 M180 88 q20 -6 40 0" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <Star x={90} y={90} s={1.2} />
+      <Star x={200} y={84} s={1} />
+      <text x="20" y="134" fontSize="12" fontWeight="800" fill={INK}>
+        졸졸 흐르면 늘 맑아요
+      </text>
+    </Frame>
+  ),
 };
 
 export function SokdamArt({ name }: { name: string }) {
