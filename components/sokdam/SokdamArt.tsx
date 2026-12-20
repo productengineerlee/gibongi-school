@@ -2375,6 +2375,332 @@ const ARTS: Record<string, () => ReactNode> = {
       </text>
     </Frame>
   ),
+  // ── 날씨 ──
+  "topic-nalssi": () => (
+    <Frame bg="#E4F4FA">
+      <Sun x={60} y={50} r={20} />
+      <path d="M110 50 q12 -16 30 -6 q14 -10 26 4 q14 0 12 14 h-66 q-14 -4 -2 -12Z" fill="#fff" stroke={INK} strokeWidth="2" />
+      <path d="M150 80 q12 -16 30 -6 q14 -10 26 4 q14 0 12 14 h-66 q-14 -4 -2 -12Z" fill="#9AA3B2" stroke={INK} strokeWidth="2" />
+      <path d="M160 100 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M176 100 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M192 100 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M208 100 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M20 140 a40 40 0 0 1 80 0" stroke={RED} strokeWidth="5" fill="none" />
+      <path d="M28 140 a32 32 0 0 1 64 0" stroke={YELLOW} strokeWidth="5" fill="none" />
+      <path d="M36 140 a24 24 0 0 1 48 0" stroke={BLUE} strokeWidth="5" fill="none" />
+    </Frame>
+  ),
+  cherry: () => (
+    <Frame bg="#FFF0F3">
+      <rect x="54" y="80" width="14" height="60" fill={BROWN} stroke={INK} strokeWidth="2.5" />
+      <circle cx="61" cy="60" r="40" fill="#F9C6D6" stroke={INK} strokeWidth="2.5" />
+      {[[40, 50], [70, 40], [80, 70], [50, 76]].map(([x, y]) => (
+        <circle key={`${x}${y}`} cx={x} cy={y} r="5" fill="#fff" stroke={PINK} strokeWidth="1.5" />
+      ))}
+      <path d="M130 140 v-30 M150 140 v-36 M170 140 v-30 M190 140 v-34" stroke="#E8C040" strokeWidth="4" />
+      {[130, 150, 170, 190].map((x, i) => (
+        <ellipse key={x} cx={x} cy={i % 2 ? 100 : 106} rx="6" ry="10" fill="#F4D35E" stroke={INK} strokeWidth="1.5" />
+      ))}
+      <text x="130" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        일찍 피었네!
+      </text>
+    </Frame>
+  ),
+  "spring-rain": () => (
+    <Frame bg="#EDF7E6">
+      <path d="M20 30 q12 -16 30 -6 q14 -10 26 4 q14 0 12 14 h-66 q-14 -4 -2 -12Z" fill="#C9D2DE" stroke={INK} strokeWidth="2" />
+      <path d="M30 50 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M46 50 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M62 50 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M78 50 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <Kid x={170} y={90} s={0.95} hair={INK} mood="laugh" />
+      <ellipse cx="170" cy="130" rx="40" ry="9" fill="#fff" stroke={INK} strokeWidth="2" />
+      {[150, 166, 182].map((x) => (
+        <circle key={x} cx={x} cy="124" r="8" fill="#F4C15E" stroke={INK} strokeWidth="1.5" />
+      ))}
+      <path d="M0 130 h100" stroke="#9FD6A9" strokeWidth="10" />
+    </Frame>
+  ),
+  "rice-rain": () => (
+    <Frame bg="#EAF2FC">
+      <path d="M80 30 q12 -16 30 -6 q14 -10 26 4 q14 0 12 14 h-66 q-14 -4 -2 -12Z" fill="#C9D2DE" stroke={INK} strokeWidth="2" />
+      <path d="M90 50 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M106 50 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M122 50 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M138 50 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M0 110 H240 V132 a18 18 0 0 1 -18 18 H18 a18 18 0 0 1 -18 -18Z" fill="#7DC4E8" />
+      {[30, 60, 90, 120, 150, 180, 210].map((x) => (
+        <path key={x} d={`M${x} 120 v-20 M${x} 108 l-6 -8 M${x} 108 l6 -8`} stroke={GREEN} strokeWidth="2.5" strokeLinecap="round" />
+      ))}
+      <text x="160" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        쌀처럼 귀한 비
+      </text>
+    </Frame>
+  ),
+  "jar-crack": () => (
+    <Frame bg="#EEF1FA">
+      <path d="M90 60 q-30 10 -30 40 q0 30 30 36 h40 q30 -6 30 -36 q0 -30 -30 -40Z" fill="#8A6040" stroke={INK} strokeWidth="2.5" />
+      <rect x="92" y="50" width="36" height="12" rx="4" fill="#6A4630" stroke={INK} strokeWidth="2" />
+      <path d="M110 70 l-6 14 l8 8 l-6 16" stroke="#fff" strokeWidth="2.5" fill="none" />
+      {[30, 190, 210, 40].map((x, i) => (
+        <path key={i} d={`M${x} ${40 + i * 20} l6 6 M${x + 6} ${40 + i * 20} l-6 6 M${x + 3} ${38 + i * 20} v10`} stroke="#9FC3E6" strokeWidth="2" />
+      ))}
+      <text x="110" y="30" fontSize="12" fontWeight="800" fill={BLUE}>
+        으슬으슬 꽃샘추위
+      </text>
+    </Frame>
+  ),
+  monsoon: () => (
+    <Frame bg="#9AA3B2">
+      <path d="M20 24 q12 -16 30 -6 q14 -10 26 4 q14 0 12 14 h-66 q-14 -4 -2 -12Z" fill="#5B5B66" stroke={INK} strokeWidth="2" />
+      <path d="M130 30 q12 -16 30 -6 q14 -10 26 4 q14 0 12 14 h-66 q-14 -4 -2 -12Z" fill="#5B5B66" stroke={INK} strokeWidth="2" />
+      <path d="M30 52 l-4 10" stroke="#BFE7FF" strokeWidth="3" strokeLinecap="round" />
+      <path d="M50 52 l-4 10" stroke="#BFE7FF" strokeWidth="3" strokeLinecap="round" />
+      <path d="M70 52 l-4 10" stroke="#BFE7FF" strokeWidth="3" strokeLinecap="round" />
+      <path d="M90 52 l-4 10" stroke="#BFE7FF" strokeWidth="3" strokeLinecap="round" />
+      <path d="M140 52 l-4 10" stroke="#BFE7FF" strokeWidth="3" strokeLinecap="round" />
+      <path d="M160 52 l-4 10" stroke="#BFE7FF" strokeWidth="3" strokeLinecap="round" />
+      <path d="M180 52 l-4 10" stroke="#BFE7FF" strokeWidth="3" strokeLinecap="round" />
+      <path d="M200 52 l-4 10" stroke="#BFE7FF" strokeWidth="3" strokeLinecap="round" />
+      <path d="M0 110 q30 -6 60 0 t60 0 t60 0 t60 0 V132 a18 18 0 0 1 -18 18 H18 a18 18 0 0 1 -18 -18Z" fill="#5BB5F0" stroke={INK} strokeWidth="2" />
+      <path d="M80 112 l20 -16 l20 16 v20 h-40Z" fill="#E8D3B0" stroke={INK} strokeWidth="2" />
+    </Frame>
+  ),
+  shower: () => (
+    <Frame bg="#EAF2FC">
+      <Sun x={40} y={36} r={14} />
+      <path d="M120 30 q12 -16 30 -6 q14 -10 26 4 q14 0 12 14 h-66 q-14 -4 -2 -12Z" fill="#7A8494" stroke={INK} strokeWidth="2" />
+      <path d="M130 52 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M146 52 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M162 52 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M178 52 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M194 52 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M60 110 h80 v6 h-80Z" fill={RED} stroke={INK} strokeWidth="2" />
+      <Kid x={80} y={124} s={0.55} hair={BROWN} mood="open" />
+      <Kid x={116} y={124} s={0.55} hair={INK} mood="laugh" />
+      <text x="20" y="80" fontSize="12" fontWeight="800" fill={INK}>
+        갑자기 쏴아!
+      </text>
+    </Frame>
+  ),
+  radish: () => (
+    <Frame bg="#FFF6E6">
+      <g transform="translate(80 70) rotate(-10)">
+        <path d="M-16 -20 q-14 -24 -4 -34 q6 14 10 26 M0 -22 q0 -26 10 -34 q4 16 -2 30 M14 -20 q14 -20 24 -22 q-4 16 -16 24" fill="#6FC28A" stroke={INK} strokeWidth="2" />
+        <path d="M-18 -20 h36 q4 40 -10 70 q-8 40 -8 50 q-2 -10 -8 -50 q-14 -30 -10 -70Z" fill="#fff" stroke={INK} strokeWidth="2.5" />
+      </g>
+      <path d="M130 70 h30 l-6 -6 M160 70 l-6 6" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M180 40 l6 6 M186 40 l-6 6 M183 38 v10 M200 70 l6 6 M206 70 l-6 6 M203 68 v10" stroke="#9FC3E6" strokeWidth="2.5" />
+      <text x="140" y="120" fontSize="12" fontWeight="800" fill={BLUE}>
+        올겨울은 추워요
+      </text>
+    </Frame>
+  ),
+  "fall-rain": () => (
+    <Frame bg="#FFF1E0">
+      <path d="M20 30 q12 -16 30 -6 q14 -10 26 4 q14 0 12 14 h-66 q-14 -4 -2 -12Z" fill="#C9D2DE" stroke={INK} strokeWidth="2" />
+      <path d="M30 52 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M50 52 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M70 52 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M140 60 h50 l10 14 h-8 v56 h-54 v-56 h-8Z" fill="#F4E7C8" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M150 90 h34 M150 104 h34" stroke="#E8C690" strokeWidth="2" />
+      <path d="M110 120 q6 -6 12 0 M30 110 q8 -10 16 -2" stroke={ORANGE} strokeWidth="4" fill="none" strokeLinecap="round" />
+      <text x="20" y="130" fontSize="12" fontWeight="800" fill={INK}>
+        내복 꺼낼 때!
+      </text>
+    </Frame>
+  ),
+  broom: () => (
+    <Frame bg="#FFF1E0">
+      <path d="M130 24 q12 -16 30 -6 q14 -10 26 4 q14 0 12 14 h-66 q-14 -4 -2 -12Z" fill="#C9D2DE" stroke={INK} strokeWidth="2" />
+      <path d="M150 48 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <path d="M170 48 l-4 10" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
+      <Kid x={90} y={100} s={0.9} hair={BROWN} mood="laugh" />
+      <path d="M60 72 L130 50" stroke={BROWN} strokeWidth="4" strokeLinecap="round" />
+      <path d="M50 64 l14 -6 l6 22 q-14 4 -22 -4Z" fill="#E8C040" stroke={INK} strokeWidth="2" />
+      <text x="140" y="120" fontSize="12" fontWeight="800" fill={INK}>
+        이걸로도 충분!
+      </text>
+    </Frame>
+  ),
+  "fog-harvest": () => (
+    <Frame bg="#FFF6E0">
+      <Sun x={190} y={36} r={16} />
+      <path d="M0 100 H240 V132 a18 18 0 0 1 -18 18 H18 a18 18 0 0 1 -18 -18Z" fill="#E8C040" />
+      {[20, 50, 80, 110, 140, 170, 200].map((x) => (
+        <path key={x} d={`M${x} 130 v-24 q8 -2 10 -12`} stroke="#C99A20" strokeWidth="3" fill="none" strokeLinecap="round" />
+      ))}
+      <path d="M0 70 h150 M20 82 h120" stroke="#fff" strokeWidth="8" strokeLinecap="round" opacity="0.8" />
+      <text x="20" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        안개 걷히면 쨍쨍
+      </text>
+    </Frame>
+  ),
+  "fall-weather": () => (
+    <Frame bg="#EAF2FC">
+      <Sun x={50} y={40} r={14} />
+      <path d="M150 40 q12 -16 30 -6 q14 -10 26 4 q14 0 12 14 h-66 q-14 -4 -2 -12Z" fill="#9AA3B2" stroke={INK} strokeWidth="2" />
+      <path d="M40 80 h50 l-6 -6 M90 80 l-6 6" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M110 80 q20 -6 30 4 q10 10 24 2" stroke="#9FC3E6" strokeWidth="3" fill="none" />
+      <Kid x={180} y={110} s={0.8} hair={BROWN} mood="frown" />
+      <text x="20" y="136" fontSize="12" fontWeight="800" fill={INK}>
+        맑다가 금방 바뀌어요
+      </text>
+    </Frame>
+  ),
+  mosquito: () => (
+    <Frame bg="#E9F6EE">
+      <g transform="translate(110 76)">
+        <ellipse rx="22" ry="8" fill="#5B5B66" stroke={INK} strokeWidth="2" />
+        <circle cx="-24" cy="-2" r="8" fill="#5B5B66" stroke={INK} strokeWidth="2" />
+        <path d="M-32 -2 q-14 4 -18 14" stroke={INK} strokeWidth="2" fill="none" />
+        <ellipse cx="-4" cy="-16" rx="14" ry="7" fill="#fff" stroke={INK} strokeWidth="1.5" opacity="0.8" />
+        <ellipse cx="10" cy="-14" rx="12" ry="6" fill="#fff" stroke={INK} strokeWidth="1.5" opacity="0.8" />
+        <path d="M-10 6 l-6 16 M0 6 l0 18 M10 6 l6 16" stroke={INK} strokeWidth="1.5" />
+        <circle cx="-26" cy="-4" r="1.8" fill="#fff" />
+      </g>
+      <path d="M150 30 q10 10 20 0 q10 10 20 0" stroke="#9FC3E6" strokeWidth="3" fill="none" />
+      <text x="20" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        아이고, 힘 빠져…
+      </text>
+      <text x="150" y="130" fontSize="12" fontWeight="800" fill={GREEN}>
+        선선한 바람
+      </text>
+    </Frame>
+  ),
+  "barley-snow": () => (
+    <Frame bg="#EAF2FC">
+      {[30, 70, 120, 170, 210, 50, 150].map((x, i) => (
+        <circle key={i} cx={x} cy={20 + (i * 13) % 50} r="4" fill="#fff" stroke="#9FC3E6" strokeWidth="1.5" />
+      ))}
+      <path d="M0 100 q60 -14 120 0 t120 0 V132 a18 18 0 0 1 -18 18 H18 a18 18 0 0 1 -18 -18Z" fill="#fff" stroke={INK} strokeWidth="2" />
+      {[50, 100, 150, 200].map((x) => (
+        <path key={x} d={`M${x} 98 v-12 M${x} 92 l-6 -6 M${x} 92 l6 -6`} stroke={GREEN} strokeWidth="2.5" strokeLinecap="round" />
+      ))}
+      <text x="70" y="130" fontSize="12" fontWeight="800" fill={BLUE}>
+        눈 이불 덮고 쿨쿨
+      </text>
+    </Frame>
+  ),
+  "fine-snow": () => (
+    <Frame bg="#DDE8F5">
+      {Array.from({ length: 24 }, (_, i) => (
+        <circle key={i} cx={(i * 37) % 230 + 6} cy={(i * 23) % 80 + 10} r="1.8" fill="#fff" />
+      ))}
+      <Kid x={120} y={104} s={1} hair={BROWN} mood="frown" />
+      <circle cx="96" cy="104" r="8" fill={RED} stroke={INK} strokeWidth="2" />
+      <circle cx="144" cy="104" r="8" fill={RED} stroke={INK} strokeWidth="2" />
+      <path d="M96 96 q24 -30 48 0" stroke={RED} strokeWidth="4" fill="none" />
+      <text x="160" y="40" fontSize="12" fontWeight="800" fill={BLUE}>
+        덜덜덜
+      </text>
+    </Frame>
+  ),
+  solstice: () => (
+    <Frame bg="#26305A">
+      <Moon x={200} y={30} />
+      <Star x={40} y={30} />
+      <Star x={120} y={20} s={1.2} />
+      <ellipse cx="100" cy="116" rx="44" ry="14" fill="#fff" stroke={INK} strokeWidth="2" />
+      <path d="M60 116 a40 22 0 0 0 80 0Z" fill="#fff" stroke={INK} strokeWidth="2" />
+      <ellipse cx="100" cy="112" rx="34" ry="8" fill="#8E3A3A" />
+      {[86, 100, 114].map((x) => (
+        <circle key={x} cx={x} cy="110" r="4" fill="#fff" stroke={INK} strokeWidth="1" />
+      ))}
+      <text x="140" y="80" fontSize="12" fontWeight="800" fill="#FFE9A8">
+        팥죽 먹는 날
+      </text>
+    </Frame>
+  ),
+  frost: () => (
+    <Frame bg="#E4F4FA">
+      <Sun x={200} y={34} r={14} />
+      <path d="M0 110 H240 V132 a18 18 0 0 1 -18 18 H18 a18 18 0 0 1 -18 -18Z" fill="#6FC28A" />
+      {[20, 50, 80, 110, 140, 170, 200].map((x) => (
+        <path key={x} d={`M${x} 112 l4 -16 l4 16`} fill="#fff" stroke="#9FC3E6" strokeWidth="1.5" />
+      ))}
+      <text x="20" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        하얀 서리, 맑은 하늘
+      </text>
+    </Frame>
+  ),
+  "fish-breath": () => (
+    <Frame bg="#EAF2FC">
+      <path d="M150 20 q12 -16 30 -6 q14 -10 26 4 q14 0 12 14 h-66 q-14 -4 -2 -12Z" fill="#9AA3B2" stroke={INK} strokeWidth="2" />
+      <path d="M0 80 q20 -6 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V132 a18 18 0 0 1 -18 18 H18 a18 18 0 0 1 -18 -18Z" fill="#5BB5F0" stroke={INK} strokeWidth="2" />
+      {[70, 130].map((x) => (
+        <g key={x} transform={`translate(${x} 94) rotate(-70)`}>
+          <ellipse rx="16" ry="9" fill={ORANGE} stroke={INK} strokeWidth="2" />
+          <path d="M-14 0 l-10 -7 v14Z" fill={ORANGE} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+          <circle cx="8" cy="-3" r="1.8" fill={INK} />
+          <circle cx="16" cy="0" r="3" fill="none" stroke={INK} strokeWidth="1.5" />
+        </g>
+      ))}
+      <text x="20" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        뻐끔뻐끔
+      </text>
+    </Frame>
+  ),
+  "sun-halo": () => (
+    <Frame bg="#EAF2FC">
+      <circle cx="120" cy="64" r="44" fill="none" stroke="#F4D35E" strokeWidth="5" opacity="0.8" />
+      <circle cx="120" cy="64" r="50" fill="none" stroke="#9FC3E6" strokeWidth="3" opacity="0.7" />
+      <Sun x={120} y={64} r={16} />
+      <path d="M160 120 q12 -16 30 -6 q14 -10 26 4 q14 0 12 14 h-66 q-14 -4 -2 -12Z" fill="#9AA3B2" stroke={INK} strokeWidth="2" />
+      <text x="16" y="136" fontSize="12" fontWeight="800" fill={INK}>
+        해에 동그란 테가!
+      </text>
+    </Frame>
+  ),
+  "sound-far": () => (
+    <Frame bg="#EEF1FA">
+      <rect x="20" y="96" width="70" height="26" rx="6" fill={RED} stroke={INK} strokeWidth="2.5" />
+      <circle cx="36" cy="124" r="6" fill={INK} />
+      <circle cx="74" cy="124" r="6" fill={INK} />
+      {[0, 1, 2].map((i) => (
+        <path key={i} d={`M${100 + i * 14} 90 q8 18 0 36`} stroke={INK} strokeWidth="2.5" fill="none" />
+      ))}
+      <Kid x={190} y={100} s={0.9} hair={BROWN} mood="open" flip />
+      <path d="M168 98 q-6 4 0 10" stroke={INK} strokeWidth="2" fill="none" />
+      <text x="120" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        칙칙폭폭, 크게 들려!
+      </text>
+    </Frame>
+  ),
+  swallow: () => (
+    <Frame bg="#DDE3EC">
+      <path d="M140 20 q12 -16 30 -6 q14 -10 26 4 q14 0 12 14 h-66 q-14 -4 -2 -12Z" fill="#7A8494" stroke={INK} strokeWidth="2" />
+      <path d="M0 126 H240" stroke="#9FD6A9" strokeWidth="10" />
+      {[70, 150].map((x, i) => (
+        <g key={x} transform={`translate(${x} ${104 + i * 6})`}>
+          <path d="M-18 -4 q10 -6 18 2 q8 -8 18 -2 l-14 6 l12 10 l-16 -4 l-8 4 l-8 -4 l-16 4 l12 -10Z" fill="#26305A" stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+          <circle cx="0" cy="0" r="2" fill="#fff" />
+        </g>
+      ))}
+      <text x="16" y="40" fontSize="12" fontWeight="800" fill={INK}>
+        낮게 쌩쌩
+      </text>
+    </Frame>
+  ),
+  spider: () => (
+    <Frame bg="#E4F4FA">
+      <Sun x={200} y={32} r={14} />
+      <g transform="translate(90 80)">
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+          <path key={i} d={`M0 0 L${Math.cos((i * Math.PI) / 4) * 56} ${Math.sin((i * Math.PI) / 4) * 56}`} stroke="#9AA3B2" strokeWidth="1.2" />
+        ))}
+        {[14, 28, 42, 56].map((r) => (
+          <circle key={r} r={r} fill="none" stroke="#9AA3B2" strokeWidth="1.2" />
+        ))}
+        <circle r="7" fill={INK} />
+        <circle cx="0" cy="-8" r="5" fill={INK} />
+        <path d="M-6 -2 l-10 -6 M6 -2 l10 -6 M-6 3 l-10 6 M6 3 l10 6" stroke={INK} strokeWidth="2" />
+      </g>
+      <text x="150" y="130" fontSize="12" fontWeight="800" fill={INK}>
+        오늘은 맑음!
+      </text>
+    </Frame>
+  ),
 };
 
 export function SokdamArt({ name }: { name: string }) {

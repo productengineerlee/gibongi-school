@@ -24,6 +24,8 @@ export const SOKDAM_HANJA: SokdamHanja[] = [
   { char: "孝", hun: "효도", eum: "효" },
   { char: "兄", hun: "형", eum: "형" },
   { char: "玉", hun: "구슬", eum: "옥" },
+  { char: "雨", hun: "비", eum: "우" },
+  { char: "雪", hun: "눈", eum: "설" },
 ];
 
 export function findHanja(char: string) {
