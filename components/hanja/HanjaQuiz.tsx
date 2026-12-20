@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { CATALOG_8 } from "@/lib/hanja/catalog";
 import { HANJA, label, type Hanja, type HanjaBasic } from "@/lib/hanja/data";
 import { seedOf, useStudySet, type StudySet } from "@/lib/hanja/sets";
@@ -372,6 +372,13 @@ function ChoiceQuestion({
   );
 }
 
+type Side = "L" | "R";
+type Pt = { x: number; y: number };
+
+/**
+ * 연결하기: 왼쪽 한자의 점에서 오른쪽 뜻·소리 칸으로 선을 끌어 잇는다. 탭 → 탭으로도 잇는다.
+ * 맞으면 초록 선으로 고정, 틀리면 빨간 선이 잠깐 보였다 사라지고 그 글자는 틀린 글자로 센다.
+ */
 function MatchQuestion({
   stage,
   say,
@@ -382,63 +389,140 @@ function MatchQuestion({
   /** 한 번이라도 틀린 글자 */
   onDone: (missed: string[]) => void;
 }) {
-  const [selected, setSelected] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ side: Side; idx: number } | null>(null);
   const [matched, setMatched] = useState<string[]>([]);
   const [missed, setMissed] = useState<string[]>([]);
-  const [wrongFlash, setWrongFlash] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<{ l: number; r: number } | null>(null);
+  const [drag, setDrag] = useState<{ side: Side; idx: number; at: Pt; moved: boolean } | null>(null);
+  const [pts, setPts] = useState<{ L: Pt[]; R: Pt[] }>({ L: [], R: [] });
+  const boxRef = useRef<HTMLDivElement>(null);
 
-  function pickRight(h: Hanja) {
-    if (!selected || matched.includes(h.char)) return;
-    if (h.char === selected) {
-      const m = [...matched, h.char];
+  // 점 위치를 재 둔다 (처음, 화면 크기가 바뀔 때)
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const measure = () => {
+      const b = box.getBoundingClientRect();
+      const read = (side: Side) =>
+        [...box.querySelectorAll<HTMLElement>(`[data-dot="${side}"]`)]
+          .sort((a, c) => Number(a.dataset.idx) - Number(c.dataset.idx))
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return { x: r.left + r.width / 2 - b.left, y: r.top + r.height / 2 - b.top };
+          });
+      setPts({ L: read("L"), R: read("R") });
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+
+  const local = (e: { clientX: number; clientY: number }): Pt => {
+    const b = boxRef.current!.getBoundingClientRect();
+    return { x: e.clientX - b.left, y: e.clientY - b.top };
+  };
+
+  const isDone = (side: Side, idx: number) => matched.includes((side === "L" ? stage.items : stage.right)[idx].char);
+
+  function connect(l: number, r: number) {
+    setPicked(null);
+    const left = stage.items[l];
+    if (matched.includes(left.char) || isDone("R", r)) return;
+    if (stage.right[r].char === left.char) {
+      const m = [...matched, left.char];
       setMatched(m);
-      setSelected(null);
       if (m.length === stage.items.length) {
         say("모두 짝지었어! 대단해!", "happy");
         window.setTimeout(() => onDone(missed), 1100);
       } else say("맞아!", "happy", { voice: false });
     } else {
-      if (!missed.includes(selected)) setMissed((x) => [...x, selected]);
-      setWrongFlash(h.char);
-      window.setTimeout(() => setWrongFlash(null), 600);
+      if (!missed.includes(left.char)) setMissed((x) => [...x, left.char]);
+      setWrong({ l, r });
+      window.setTimeout(() => setWrong(null), 700);
       say("짝이 아니야. 다시 해 볼까?", "oops");
     }
   }
 
-  const base = "rounded-2xl border-2 py-4 font-bold transition-colors";
+  function tap(side: Side, idx: number) {
+    if (isDone(side, idx)) return;
+    if (picked && picked.side !== side) {
+      if (side === "R") connect(picked.idx, idx);
+      else connect(idx, picked.idx);
+      return;
+    }
+    setPicked(picked && picked.side === side && picked.idx === idx ? null : { side, idx });
+  }
+
+  const onDown = (side: Side, idx: number) => (e: ReactPointerEvent) => {
+    if (isDone(side, idx)) return;
+    boxRef.current?.setPointerCapture(e.pointerId);
+    setDrag({ side, idx, at: local(e), moved: false });
+  };
+
+  const onMove = (e: ReactPointerEvent) => {
+    if (!drag) return;
+    const at = local(e);
+    const from = pts[drag.side][drag.idx];
+    const moved = drag.moved || (!!from && Math.hypot(at.x - from.x, at.y - from.y) > 30);
+    setDrag({ ...drag, at, moved });
+  };
+
+  const onUp = (e: ReactPointerEvent) => {
+    if (!drag) return;
+    const d = drag;
+    setDrag(null);
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-cell]");
+    const side = el?.dataset.cell as Side | undefined;
+    const idx = Number(el?.dataset.idx);
+    if (side && side !== d.side) {
+      if (side === "R") connect(d.idx, idx);
+      else connect(idx, d.idx);
+    } else if (!d.moved) {
+      tap(d.side, d.idx);
+    }
+  };
+
+  const line = (a: Pt | undefined, b: Pt | undefined, color: string, key: string, dashed = false) =>
+    a && b ? <line key={key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth="4" strokeLinecap="round" strokeDasharray={dashed ? "6 7" : undefined} /> : null;
+
+  const tone = (side: Side, idx: number) => {
+    if (isDone(side, idx)) return "border-[#2F8F64] bg-[#E3F4EA] text-[#1F6B48]";
+    if (wrong && (side === "L" ? wrong.l : wrong.r) === idx) return "hj-shake border-[#E06A5A] text-[#B2402F]";
+    if (picked?.side === side && picked.idx === idx) return "border-[#E2B53A] bg-[#FFF5D6] text-[#1C2A3A]";
+    return "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]";
+  };
+  const dot = (side: Side, idx: number) => (
+    <span data-dot={side} data-idx={idx} className={`h-4 w-4 shrink-0 rounded-full border-2 border-[var(--ink)] ${isDone(side, idx) ? "bg-[#2F8F64]" : "bg-[var(--surface)]"}`} />
+  );
+
+  const base = "flex min-h-[72px] w-full touch-none items-center gap-2 rounded-2xl border-2 py-2 font-bold transition-colors";
   return (
-    <div className="grid grid-cols-2 gap-x-6 gap-y-3">
-      <div className="flex flex-col gap-3">
-        {stage.items.map((h) => {
-          const done = matched.includes(h.char);
-          return (
-            <button
-              key={h.char}
-              type="button"
-              disabled={done}
-              onClick={() => setSelected(h.char)}
-              className={`${base} font-display text-5xl ${done ? "border-[#2F8F64] bg-[#E3F4EA] text-[#1F6B48]" : selected === h.char ? "border-[#E2B53A] bg-[#FFF5D6] text-[#1C2A3A]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]"}`}
-            >
-              {h.char}
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-[var(--ink-soft)]">
+        한자 옆 동그라미에서 알맞은 뜻·소리로 <b>선을 끌어</b> 이어요. 칸을 하나씩 눌러도 이어져요.
+      </p>
+      <div ref={boxRef} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => setDrag(null)} className="relative grid select-none grid-cols-[1fr_44px_1fr] gap-y-3 sm:grid-cols-[1fr_80px_1fr]">
+        <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+          {stage.items.map((h, l) => (matched.includes(h.char) ? line(pts.L[l], pts.R[stage.right.findIndex((x) => x.char === h.char)], "#2F8F64", `m${l}`) : null))}
+          {wrong && line(pts.L[wrong.l], pts.R[wrong.r], "#E06A5A", "wrong")}
+          {drag && line(pts[drag.side][drag.idx], drag.at, "var(--composite)", "drag", true)}
+        </svg>
+        {stage.items.map((h, l) => (
+          <div key={`L${h.char}`} className="col-start-1 flex items-center" style={{ gridRow: l + 1 }}>
+            <button type="button" data-cell="L" data-idx={l} onPointerDown={onDown("L", l)} className={`${base} justify-between pl-4 pr-2 font-display text-5xl ${tone("L", l)}`}>
+              <span className="flex-1 text-center">{h.char}</span>
+              {dot("L", l)}
             </button>
-          );
-        })}
-      </div>
-      <div className="flex flex-col gap-3">
-        {stage.right.map((h) => {
-          const done = matched.includes(h.char);
-          return (
-            <button
-              key={h.char}
-              type="button"
-              disabled={done}
-              onClick={() => pickRight(h)}
-              className={`${base} text-xl ${done ? "border-[#2F8F64] bg-[#E3F4EA] text-[#1F6B48]" : wrongFlash === h.char ? "hj-shake border-[#E06A5A] text-[#B2402F]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]"}`}
-            >
-              {label(h)}
+          </div>
+        ))}
+        {stage.right.map((h, r) => (
+          <div key={`R${h.char}`} className="col-start-3 flex items-center" style={{ gridRow: r + 1 }}>
+            <button type="button" data-cell="R" data-idx={r} onPointerDown={onDown("R", r)} className={`${base} pl-2 pr-3 text-xl ${tone("R", r)}`}>
+              {dot("R", r)}
+              <span className="flex-1 text-center">{label(h)}</span>
             </button>
-          );
-        })}
+          </div>
+        ))}
       </div>
     </div>
   );
