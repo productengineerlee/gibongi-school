@@ -2,6 +2,15 @@ import type { Subject } from "./types";
 
 export const subjects: Subject[] = [
   {
+    // /math 는 전용 라우트(app/math)가 있어 [subject] 페이지 대신 그쪽이 열린다.
+    slug: "math",
+    name: "초등수학",
+    tagline: "1학년부터 6학년까지 단원별로 그림으로 원리를 보고, 직접 해 본 뒤 매번 새로운 문제로 확인한다.",
+    courses: [
+      { slug: "units", title: "학년별 단원", description: "1~6학년 단원별 개념 카드, 직접 해 보기, 문제 풀기.", placeholder: false, chapters: [] },
+    ],
+  },
+  {
     slug: "math-basic",
     name: "수학기본",
     tagline: "정수부터 최소공배수까지, 계산이 아니라 개념으로 다진다.",
