@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { GRADE8 } from "@/lib/hanja/grade8";
+import { extraLevel } from "@/lib/hanja/levels";
 import type { Progress } from "@/lib/hanja/store";
 
 /** 비고: 8급 / 아빠 추천 */
@@ -9,6 +10,12 @@ export function UnitBadge({ kind }: { kind: "grade8" | "dad" }) {
   ) : (
     <span className="rounded-full bg-[#FFE9D6] px-2 py-0.5 text-[11px] font-bold text-[#A0521A]">⭐ 아빠 추천</span>
   );
+}
+
+/** 8급이 아닌 글자에 붙이는 급수 표기 (예: 6급Ⅱ). 8급이면 아무것도 보이지 않는다. */
+export function LevelTag({ char, className = "" }: { char: string; className?: string }) {
+  const level = extraLevel(char);
+  return level ? <span className={`whitespace-nowrap rounded-full bg-[#E4E0FA] px-1.5 py-0.5 font-sans text-[10px] font-bold leading-none text-[#4B3A9B] ${className}`}>{level}</span> : null;
 }
 
 /** 8급 50자 진도. 50자를 모두 퀴즈에서 한 번에 맞히면 "8급 급수 가능". */

@@ -5,7 +5,7 @@ import { RULES, type Unit } from "@/lib/hanja/grade8";
 import { nextChars, usePath, type LearningPath } from "@/lib/hanja/path";
 import { studyQuery } from "@/lib/hanja/sets";
 import { useMounted, useProgress, type Progress } from "@/lib/hanja/store";
-import { GradeProgress, UnitBadge } from "./Badges";
+import { GradeProgress, LevelTag, UnitBadge } from "./Badges";
 import { Loading } from "./Tutor";
 
 /** 학습 지도: 필순 7원칙(선택) · 8급 묶음(사이사이 아빠 추천) 순서로 보여 준다. */
@@ -51,9 +51,10 @@ function MapView({ path, progress }: { path: LearningPath; progress: Progress })
                 key={r.char}
                 href={`/hanja/rules?i=${i}`}
                 title={r.title}
-                className={`font-display flex h-11 w-11 items-center justify-center rounded-xl border-2 text-2xl ${progress.rules.includes(i) ? "border-[#2F8F64] bg-[#E3F4EA] text-[#1F6B48]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-soft)]"}`}
+                className={`font-display relative flex h-11 w-11 items-center justify-center rounded-xl border-2 text-2xl ${progress.rules.includes(i) ? "border-[#2F8F64] bg-[#E3F4EA] text-[#1F6B48]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-soft)]"}`}
               >
                 {r.char}
+                <LevelTag char={r.char} className="absolute -bottom-2 left-1/2 -translate-x-1/2" />
               </Link>
             ))}
           </div>
@@ -93,7 +94,7 @@ function UnitRow({ unit, path, progress, next }: { unit: Unit; path: LearningPat
             <span
               key={c}
               title={h ? `${h.hun} ${h.eum}` : c}
-              className={`font-display flex h-11 w-11 items-center justify-center rounded-xl border-2 text-2xl ${
+              className={`font-display relative flex h-11 w-11 items-center justify-center rounded-xl border-2 text-2xl ${
                 known
                   ? "border-[#2F8F64] bg-[#2F8F64] text-white"
                   : done
@@ -104,6 +105,7 @@ function UnitRow({ unit, path, progress, next }: { unit: Unit; path: LearningPat
               }`}
             >
               {c}
+              <LevelTag char={c} className="absolute -bottom-2 left-1/2 -translate-x-1/2" />
             </span>
           );
         })}

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { CATALOG_8 } from "@/lib/hanja/catalog";
 import { HANJA, MAX_PER_DAY, PER_DAY, type Hanja, type HanjaBasic } from "@/lib/hanja/data";
-import { hanjaOf } from "@/lib/hanja/grade8";
+import { EXTRA, hanjaOf } from "@/lib/hanja/grade8";
 import { PLACES, clearPicksCache, type Pick } from "@/lib/hanja/path";
 import { normalizeChars } from "@/lib/hanja/sets";
 import { strokeCount } from "@/lib/hanja/strokeData";
@@ -32,8 +32,8 @@ function slotForChar(char: string): Slot {
   return full ? fromHanja(full) : { ...blankSlot(), char };
 }
 
-/** 훈·음으로 찾을 수 있는 한자 (기본 글자 + 8급 50자) */
-const POOL: HanjaBasic[] = [...new Map([...HANJA, ...CATALOG_8].map((x) => [x.char, x])).values()];
+/** 훈·음으로 찾을 수 있는 한자 (기본 글자 + 8급 50자 + 추가 글자) */
+const POOL: HanjaBasic[] = [...new Map([...HANJA, ...CATALOG_8, ...EXTRA].map((x) => [x.char, x])).values()];
 const HANGUL = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
 
 /** 훈·음(또는 칸에 쓴 한글)과 맞는 한자 후보 */

@@ -1,11 +1,12 @@
 import { CATALOG_8 } from "./catalog";
 import { HANJA, type Hanja, type HanjaBasic, type HanjaWord } from "./data";
 
-/** 한국어문회 8급 배정한자 50자에 없는 기본 글자(필순 예시)의 훈·음 */
-const RULE_ONLY: HanjaBasic[] = [
+/** 한국어문회 8급 배정한자 50자에 없는 글자(필순 예시, 長과 짝인 短)의 훈·음 */
+export const EXTRA: HanjaBasic[] = [
   { char: "川", hun: "내", eum: "천" },
   { char: "千", hun: "일천", eum: "천" },
   { char: "犬", hun: "개", eum: "견" },
+  { char: "短", hun: "짧을", eum: "단" },
 ];
 
 const STROKES: Record<string, number> = {
@@ -13,7 +14,7 @@ const STROKES: Record<string, number> = {
   日: 4, 月: 4, 火: 4, 水: 4, 木: 4, 金: 8, 土: 3, 東: 8, 西: 6, 南: 9, 北: 5, 中: 4, 外: 5,
   父: 4, 母: 5, 兄: 5, 弟: 7, 寸: 3, 女: 3, 人: 2, 學: 16, 校: 10, 敎: 11, 室: 9, 先: 6, 生: 5, 門: 8,
   大: 3, 韓: 17, 民: 5, 國: 11, 王: 4, 軍: 9, 小: 3, 長: 8, 白: 5, 靑: 8, 山: 3, 年: 6,
-  川: 3, 千: 3, 犬: 4,
+  川: 3, 千: 3, 犬: 4, 短: 12,
 };
 
 const w = (word: string, hanja: string, meaning: string): HanjaWord => ({ word, hanja, meaning });
@@ -61,9 +62,10 @@ const MORE: Record<string, { story: string; words: HanjaWord[] }> = {
   川: { story: "물이 줄지어 흘러가는 냇물이에요.", words: [w("산천", "山川", "산과 내")] },
   千: { story: "사람(人)에 한 일(一)을 더해 천을 나타내요.", words: [w("천년", "千年", "천 해")] },
   犬: { story: "큰 대(大)에 점 하나, 개예요.", words: [w("애견", "愛犬", "사랑하는 개")] },
+  短: { story: "화살(矢) 옆에 작은 그릇(豆)이 있어요. 둘 다 길이가 짧아서 짧다예요.", words: [w("장단", "長短", "길고 짧음"), w("단점", "短點", "모자라는 점")] },
 };
 
-const BASIC = new Map([...CATALOG_8, ...RULE_ONLY].map((h) => [h.char, h]));
+const BASIC = new Map([...CATALOG_8, ...EXTRA].map((h) => [h.char, h]));
 
 /** 한 글자의 학습 정보. 기본 12자는 원래 내용을, 나머지는 8급 표와 위 설명을 쓴다. */
 export function hanjaOf(char: string): Hanja | null {
@@ -90,16 +92,23 @@ export type Unit = {
   kind: "grade8" | "dad";
 };
 
-/** 8급 50자를 함께 배우면 좋은 것끼리 묶은 순서 */
+/**
+ * 8급 50자를 함께 배우면 좋은 것끼리 묶은 순서.
+ * 크기·길이 묶음에는 짝을 맞추려고 8급이 아닌 短(6급Ⅱ)을 넣었고, 大는 大韓民國에도 한 번 더 나온다.
+ * id는 아빠 추천의 자리(after_unit)로 DB에 저장되므로 바꾸거나 지우지 않는다.
+ */
 export const GRADE8_UNITS: Unit[] = [
   { id: "num1", title: "숫자 ①", emoji: "🔢", chars: "一二三四五", kind: "grade8" },
-  { id: "num2", title: "숫자 ②", emoji: "🔢", chars: "六七八九十萬", kind: "grade8" },
+  { id: "num2", title: "숫자 ②", emoji: "🔢", chars: "六七八九十", kind: "grade8" },
   { id: "week", title: "요일", emoji: "📅", chars: "日月火水木金土", kind: "grade8" },
-  { id: "dir", title: "방향", emoji: "🧭", chars: "東西南北中外", kind: "grade8" },
-  { id: "family", title: "가족", emoji: "👨‍👩‍👧", chars: "父母兄弟寸女人", kind: "grade8" },
-  { id: "school", title: "학교", emoji: "🏫", chars: "學校敎室先生門", kind: "grade8" },
-  { id: "country", title: "우리나라", emoji: "🇰🇷", chars: "大韓民國王軍", kind: "grade8" },
-  { id: "nature", title: "크기·색·자연", emoji: "🌳", chars: "小長白靑山年", kind: "grade8" },
+  { id: "dir", title: "방향", emoji: "🧭", chars: "東西南北", kind: "grade8" },
+  { id: "family", title: "가족", emoji: "👨‍👩‍👧", chars: "父母兄弟", kind: "grade8" },
+  { id: "school", title: "학교", emoji: "🏫", chars: "學校敎室先生", kind: "grade8" },
+  { id: "country", title: "우리나라", emoji: "🇰🇷", chars: "大韓民國", kind: "grade8" },
+  { id: "size", title: "크기·길이", emoji: "📏", chars: "大中小長短", kind: "grade8" },
+  { id: "people", title: "사람", emoji: "🧑", chars: "人女王軍", kind: "grade8" },
+  { id: "count", title: "수와 단위", emoji: "🧮", chars: "萬寸年", kind: "grade8" },
+  { id: "nature", title: "문밖 풍경", emoji: "🌳", chars: "門外靑山白", kind: "grade8" },
 ];
 
 /** 필순 7원칙. 학습 지도 맨 앞의 필수 단계. */

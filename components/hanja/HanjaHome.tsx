@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { label } from "@/lib/hanja/data";
-import { GRADE8, RULES } from "@/lib/hanja/grade8";
+import { RULES } from "@/lib/hanja/grade8";
+import { levelOf } from "@/lib/hanja/levels";
 import { nextChars, rulesDone, unitOf, usePath, type LearningPath } from "@/lib/hanja/path";
 import { studyQuery } from "@/lib/hanja/sets";
 import { callName } from "@/lib/hanja/speech";
@@ -133,7 +134,7 @@ function Home({ name, path, progress, onRename }: { name: string; path: Learning
                   <>
                     <span className="font-display text-[56px] leading-none text-[#1C2A3A]">{h.char}</span>
                     <span className="text-[15px] font-medium text-[#5B4A1A]">{label(h)}</span>
-                    <span className="text-[10px] text-[#9A8A5A]">{GRADE8.has(h.char) ? "8급" : "아빠 추천"}</span>
+                    <span className="text-[10px] text-[#9A8A5A]">{levelOf(h.char) ?? "아빠 추천"}</span>
                   </>
                 );
                 const cls = "flex flex-col items-center gap-1 rounded-2xl border-2 border-[#E9C46A] bg-[#FFFDF6] py-4";

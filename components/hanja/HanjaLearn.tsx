@@ -6,6 +6,7 @@ import { label, type Hanja } from "@/lib/hanja/data";
 import { studyQuery, useStudySet } from "@/lib/hanja/sets";
 import { callName, josa } from "@/lib/hanja/speech";
 import { REP_OPTIONS, markLearned, useChildName, useMounted, useProgress, useReps } from "@/lib/hanja/store";
+import { LevelTag } from "./Badges";
 import { StrokeBoard, type BoardMode, type Guide } from "./StrokeBoard";
 import { Loading, TutorBubble, useTutor } from "./Tutor";
 
@@ -304,7 +305,9 @@ export function Learn({
             <span className="font-display text-6xl leading-none text-[var(--ink)]">{h.char}</span>
             <div className="flex flex-col">
               <span className="text-2xl font-bold text-[var(--ink)]">{label(h)}</span>
-              <span className="text-sm text-[var(--ink-faint)]">총 {h.strokes}획</span>
+              <span className="flex items-center gap-1.5 text-sm text-[var(--ink-faint)]">
+                총 {h.strokes}획 <LevelTag char={h.char} />
+              </span>
             </div>
           </div>
           <p className="text-[15px] leading-relaxed text-[var(--ink-soft)]">{h.story}</p>
