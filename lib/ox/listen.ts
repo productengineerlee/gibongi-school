@@ -149,3 +149,85 @@ export function listen(h: ListenHandlers): () => void {
   }
   return stopNow;
 }
+
+/** 짧은 말을 기다리는 시간: 말이 없을 때, 말이 이어질 때 */
+const SHORT_NO_SPEECH_MS = 6000;
+const SHORT_MAX_MS = 10000;
+
+/**
+ * 단어나 짧은 문장 하나를 듣는다 (어린이 영어). 말이 끝나면 바로 마치고, 들었을 법한 글자를 여러 개 돌려준다.
+ * 아무 말도 못 들었으면 빈 목록. 돌려준 함수를 부르면 결과를 기다리지 않고 그만둔다.
+ */
+export function listenShort(lang: string, onDone: (heard: string[]) => void, onError: (reason: "denied" | "failed") => void): () => void {
+  const C = ctor();
+  if (!C) {
+    onError("failed");
+    return () => {};
+  }
+  let heard: string[] = [];
+  let over = false;
+  let stopping = false;
+  let r: Recognition | null = null;
+  const startedAt = Date.now();
+
+  const end = (report: () => void) => {
+    if (over) return;
+    over = true;
+    clearInterval(timer);
+    try {
+      r?.abort();
+    } catch {
+      // 이미 멈췄다.
+    }
+    report();
+  };
+  const timer = setInterval(() => {
+    const passed = Date.now() - startedAt;
+    if (passed > SHORT_MAX_MS + 1500) end(() => onDone(heard));
+    else if (!stopping && passed > (heard.length ? SHORT_MAX_MS : SHORT_NO_SPEECH_MS)) {
+      stopping = true;
+      try {
+        r?.stop();
+      } catch {
+        end(() => onDone(heard));
+      }
+    }
+  }, 250);
+
+  const begin = () => {
+    const rec = new C();
+    r = rec;
+    rec.lang = lang;
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 5;
+    rec.onresult = (e) => {
+      const parts = Array.from({ length: e.results.length }, (_, i) => e.results[i]);
+      const first = parts.map((p) => p[0].transcript).join(" ").trim();
+      const last = parts[parts.length - 1];
+      heard = [first, ...Array.from({ length: last.length }, (_, i) => last[i].transcript.trim())].filter(Boolean);
+      if (last.isFinal && heard.length) end(() => onDone(heard));
+    };
+    rec.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") end(() => onError("denied"));
+      else if (e.error === "audio-capture" || e.error === "network" || e.error === "language-not-supported") end(() => onError("failed"));
+    };
+    rec.onend = () => {
+      if (over) return;
+      // 안드로이드는 조용하면 금방 끝낸다. 아직 기다릴 시간이면 다시 듣는다.
+      if (heard.length || stopping || Date.now() - startedAt > SHORT_NO_SPEECH_MS) return end(() => onDone(heard));
+      try {
+        begin();
+      } catch {
+        end(() => onError("failed"));
+      }
+    };
+    rec.start();
+  };
+  try {
+    begin();
+  } catch {
+    end(() => onError("failed"));
+  }
+  return () => end(() => {});
+}

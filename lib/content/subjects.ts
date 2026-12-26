@@ -157,6 +157,15 @@ export const subjects: Subject[] = [
     ],
   },
   {
+    // /english 는 전용 라우트(app/english)가 있어 [subject] 페이지 대신 그쪽이 열린다.
+    slug: "english",
+    name: "어린이 영어",
+    tagline: "그림을 보고, 듣고, 따라 말하며 하루 10분. 배운 단어는 잊을 만할 때 다시 나온다.",
+    courses: [
+      { slug: "words-1", title: "1단계 그림 단어", description: "그림 단어 100개, 따라 말하기, 자동 복습.", placeholder: false, chapters: [] },
+    ],
+  },
+  {
     slug: "ai-basic",
     hidden: true,
     name: "AI기본",

@@ -2,7 +2,7 @@ import { parseChanges, type SyncReply } from "@/lib/learn/items";
 import { getParent, isUuid, listChildren } from "@/lib/tutor/server";
 
 /**
- * 학습 기록 연동 (초등수학·어린이 한자·속담).
+ * 학습 기록 연동 (초등수학·어린이 한자·속담·어린이 영어).
  * 기기에서 바뀐 것을 받아 합치고, 합친 기록과 이 계정의 아이 목록을 돌려준다.
  */
 const reply = (body: SyncReply) => Response.json(body, { headers: { "Cache-Control": "no-store" } });

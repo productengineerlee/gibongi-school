@@ -72,7 +72,7 @@ function ChildPicker({ items, current, onDone }: { items: LearnChild[]; current:
   return (
     <section aria-label="아이 고르기" className="flex flex-col gap-3 break-keep rounded-2xl border-2 border-[var(--prime)] bg-[var(--surface)] p-4">
       <h2 className="font-bold text-[var(--ink)]">누구의 기록으로 저장할까요?</h2>
-      <p className="text-sm leading-relaxed text-[var(--ink-soft)]">초등수학·한자·속담 기록이 고른 아이에게 저장되고, 다른 기기에서도 이어져요.</p>
+      <p className="text-sm leading-relaxed text-[var(--ink-soft)]">초등수학·한자·속담·영어 기록이 고른 아이에게 저장되고, 다른 기기에서도 이어져요.</p>
       {guest && (
         <label className="flex items-start gap-2 text-sm text-[var(--ink)]">
           <input type="checkbox" checked={merge} onChange={(e) => setMerge(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--prime)]" />
