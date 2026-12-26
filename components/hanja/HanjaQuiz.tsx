@@ -6,7 +6,8 @@ import { CATALOG_8 } from "@/lib/hanja/catalog";
 import { HANJA, label, type Hanja, type HanjaBasic } from "@/lib/hanja/data";
 import { seedOf, useStudySet, type StudySet } from "@/lib/hanja/sets";
 import { average, seededRandom, shuffle, strokePoints, strokeScore } from "@/lib/hanja/scoring";
-import { callName, josa } from "@/lib/hanja/speech";
+import { callName, josa, stopSpeaking } from "@/lib/hanja/speech";
+import { playCorrect } from "@/lib/sound";
 import { dateKey, markQuiz, saveRecord, useChildName, useMounted } from "@/lib/hanja/store";
 import { StrokeBoard } from "./StrokeBoard";
 import { Loading, TutorBubble, useTutor } from "./Tutor";
@@ -332,8 +333,11 @@ function ChoiceQuestion({
     if (right || wrong.includes(o.char)) return;
     if (o.char === stage.h.char) {
       setRight(true);
-      say("딩동댕! 맞았어!", "happy");
-      window.setTimeout(() => onDone(wrong.length === 0), 1100);
+      // 글자로 읽지 않고 효과음을 들려준다. 읽던 문제가 있으면 멈춘다.
+      stopSpeaking();
+      playCorrect();
+      say("딩동댕! 맞았어!", "happy", { voice: false });
+      window.setTimeout(() => onDone(wrong.length === 0), 1300);
     } else {
       setWrong((w) => [...w, o.char]);
       say("앗, 아니야. 다시 골라 볼까?", "oops");
