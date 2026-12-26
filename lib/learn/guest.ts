@@ -29,9 +29,10 @@ export function guestChanges(): Change[] {
     const ls = window.localStorage;
     for (const [id, stars] of Object.entries((json(ls.getItem(MATH_KEY)) as object | null) ?? {})) add(`math/${id}`, stars);
     for (const id of list(json(readSokdamRaw()))) add(`sokdam/${id}`, 1);
-    const p = json(ls.getItem(PROGRESS_KEY)) as { learned?: unknown; known?: unknown; rules?: unknown } | null;
+    const p = json(ls.getItem(PROGRESS_KEY)) as { learned?: unknown; known?: unknown; missed?: unknown; rules?: unknown } | null;
     for (const c of list(p?.learned)) add(`hanja/learned/${c}`, 1);
     for (const c of list(p?.known)) add(`hanja/known/${c}`, 1);
+    for (const c of list(p?.missed)) add(`hanja/known/${c}`, 0);
     for (const n of list(p?.rules)) add(`hanja/rule/${n}`, 1);
     add("hanja/name", ls.getItem(NAME_KEY)?.trim());
     add("hanja/daily", Number(ls.getItem(DAILY_KEY)));

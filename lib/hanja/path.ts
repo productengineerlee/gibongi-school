@@ -93,6 +93,11 @@ export function nextChars(path: LearningPath, p: Progress, n: number): string[] 
     .slice(0, n);
 }
 
+/** 다시 볼 글자: 따라 쓰기는 마쳤지만 퀴즈에서 틀린 글자 (아직 안 마친 글자는 오늘 배울 한자에 나온다) */
+export function reviewChars(path: LearningPath, p: Progress): string[] {
+  return pathChars(path).filter((c) => p.missed.includes(c) && p.learned.includes(c));
+}
+
 /** 그 글자가 들어 있는 묶음 */
 export function unitOf(path: LearningPath, char: string): Unit | undefined {
   return path.units.find((u) => u.chars.includes(char));

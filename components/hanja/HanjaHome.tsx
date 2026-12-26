@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { label } from "@/lib/hanja/data";
+import { MAX_PER_DAY, label } from "@/lib/hanja/data";
 import { RULES } from "@/lib/hanja/grade8";
 import { levelOf } from "@/lib/hanja/levels";
-import { nextChars, rulesDone, unitOf, usePath, type LearningPath } from "@/lib/hanja/path";
+import { nextChars, reviewChars, rulesDone, unitOf, usePath, type LearningPath } from "@/lib/hanja/path";
 import { studyQuery } from "@/lib/hanja/sets";
 import { callName } from "@/lib/hanja/speech";
 import { DAILY_OPTIONS, parseRecords, useChildName, useDaily, useMounted, useProgress, useRecordsRaw, type Progress } from "@/lib/hanja/store";
@@ -83,6 +83,47 @@ function NameForm({ onSave }: { onSave: (n: string) => void }) {
         {error && <p className="text-sm text-[var(--redpen)]">{error}</p>}
       </form>
     </div>
+  );
+}
+
+/** 퀴즈에서 틀린 한자. 새로 배울 한자와 섞지 않고 따로 보여 주고, 한 번에 맞히면 사라진다. */
+function Review({ path, progress }: { path: LearningPath; progress: Progress }) {
+  const all = reviewChars(path, progress);
+  const set = all.slice(0, MAX_PER_DAY).map(path.lookup).filter((h) => !!h);
+  if (set.length === 0) return null;
+  const q = studyQuery(set.map((h) => h.char).join(""));
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border-2 border-[#E08A5B] bg-[#E08A5B]/10 p-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="font-display text-lg font-bold text-[var(--ink)]">🔁 다시 볼 한자</h2>
+        <span className="font-mono-num text-xs text-[var(--ink-soft)]">{all.length}자</span>
+      </div>
+      <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+        {set.map((h, i) => (
+          <Link
+            key={h.char}
+            href={`/hanja/learn${q}&i=${i}`}
+            aria-label={`${label(h)} 다시 보기`}
+            className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#E9C46A] bg-[#FFFDF6] py-2.5 active:scale-95"
+          >
+            <span className="font-display text-4xl leading-none text-[#1C2A3A]">{h.char}</span>
+            <span className="text-xs font-medium text-[#5B4A1A]">{label(h)}</span>
+          </Link>
+        ))}
+      </div>
+      <p className="text-xs text-[var(--ink-soft)]">
+        퀴즈에서 틀렸던 한자예요. 다시 풀어서 한 번에 맞히면 사라져요.
+        {all.length > set.length && ` 먼저 ${set.length}자만 보여 줘요.`}
+      </p>
+      <div className="grid grid-cols-2 gap-3">
+        <Link href={`/hanja/learn${q}`} className="rounded-2xl border-2 border-[#2F8F64] py-3 text-center font-bold text-[#2F8F64]">
+          다시 따라 쓰기
+        </Link>
+        <Link href={`/hanja/quiz${q}`} className="rounded-2xl bg-[#E2B53A] py-3 text-center font-bold text-[#3D2E05]">
+          다시 퀴즈 풀기
+        </Link>
+      </div>
+    </section>
   );
 }
 
@@ -171,6 +212,8 @@ function Home({ name, path, progress, onRename }: { name: string; path: Learning
           </>
         )}
       </section>
+
+      <Review path={path} progress={progress} />
 
       {!rulesOk && (
         <Link href="/hanja/rules" className="flex items-center gap-3 rounded-2xl border-2 border-[#2BA3AE] bg-[#7FD8E0]/10 px-4 py-3">

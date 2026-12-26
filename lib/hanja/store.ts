@@ -109,9 +109,10 @@ export function useDaily(): [number, (n: number) => void] {
  * 학습 진도.
  * - learned: 따라 쓰기를 정한 횟수만큼 마친 글자
  * - known: 퀴즈에서 한 번에 맞힌 글자 (8급 "급수 가능" 판단에 쓴다)
+ * - missed: 마지막으로 본 퀴즈에서 틀린 글자. 다시 풀어 한 번에 맞히면 빠진다.
  * - rules: 마친 필순 원칙 번호
  */
-export type Progress = { learned: string[]; known: string[]; rules: number[] };
+export type Progress = { learned: string[]; known: string[]; missed: string[]; rules: number[] };
 
 function parseProgress(raw: string | null): Progress {
   try {
@@ -119,17 +120,17 @@ function parseProgress(raw: string | null): Progress {
     const arr = <T,>(x: unknown, ok: (y: unknown) => y is T): T[] => (Array.isArray(x) ? x.filter(ok) : []);
     const isStr = (y: unknown): y is string => typeof y === "string";
     const isNum = (y: unknown): y is number => typeof y === "number";
-    return { learned: arr(v?.learned, isStr), known: arr(v?.known, isStr), rules: arr(v?.rules, isNum) };
+    return { learned: arr(v?.learned, isStr), known: arr(v?.known, isStr), missed: arr(v?.missed, isStr), rules: arr(v?.rules, isNum) };
   } catch {
-    return { learned: [], known: [], rules: [] };
+    return { learned: [], known: [], missed: [], rules: [] };
   }
 }
 
 function readProgress(): string | null {
   const mine = childItems("hanja/");
   if (!mine) return read(PROGRESS_KEY);
-  const on = (prefix: string) => mine.filter(([k, v]) => k.startsWith(prefix) && v === 1).map(([k]) => k.slice(prefix.length));
-  return JSON.stringify({ learned: on("learned/"), known: on("known/"), rules: on("rule/").map(Number) });
+  const on = (prefix: string, value = 1) => mine.filter(([k, v]) => k.startsWith(prefix) && v === value).map(([k]) => k.slice(prefix.length));
+  return JSON.stringify({ learned: on("learned/"), known: on("known/"), missed: on("known/", 0), rules: on("rule/").map(Number) });
 }
 
 function updateProgress(fn: (p: Progress) => Progress) {
@@ -143,11 +144,15 @@ export function markLearned(char: string) {
   updateProgress((p) => ({ ...p, learned: add(p.learned, [char]) }));
 }
 
-/** 퀴즈 결과: 한 번에 맞힌 글자는 known에 넣고, 틀린 글자는 뺀다. */
+/** 퀴즈 결과: 한 번에 맞힌 글자는 known에, 틀린 글자는 missed에 둔다 (한 글자는 한쪽에만). */
 export function markQuiz(hit: string[], missed: string[]) {
   const mine = [...missed.map((c) => [`hanja/known/${c}`, 0]), ...hit.map((c) => [`hanja/known/${c}`, 1])];
   if (putItems(Object.fromEntries(mine))) return;
-  updateProgress((p) => ({ ...p, known: add(p.known.filter((c) => !missed.includes(c)), hit) }));
+  updateProgress((p) => ({
+    ...p,
+    known: add(p.known.filter((c) => !missed.includes(c)), hit),
+    missed: add(p.missed.filter((c) => !hit.includes(c)), missed),
+  }));
 }
 
 export function markRule(i: number) {
