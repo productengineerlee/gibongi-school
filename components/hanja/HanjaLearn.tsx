@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { label, type Hanja } from "@/lib/hanja/data";
 import { studyQuery, useStudySet } from "@/lib/hanja/sets";
-import { callName, countWord, josa } from "@/lib/hanja/speech";
+import { callName, countWord, josa, strokeWord } from "@/lib/hanja/speech";
 import { REP_OPTIONS, markLearned, useChildName, useMounted, useProgress, useReps } from "@/lib/hanja/store";
 import { LevelTag } from "./Badges";
 import { StrokeBoard, type BoardMode, type Guide } from "./StrokeBoard";
@@ -234,7 +234,7 @@ export function Learn({
               guide={guide}
               runId={runId}
               onCorrect={(_n, _m, remaining) => {
-                if (remaining > 0) say(`${pick(NICE)} ${countWord(remaining)} 획 남았어.`, "idle", { voice: false });
+                if (remaining > 0) say(`${pick(NICE)} ${strokeWord(remaining)} 획 남았어.`, "idle", { voice: false });
               }}
               onMistake={() => {
                 shakeIt(shakeRef.current);

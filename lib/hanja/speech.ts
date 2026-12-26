@@ -23,6 +23,15 @@ export function countWord(n: number) {
   return (n >= 10 ? "열" : "") + ONES[n % 10];
 }
 
+const DIGITS = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
+
+/** 획수를 한글로 쓴다: 3 → "삼", 12 → "십이". 획은 "세 획"이 아니라 "삼 획"으로 읽는다. (1~99만, 그 밖은 숫자 그대로) */
+export function strokeWord(n: number) {
+  if (!Number.isInteger(n) || n < 1 || n > 99) return String(n);
+  const tens = Math.floor(n / 10);
+  return (tens > 1 ? DIGITS[tens] : "") + (tens ? "십" : "") + DIGITS[n % 10];
+}
+
 function pickVoice(): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("ko"));
   // 기기마다 다르지만, 자연스러운 음성(Google/Online/Neural)을 우선한다.
