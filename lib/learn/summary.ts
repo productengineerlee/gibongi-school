@@ -1,0 +1,109 @@
+import { ENGLISH_TOPICS, ENGLISH_WORDS } from "@/content/english/words";
+import { GRADES, MATH_UNITS } from "@/content/math/curriculum";
+import { SOKDAM_TOPICS } from "@/content/sokdam";
+import { MASTERED } from "@/lib/english/plan";
+import { GRADE8 } from "@/lib/hanja/grade8";
+
+/**
+ * '내 점수' 화면: 계정에 연동된 기록(learn_progress)을 과목별로 센다. 읽기만 하는 순수 함수.
+ * 항목 이름과 값의 모양은 items.ts를 따른다.
+ */
+
+export type ProgressRow = { item: string; value: unknown; changed_at: string };
+
+/** 날짜별 기록 한 줄 */
+export type DayEntry = { day: string; subject: string; text: string };
+
+/** 연동하기 전 기록은 언제 했는지 몰라 1970년으로 들어 있다 (guest.ts의 LONG_AGO) */
+const KNOWN_SINCE = Date.UTC(2020, 0, 1);
+
+type HanjaRecord = { total: number; strokeScore: number; quizScore: number; chars?: string };
+
+export function summarizeLearning(rows: ProgressRow[], dayOf: (d: Date) => string) {
+  const values = new Map(rows.map((r) => [r.item, r.value]));
+  const stars = (id: string) => Number(values.get(`math/${id}`) ?? 0);
+
+  const math = GRADES.map((grade) => {
+    const all = MATH_UNITS.filter((u) => u.grade === grade);
+    const units = all
+      .map((u) => ({
+        id: u.id,
+        title: `${u.term}학기 ${u.no}단원 ${u.title}`,
+        done: u.lessons.filter((l) => stars(l.id) > 0).length,
+        total: u.lessons.length,
+        stars: u.lessons.reduce((n, l) => n + stars(l.id), 0),
+        test: stars(`${u.id}/test`),
+      }))
+      .filter((u) => u.done > 0 || u.test > 0);
+    return { grade, units, done: units.reduce((n, u) => n + u.done, 0), total: all.reduce((n, u) => n + u.lessons.length, 0) };
+  }).filter((g) => g.units.length > 0);
+
+  const chars = (prefix: string, v: number) => rows.filter((r) => r.item.startsWith(prefix) && r.value === v).map((r) => r.item.slice(prefix.length));
+  const learned = chars("hanja/learned/", 1);
+  const known = chars("hanja/known/", 1);
+  const quizzes = rows
+    .filter((r) => r.item.startsWith("hanja/record/"))
+    .sort((a, b) => Date.parse(b.changed_at) - Date.parse(a.changed_at))
+    .map((r) => r.value as HanjaRecord);
+  const hanja = {
+    learned: learned.length,
+    grade8Learned: learned.filter((c) => GRADE8.has(c)).length,
+    grade8Known: known.filter((c) => GRADE8.has(c)).length,
+    grade8Total: GRADE8.size,
+    missed: chars("hanja/known/", 0),
+    quizzes: quizzes.slice(0, 10).map((q) => ({ total: Math.round(q.total), chars: q.chars ?? "" })),
+  };
+
+  const topics = SOKDAM_TOPICS.map((t) => ({ id: t.id, title: `${t.emoji} ${t.title}`, done: t.items.filter((i) => values.get(`sokdam/${i.id}`) === 1).length, total: t.items.length }));
+  const sokdam = { topics, done: topics.reduce((n, t) => n + t.done, 0), total: topics.reduce((n, t) => n + t.total, 0) };
+
+  const box = (id: string) => (values.get(`eng/word/${id}`) as number[] | undefined)?.[0] ?? 0;
+  const english = {
+    met: ENGLISH_WORDS.filter((w) => box(w.id) > 0).length,
+    mastered: ENGLISH_WORDS.filter((w) => box(w.id) === MASTERED).length,
+    total: ENGLISH_WORDS.length,
+    topics: ENGLISH_TOPICS.map((t) => {
+      const words = ENGLISH_WORDS.filter((w) => w.topic === t.id);
+      return { id: t.id, title: `${t.emoji} ${t.title}`, done: words.filter((w) => box(w.id) > 0).length, total: words.length };
+    }),
+  };
+
+  return { math, hanja, sokdam, english, days: dayEntries(rows, dayOf) };
+}
+
+/** 항목이 마지막으로 바뀐 날로 묶는다 (항목마다 날짜가 하나만 남아서, 다시 한 날은 빠질 수 있다) */
+function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string): DayEntry[] {
+  type Day = { lessons: string[]; tests: string[]; hanja: string[]; quizzes: number[]; sokdam: number; words: number };
+  const days = new Map<string, Day>();
+  const lessonTitle = new Map(MATH_UNITS.flatMap((u) => u.lessons.map((l) => [l.id, l.title] as const)));
+  const unitTitle = new Map(MATH_UNITS.map((u) => [u.id, u.title]));
+
+  for (const r of [...rows].sort((a, b) => Date.parse(a.changed_at) - Date.parse(b.changed_at))) {
+    const at = new Date(r.changed_at);
+    if (!(at.getTime() >= KNOWN_SINCE)) continue;
+    const key = dayOf(at);
+    const d = days.get(key) ?? { lessons: [], tests: [], hanja: [], quizzes: [], sokdam: 0, words: 0 };
+    const star = "⭐".repeat(Number(r.value) || 0);
+    if (r.item.startsWith("math/")) {
+      const id = r.item.slice(5);
+      if (id.endsWith("/test")) d.tests.push(`${unitTitle.get(id.slice(0, -5)) ?? id} 단원 마무리 ${star}`);
+      else d.lessons.push(`${lessonTitle.get(id) ?? id} ${star}`);
+    } else if (r.item.startsWith("hanja/learned/")) d.hanja.push(r.item.slice(14));
+    else if (r.item.startsWith("hanja/record/")) d.quizzes.push(Math.round((r.value as HanjaRecord).total));
+    else if (r.item.startsWith("sokdam/") && r.value === 1) d.sokdam++;
+    else if (r.item.startsWith("eng/word/")) d.words++;
+    else continue;
+    days.set(key, d);
+  }
+
+  const out: DayEntry[] = [];
+  for (const [day, d] of days) {
+    const math = [...d.lessons, ...d.tests];
+    if (math.length) out.push({ day, subject: "초등수학", text: math.join(", ") });
+    const hanja = [d.hanja.length && `${d.hanja.join(" ")} 따라 쓰기`, d.quizzes.length && `퀴즈 ${d.quizzes.map((q) => `${q}점`).join(", ")}`].filter(Boolean);
+    if (hanja.length) out.push({ day, subject: "한자", text: hanja.join(" · ") });
+    if (d.sokdam) out.push({ day, subject: "속담", text: `${d.sokdam}개 배움` });
+    if (d.words) out.push({ day, subject: "영어", text: `단어 ${d.words}개 배우거나 복습` });
+  }
+  return out;
+}
