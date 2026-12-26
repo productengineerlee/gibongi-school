@@ -185,12 +185,15 @@ for (const u of MATH_UNITS) {
 // 낱말 뜻 모음: 카드 하나에만 쓰이고, 한자 음을 이으면 낱말이 되고, 8급 한자는 한자 메뉴와 훈·음이 같은지
 const placed = Object.values(CARD_WORDS).flatMap((c) => Object.values(c).flat());
 for (const id of Object.keys(CARD_WORDS)) if (!MATH_UNITS.some((u) => u.lessons.some((l) => l.id === id))) note(id, "낱말 풀이의 차시가 없음", id);
+/** 한자 뒤에 우리말이 붙은 낱말. 한자 부분(앞)만 소리를 맞춰 본다. */
+const MIXED = ["반지름", "반올림", "각기둥", "각뿔"];
 for (const [name, w] of Object.entries(WORDS)) {
   const n = placed.filter((x) => x === name).length;
   if (n !== 1) note(`낱말 ${name}`, `${n}번 쓰임 (한 번이어야 함)`, name);
   if (w.kind !== "한자") continue;
   const sound = w.parts.map(([, g]) => g.split(" ").at(-1)).join("");
-  if (name !== "반지름" && sound !== name) note(`낱말 ${name}`, "한자 음과 낱말이 다름", sound);
+  const ok = MIXED.includes(name) ? name.startsWith(sound) : [sound, sound.replace("륙", "육").replace("률", "율")].includes(name);
+  if (!ok) note(`낱말 ${name}`, "한자 음과 낱말이 다름", sound);
   for (const [char, gloss] of w.parts) {
     const h = CATALOG_8.find((x) => x.char === char);
     if (h && `${h.hun} ${h.eum}` !== gloss) note(`낱말 ${name}`, "한자 메뉴와 훈·음이 다름", `${gloss} / ${h.hun} ${h.eum}`);
