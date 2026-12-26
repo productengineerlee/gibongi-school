@@ -138,7 +138,7 @@ export function DiagnosisPlay({
   const shownMood: Mood = talking && mood === "idle" ? "talk" : mood;
 
   return (
-    <div className="mx-auto flex min-h-[80vh] max-w-[760px] flex-col gap-6 px-4 pb-16 pt-6">
+    <div className="mx-auto flex min-h-[80vh] max-w-page flex-col gap-6 px-4 sm:px-6 pb-16 pt-6">
       <div className="flex items-center justify-between">
         <Link href={homeHref} className="text-sm text-[var(--ink-faint)] hover:underline">
           ← 나가기

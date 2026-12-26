@@ -1,6 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Gaegu:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
+/* 상단 메뉴와 모든 화면의 너비 (max-w-page) */
+@theme {
+  --container-page: 900px;
+}
+
 :root {
   --bg: #F4F7FB;
   --grid-line: rgba(47, 93, 168, 0.09);
@@ -65,6 +70,9 @@ html, body {
   padding: 0;
   margin: 0;
 }
+
+/* 스크롤바가 있든 없든 화면이 좌우로 움직이지 않게 자리를 비워 둔다 */
+html { scrollbar-gutter: stable; }
 
 body {
   background:

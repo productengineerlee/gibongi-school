@@ -11,7 +11,7 @@ import { AuthLinks } from "./AuthLinks";
 export function TopNav() {
   return (
     <nav className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur">
-      <div className="mx-auto flex max-w-[900px] flex-wrap items-center gap-x-5 gap-y-1 px-4 pt-2.5 pb-1.5 sm:flex-nowrap sm:px-6 sm:py-3">
+      <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-5 gap-y-1 px-4 pt-2.5 pb-1.5 sm:flex-nowrap sm:px-6 sm:py-3">
         <Link href="/" className="font-display shrink-0 whitespace-nowrap text-[15px] font-bold text-[var(--ink)]">
           기본기 학교
         </Link>

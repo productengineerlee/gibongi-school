@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 export function PageContainer({ children }: { children: ReactNode }) {
-  return <div className="mx-auto flex max-w-[900px] flex-col gap-[60px] px-6 pb-[88px] pt-14">{children}</div>;
+  return <div className="mx-auto flex max-w-page flex-col gap-[60px] px-4 sm:px-6 pb-[88px] pt-14">{children}</div>;
 }
 
 export function Hero({

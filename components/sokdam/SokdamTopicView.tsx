@@ -23,8 +23,10 @@ export function SokdamTopicView({ topicId }: { topicId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="overflow-hidden rounded-3xl border border-[var(--border)] shadow-[var(--shadow)]">
-        <SokdamArt name={topic.art} />
+      <div className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow)]">
+        <div className="mx-auto max-w-[560px]">
+          <SokdamArt name={topic.art} />
+        </div>
       </div>
 
       <section className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)]">

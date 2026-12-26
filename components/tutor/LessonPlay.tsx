@@ -238,7 +238,7 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
   const total = lesson?.beats.length ?? 0;
 
   return (
-    <div className="mx-auto flex min-h-[80vh] max-w-[760px] flex-col gap-6 px-4 pb-16 pt-6">
+    <div className="mx-auto flex min-h-[80vh] max-w-page flex-col gap-6 px-4 sm:px-6 pb-16 pt-6">
       <div className="flex items-center justify-between gap-3">
         <Link href={homeHref} onClick={() => stopSpeaking()} className="text-sm text-[var(--ink-faint)] hover:underline">
           ← 나가기

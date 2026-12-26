@@ -106,7 +106,7 @@ export function OxGame({ childId, name, initialBalance, hasPin }: { childId: str
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[440px] flex-col gap-4 px-4 pb-20 pt-6">
+    <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-4 sm:px-6 pb-20 pt-6">
       {phase === "start" && (
         <StartView name={name} balance={balance} busy={busy} notice={notice} onBegin={(n) => begin(n)} onCoupon={(r) => setCoupon(r)} />
       )}
@@ -318,7 +318,7 @@ function QuestionCard({ q, number }: { q: OxClientQuestion; number: number }) {
     <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow)]">
       {q.image ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={q.image} alt="" className="w-full rounded-2xl" />
+        <img src={q.image} alt="" className="mx-auto w-full max-w-[480px] rounded-2xl" />
       ) : (
         <div className="flex h-36 items-center justify-center rounded-2xl bg-[rgba(232,147,12,0.12)]">
           <span className="font-display text-5xl font-bold text-[#c27a06]">Q{number}</span>

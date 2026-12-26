@@ -81,7 +81,7 @@ export default function TutorDevPage({ searchParams }: { searchParams: Promise<{
 async function DevBody({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const { view } = await searchParams;
   return (
-    <div className="mx-auto flex max-w-[860px] flex-col gap-6 py-8">
+    <div className="mx-auto flex max-w-page flex-col gap-6 py-8">
       <div className="flex gap-4 px-4 text-sm">
         <Link href="/tutor/dev" className="underline">진단 돌려 보기</Link>
         <Link href="/tutor/dev?view=gallery" className="underline">진단 문항 {Object.keys(TEMPLATES).length}종</Link>

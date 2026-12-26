@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 export function TutorPage({ children }: { children: ReactNode }) {
-  return <div className="mx-auto flex max-w-[760px] flex-col gap-10 px-6 pb-[88px] pt-12">{children}</div>;
+  return <div className="mx-auto flex max-w-page flex-col gap-10 px-4 sm:px-6 pb-[88px] pt-12">{children}</div>;
 }
 
 export function TutorHeader({ eyebrow, title, lede, back }: { eyebrow: string; title: string; lede?: string; back?: { href: string; label: string } }) {
