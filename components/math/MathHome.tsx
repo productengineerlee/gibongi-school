@@ -63,7 +63,7 @@ export function MathHome({ grade }: { grade: number }) {
         </section>
       ))}
       <p className="text-sm leading-relaxed text-[var(--ink-soft)]">
-        {grade}학년 차시 {all.reduce((s, u) => s + u.lessons.length, 0)}개 중 {all.reduce((s, u) => s + doneCount(stars, u), 0)}개를 했어요. 진도는 이 기기에만 저장돼요. 교과서 출판사에 따라 단원 순서가 조금 다를 수 있어요.
+        {grade}학년 차시 {all.reduce((s, u) => s + u.lessons.length, 0)}개 중 {all.reduce((s, u) => s + doneCount(stars, u), 0)}개를 했어요. 교과서 출판사에 따라 단원 순서가 조금 다를 수 있어요.
       </p>
     </div>
   );

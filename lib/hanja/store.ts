@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
+import { activeChild, childItems, putItems, subscribeLearn } from "@/lib/learn/local";
+import { DAILY_KEY, NAME_KEY, PROGRESS_KEY, RECORDS_KEY, REPS_KEY } from "./keys";
 
-const NAME_KEY = "hanja.childName";
-const REPS_KEY = "hanja.reps";
-const RECORDS_KEY = "hanja.records";
-const DAILY_KEY = "hanja.daily";
-const PROGRESS_KEY = "hanja.progress";
+/**
+ * 한자 메뉴의 이름·설정·진도·퀴즈 기록.
+ * 아이를 골랐으면 계정과 연동되는 곳(lib/learn)에, 아니면 이 기기에만 저장한다.
+ */
 const EVENT = "hanja-store";
 
 export type QuizRecord = {
@@ -20,10 +21,10 @@ export type QuizRecord = {
 };
 
 function subscribe(cb: () => void) {
-  window.addEventListener("storage", cb);
+  const off = subscribeLearn(cb);
   window.addEventListener(EVENT, cb);
   return () => {
-    window.removeEventListener("storage", cb);
+    off();
     window.removeEventListener(EVENT, cb);
   };
 }
@@ -45,6 +46,23 @@ function write(key: string, value: string) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+/** 고른 아이의 설정 값. 아이를 고르지 않았으면 undefined, 아직 정하지 않았으면 null */
+function childValue(item: string): string | null | undefined {
+  const mine = childItems(item)?.find(([rest]) => rest === "");
+  if (mine) return String(mine[1]);
+  return activeChild() ? null : undefined;
+}
+
+/** 이름을 따로 정하지 않았으면 아이 프로필의 별명 */
+function readName(): string | null {
+  const mine = childValue("hanja/name");
+  return mine === undefined ? read(NAME_KEY) : (mine ?? activeChild()?.nickname ?? null);
+}
+function readNumber(item: string, key: string): string | null {
+  const mine = childValue(item);
+  return mine === undefined ? read(key) : mine;
+}
+
 /** 서버 렌더 중에는 false, 브라우저에서는 true */
 export function useMounted() {
   return useSyncExternalStore(
@@ -55,8 +73,14 @@ export function useMounted() {
 }
 
 export function useChildName(): [string | null, (name: string) => void] {
-  const name = useSyncExternalStore(subscribe, () => read(NAME_KEY), () => null);
-  return [name, (n: string) => write(NAME_KEY, n.trim())];
+  const name = useSyncExternalStore(subscribe, readName, () => null);
+  return [
+    name,
+    (n: string) => {
+      const v = n.trim();
+      if (!putItems({ "hanja/name": v })) write(NAME_KEY, v);
+    },
+  ];
 }
 
 /** 따라 쓰기 반복 횟수 (학습지처럼 한 글자를 여러 번) */
@@ -64,10 +88,10 @@ export const REP_OPTIONS = [3, 5, 10] as const;
 export const DEFAULT_REPS = 10;
 
 export function useReps(): [number, (n: number) => void] {
-  const raw = useSyncExternalStore(subscribe, () => read(REPS_KEY), () => null);
+  const raw = useSyncExternalStore(subscribe, () => readNumber("hanja/reps", REPS_KEY), () => null);
   const n = Number(raw);
   const reps = (REP_OPTIONS as readonly number[]).includes(n) ? n : DEFAULT_REPS;
-  return [reps, (v: number) => write(REPS_KEY, String(v))];
+  return [reps, (v: number) => void (putItems({ "hanja/reps": v }) || write(REPS_KEY, String(v)))];
 }
 
 /** 하루 학습량 (새로 배울 글자 수) */
@@ -75,14 +99,14 @@ export const DAILY_OPTIONS = [3, 5, 10] as const;
 export const DEFAULT_DAILY = 5;
 
 export function useDaily(): [number, (n: number) => void] {
-  const raw = useSyncExternalStore(subscribe, () => read(DAILY_KEY), () => null);
+  const raw = useSyncExternalStore(subscribe, () => readNumber("hanja/daily", DAILY_KEY), () => null);
   const n = Number(raw);
   const daily = (DAILY_OPTIONS as readonly number[]).includes(n) ? n : DEFAULT_DAILY;
-  return [daily, (v: number) => write(DAILY_KEY, String(v))];
+  return [daily, (v: number) => void (putItems({ "hanja/daily": v }) || write(DAILY_KEY, String(v)))];
 }
 
 /**
- * 학습 진도 (이 기기에만 저장).
+ * 학습 진도.
  * - learned: 따라 쓰기를 정한 횟수만큼 마친 글자
  * - known: 퀴즈에서 한 번에 맞힌 글자 (8급 "급수 가능" 판단에 쓴다)
  * - rules: 마친 필순 원칙 번호
@@ -101,6 +125,13 @@ function parseProgress(raw: string | null): Progress {
   }
 }
 
+function readProgress(): string | null {
+  const mine = childItems("hanja/");
+  if (!mine) return read(PROGRESS_KEY);
+  const on = (prefix: string) => mine.filter(([k, v]) => k.startsWith(prefix) && v === 1).map(([k]) => k.slice(prefix.length));
+  return JSON.stringify({ learned: on("learned/"), known: on("known/"), rules: on("rule/").map(Number) });
+}
+
 function updateProgress(fn: (p: Progress) => Progress) {
   write(PROGRESS_KEY, JSON.stringify(fn(parseProgress(read(PROGRESS_KEY)))));
 }
@@ -108,26 +139,37 @@ function updateProgress(fn: (p: Progress) => Progress) {
 const add = <T,>(list: T[], items: T[]) => [...list, ...items.filter((x) => !list.includes(x))];
 
 export function markLearned(char: string) {
+  if (putItems({ [`hanja/learned/${char}`]: 1 })) return;
   updateProgress((p) => ({ ...p, learned: add(p.learned, [char]) }));
 }
 
 /** 퀴즈 결과: 한 번에 맞힌 글자는 known에 넣고, 틀린 글자는 뺀다. */
 export function markQuiz(hit: string[], missed: string[]) {
+  const mine = [...missed.map((c) => [`hanja/known/${c}`, 0]), ...hit.map((c) => [`hanja/known/${c}`, 1])];
+  if (putItems(Object.fromEntries(mine))) return;
   updateProgress((p) => ({ ...p, known: add(p.known.filter((c) => !missed.includes(c)), hit) }));
 }
 
 export function markRule(i: number) {
+  if (putItems({ [`hanja/rule/${i}`]: 1 })) return;
   updateProgress((p) => ({ ...p, rules: add(p.rules, [i]) }));
 }
 
 export function useProgress(): Progress {
-  const raw = useSyncExternalStore(subscribe, () => read(PROGRESS_KEY), () => null);
+  const raw = useSyncExternalStore(subscribe, readProgress, () => null);
   // 같은 문자열이면 같은 객체를 돌려줘야 화면이 쓸데없이 다시 그려지지 않는다.
   return useMemo(() => parseProgress(raw), [raw]);
 }
 
+/** 최근 것이 앞에 온다 */
+function readRecords(): string | null {
+  const mine = childItems("hanja/record/");
+  if (!mine) return read(RECORDS_KEY);
+  return JSON.stringify(mine.sort((a, b) => b[2] - a[2]).slice(0, 50).map(([, v]) => v));
+}
+
 export function useRecordsRaw() {
-  return useSyncExternalStore(subscribe, () => read(RECORDS_KEY), () => null);
+  return useSyncExternalStore(subscribe, readRecords, () => null);
 }
 
 export function parseRecords(raw: string | null): QuizRecord[] {
@@ -141,6 +183,8 @@ export function parseRecords(raw: string | null): QuizRecord[] {
 }
 
 export function saveRecord(rec: QuizRecord) {
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  if (putItems({ [`hanja/record/${id}`]: rec })) return;
   const list = parseRecords(read(RECORDS_KEY));
   list.unshift(rec);
   write(RECORDS_KEY, JSON.stringify(list.slice(0, 50)));

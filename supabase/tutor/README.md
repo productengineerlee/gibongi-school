@@ -21,6 +21,7 @@
 | `11_stage9-2_grade2.sql` | 2학년 과정: 선행 범위·사후 진단 시작 단계를 0~4로 |
 | `12_stage9-8_challenge.sql` | 도전 문제: 수업 끝 보너스·도전 놀이 (수업 종류·문제 목적·생각 기록·진도 결정에 `challenge`) |
 | `13_ox_quiz.sql` | O,X 퀴즈: 도전 기록·답과 이유·보상 쿠폰·부모 설정 (`ox_rounds`, `ox_answers`, `ox_coupons`, `ox_settings`) |
+| `14_learn_sync.sql` | 학습 기록 연동: 초등수학·한자·속담 진도를 아이별로 저장 (`learn_progress`), 합치기 함수 `learn_sync` |
 
 관리자 이메일은 저장소에 적지 말고 SQL Editor에서 직접 넣어요:
 `insert into hanja_admins (email) values ('관리자 이메일') on conflict do nothing;`

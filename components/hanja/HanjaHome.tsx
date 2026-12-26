@@ -9,15 +9,29 @@ import { nextChars, rulesDone, unitOf, usePath, type LearningPath } from "@/lib/
 import { studyQuery } from "@/lib/hanja/sets";
 import { callName } from "@/lib/hanja/speech";
 import { DAILY_OPTIONS, parseRecords, useChildName, useDaily, useMounted, useProgress, useRecordsRaw, type Progress } from "@/lib/hanja/store";
+import { useSyncStatus } from "@/lib/learn/sync";
 import { GradeProgress, UnitBadge } from "./Badges";
 import { Loading, TutorBubble, useTutor } from "./Tutor";
 
 export function HanjaHome() {
   const mounted = useMounted();
   const [name, setName] = useChildName();
+  const [renaming, setRenaming] = useState(false);
+  const { phase } = useSyncStatus();
   if (!mounted) return <div className="h-60" />;
-  if (!name) return <NameForm onSave={setName} />;
-  return <HomeLoader name={name} onRename={() => setName("")} />;
+  // 계정에 있는 이름을 확인하기 전에는 이름을 묻지 않는다.
+  if (!name && phase === "loading") return <Loading />;
+  if (!name || renaming) {
+    return (
+      <NameForm
+        onSave={(n) => {
+          setName(n);
+          setRenaming(false);
+        }}
+      />
+    );
+  }
+  return <HomeLoader name={name} onRename={() => setRenaming(true)} />;
 }
 
 function HomeLoader({ name, onRename }: { name: string; onRename: () => void }) {
@@ -48,7 +62,7 @@ function NameForm({ onSave }: { onSave: (n: string) => void }) {
         }}
       >
         <label htmlFor="child-name" className="text-sm text-[var(--ink-soft)]">
-          자룡이가 부를 이름 (이 기기에만 저장돼요)
+          자룡이가 부를 이름
         </label>
         <div className="flex gap-2">
           <input

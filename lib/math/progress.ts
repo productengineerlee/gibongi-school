@@ -2,9 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 import type { UnitMeta } from "@/content/math/curriculum";
+import { childItems, putItems, subscribeLearn } from "@/lib/learn/local";
 
 /**
- * 초등수학 진도: 이 기기(브라우저)에만 저장한다.
+ * 초등수학 진도: 아이를 골랐으면 계정과 연동되는 곳(lib/learn)에, 아니면 이 기기에만 저장한다.
  * 차시 id 또는 "단원 id/test" → 가장 좋은 별 수(1~3)
  */
 const KEY = "math-progress-v1";
@@ -22,6 +23,8 @@ function parse(raw: string): Stars {
   }
 }
 function read(): string {
+  const mine = childItems("math/");
+  if (mine) return JSON.stringify(Object.fromEntries(mine.map(([id, v]) => [id, v])));
   try {
     return window.localStorage.getItem(KEY) ?? EMPTY;
   } catch {
@@ -29,10 +32,10 @@ function read(): string {
   }
 }
 function subscribe(cb: () => void) {
-  window.addEventListener("storage", cb);
+  const off = subscribeLearn(cb);
   window.addEventListener(EVENT, cb);
   return () => {
-    window.removeEventListener("storage", cb);
+    off();
     window.removeEventListener(EVENT, cb);
   };
 }
@@ -40,6 +43,7 @@ export function useStars(): Stars {
   return parse(useSyncExternalStore(subscribe, read, () => EMPTY));
 }
 export function saveStars(id: string, stars: number) {
+  if (putItems({ [`math/${id}`]: stars })) return;
   const now = parse(read());
   if ((now[id] ?? 0) >= stars) return;
   try {

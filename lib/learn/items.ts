@@ -1,0 +1,68 @@
+/**
+ * 학습 기록 연동: 항목 이름과 값의 모양, 합치는 규칙. 화면과 서버가 함께 쓴다.
+ * 합치는 규칙은 supabase/tutor/14_learn_sync.sql의 learn_sync와 같아야 한다.
+ *
+ *   math/3-1-1-1, math/3-1-1/test      별 1~3
+ *   sokdam/mj01                        1 배움, 0 지움
+ *   hanja/learned/一, hanja/rule/2     1
+ *   hanja/known/一                     1 한 번에 맞힘, 0 틀림
+ *   hanja/daily, hanja/reps            3·5·10
+ *   hanja/name                         자룡이가 부를 이름
+ *   hanja/record/<id>                  퀴즈 기록
+ */
+
+/** 기기가 보내는 변경 하나 */
+export type Change = { item: string; v: unknown; t: number };
+/** 서버가 돌려주는 기록: 항목 → [값, 바뀐 시각(ms)] */
+export type ServerItems = Record<string, [unknown, number]>;
+export type LearnChild = { id: string; nickname: string };
+
+export type SyncReply =
+  | { state: "signed_out" }
+  /** 표가 아직 없거나 Supabase를 쓰지 않는 곳 */
+  | { state: "not_ready" }
+  /** items: 고른 아이의 기록. 아이를 보내지 않았거나 이 계정의 아이가 아니면 null */
+  | { state: "ready"; children: LearnChild[]; items: ServerItems | null };
+
+/** 한 번에 보내는 변경 수 */
+export const MAX_CHANGES = 500;
+
+/** 큰 값이 남는 항목 (한 번 얻으면 줄지 않는다). 나머지는 나중에 바뀐 값이 남는다. */
+export const keepsMax = (item: string) => /^(math|hanja\/learned|hanja\/rule)\//.test(item);
+
+const int = (v: unknown, lo: number, hi: number) => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
+
+function validRecord(v: unknown): boolean {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  const r = v as Record<string, unknown>;
+  const score = (x: unknown) => typeof x === "number" && x >= 0 && x <= 100;
+  return (
+    Object.keys(r).every((k) => ["date", "day", "chars", "strokeScore", "quizScore", "total"].includes(k)) &&
+    typeof r.date === "string" && r.date.length <= 10 &&
+    int(r.day, -1, 1000) &&
+    (r.chars === undefined || (typeof r.chars === "string" && r.chars.length <= 100)) &&
+    score(r.strokeScore) && score(r.quizScore) && score(r.total)
+  );
+}
+
+export function validItem(item: string, v: unknown): boolean {
+  if (/^math\/[1-6]-[12]-\d{1,2}(-\d{1,2}|\/test)$/.test(item)) return int(v, 1, 3);
+  if (/^sokdam\/[a-z]{1,8}\d{1,3}$/.test(item)) return int(v, 0, 1);
+  if (/^hanja\/(learned|known)\/\p{Script=Han}$/u.test(item)) return int(v, 0, 1);
+  if (/^hanja\/rule\/\d{1,2}$/.test(item)) return int(v, 0, 1);
+  if (item === "hanja/daily" || item === "hanja/reps") return int(v, 1, 20);
+  if (item === "hanja/name") return typeof v === "string" && v.length >= 1 && v.length <= 10;
+  if (/^hanja\/record\/[a-z0-9]{1,30}$/.test(item)) return validRecord(v);
+  return false;
+}
+
+/** 요청에서 쓸 수 있는 변경만 고른다. 같은 항목은 마지막 것만. */
+export function parseChanges(raw: unknown): Change[] {
+  if (!Array.isArray(raw)) return [];
+  const out = new Map<string, Change>();
+  for (const c of raw.slice(0, MAX_CHANGES)) {
+    if (!c || typeof c.item !== "string" || typeof c.t !== "number" || !(c.t >= 0 && c.t < 1e14)) continue;
+    if (validItem(c.item, c.v)) out.set(c.item, { item: c.item, v: c.v, t: Math.floor(c.t) });
+  }
+  return [...out.values()];
+}
