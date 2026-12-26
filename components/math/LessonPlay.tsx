@@ -11,6 +11,7 @@ import { MathFig } from "./MathFig";
 import { QuizPlay } from "./QuizPlay";
 import { Rich } from "./Rich";
 import { ToolBox } from "./ToolBox";
+import { WordNote } from "./WordNote";
 
 export const LESSON_SIZE = 8;
 export const TEST_SIZE = 12;
@@ -100,6 +101,7 @@ export function LessonPlay({ unitId, lessonId }: { unitId: string; lessonId: str
             <p className="break-keep text-[18px] leading-[1.95] text-[var(--ink)]">
               <Rich>{card.body}</Rich>
             </p>
+            <WordNote lessonId={lessonId} title={card.title} />
           </>
         ) : (
           <ToolBox tool={lesson.tool!} />

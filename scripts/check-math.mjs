@@ -8,6 +8,8 @@ const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() } });
 const { MATH_UNITS } = await jiti.import("../content/math/curriculum.ts");
 const { seededRand } = await jiti.import("../lib/math/kit.ts");
 const { isRight, parseNum } = await jiti.import("../lib/math/check.ts");
+const { CARD_WORDS, WORDS } = await jiti.import("../content/math/words.ts");
+const { CATALOG_8 } = await jiti.import("../lib/hanja/catalog.ts");
 const only = process.argv.slice(2);
 const RUNS = 300;
 const bad = new Map();
@@ -118,6 +120,13 @@ for (const u of MATH_UNITS) {
       missing.push(l.id);
       continue;
     }
+    // 낱말 풀이: 제목이 맞는 카드가 있고, 낱말이 그 카드에 나오는지
+    for (const [title, words] of Object.entries(CARD_WORDS[l.id] ?? {})) {
+      const x = c.cards.find((y) => y.title === title);
+      if (!x) note(l.id, "낱말 풀이의 카드 제목이 없음", title);
+      if (words.length > 2) note(l.id, "낱말 풀이가 두 개를 넘음", words);
+      for (const w of words) if (!WORDS[w] || !x || !`${x.title} ${x.body}`.includes(w)) note(l.id, "낱말 풀이가 카드와 안 맞음", w);
+    }
     c.cards.forEach((x, i) => {
       for (const e of checkMath(x.body)) note(`${l.id} card${i}`, `식이 틀림`, e);
       if (badFrac(x.body)) note(`${l.id} card${i}`, "분수 글이 이상함", x.body);
@@ -171,6 +180,20 @@ for (const u of MATH_UNITS) {
       }
       if (kinds.size < 3 && !low) note(id, `문제 가짓수가 ${kinds.size}개뿐`, "");
     });
+  }
+}
+// 낱말 뜻 모음: 카드 하나에만 쓰이고, 한자 음을 이으면 낱말이 되고, 8급 한자는 한자 메뉴와 훈·음이 같은지
+const placed = Object.values(CARD_WORDS).flatMap((c) => Object.values(c).flat());
+for (const id of Object.keys(CARD_WORDS)) if (!MATH_UNITS.some((u) => u.lessons.some((l) => l.id === id))) note(id, "낱말 풀이의 차시가 없음", id);
+for (const [name, w] of Object.entries(WORDS)) {
+  const n = placed.filter((x) => x === name).length;
+  if (n !== 1) note(`낱말 ${name}`, `${n}번 쓰임 (한 번이어야 함)`, name);
+  if (w.kind !== "한자") continue;
+  const sound = w.parts.map(([, g]) => g.split(" ").at(-1)).join("");
+  if (name !== "반지름" && sound !== name) note(`낱말 ${name}`, "한자 음과 낱말이 다름", sound);
+  for (const [char, gloss] of w.parts) {
+    const h = CATALOG_8.find((x) => x.char === char);
+    if (h && `${h.hun} ${h.eum}` !== gloss) note(`낱말 ${name}`, "한자 메뉴와 훈·음이 다름", `${gloss} / ${h.hun} ${h.eum}`);
   }
 }
 for (const [k, v] of [...bad].slice(0, 60)) console.log(`✗ ${k} (${v.n}번)\n   ${String(v.q).replace(/\n/g, "\n   ")}`);
