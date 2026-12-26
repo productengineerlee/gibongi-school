@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { label, type Hanja } from "@/lib/hanja/data";
 import { studyQuery, useStudySet } from "@/lib/hanja/sets";
-import { callName, josa } from "@/lib/hanja/speech";
+import { callName, countWord, josa } from "@/lib/hanja/speech";
 import { REP_OPTIONS, markLearned, useChildName, useMounted, useProgress, useReps } from "@/lib/hanja/store";
 import { LevelTag } from "./Badges";
 import { StrokeBoard, type BoardMode, type Guide } from "./StrokeBoard";
@@ -136,14 +136,14 @@ export function Learn({
     setResults((prev) => prev.map((r, i) => (i === index ? [...r, mistakes] : r)));
     if (count >= reps) {
       onLearned(index);
-      say(`${callName(name)}, 잘했어! '${h.char}'${josa(label(h), "을", "를")} ${reps}번 다 썼어!`, "happy");
+      say(`${callName(name)}, 잘했어! '${h.char}'${josa(label(h), "을", "를")} ${countWord(reps)} 번 다 썼어!`, "happy");
       return;
     }
     const nextGuide = guideFor(count, reps);
     if (nextGuide !== guideFor(count - 1, reps)) {
       say(`${label(h)}! ` + (nextGuide === "faint" ? "좋아! 이제 글씨가 더 흐려져. 잘 보고 써 봐!" : "이제 안 보고 써 볼까? 틀리면 힌트가 나와!"), "happy");
     } else {
-      say(`${label(h)}! ${count}번 완성, ${reps - count}번 남았어.`, "happy");
+      say(`${label(h)}! ${countWord(count)} 번 완성, ${countWord(reps - count)} 번 남았어.`, "happy");
     }
     restartTimer.current = window.setTimeout(() => setRunId((r) => r + 1), 900);
   }
@@ -234,7 +234,7 @@ export function Learn({
               guide={guide}
               runId={runId}
               onCorrect={(_n, _m, remaining) => {
-                if (remaining > 0) say(`${pick(NICE)} ${remaining}획 남았어.`, "idle", { voice: false });
+                if (remaining > 0) say(`${pick(NICE)} ${countWord(remaining)} 획 남았어.`, "idle", { voice: false });
               }}
               onMistake={() => {
                 shakeIt(shakeRef.current);
@@ -255,7 +255,7 @@ export function Learn({
                   setMode("trace");
                   setRunId((r) => r + 1);
                   const l = label(h);
-                  say(done ? `${l}! 또 써 볼까? 마음껏 연습해!` : `${l}! 따라 말해 봐, ${l}! 이제 순서대로 따라 써 보자. ${reps}번 쓰면 완성이야.`);
+                  say(done ? `${l}! 또 써 볼까? 마음껏 연습해!` : `${l}! 따라 말해 봐, ${l}! 이제 순서대로 따라 써 보자. ${countWord(reps)} 번 쓰면 완성이야.`);
                 }}
                 className="rounded-2xl bg-[#2F8F64] py-3.5 text-lg font-bold text-white"
               >

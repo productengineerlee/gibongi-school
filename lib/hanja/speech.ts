@@ -15,6 +15,14 @@ export function josa(word: string, withBatchim: string, withoutBatchim: string) 
   return code % 28 === 0 ? withoutBatchim : withBatchim;
 }
 
+const ONES = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉"];
+
+/** 횟수를 한글로 쓴다: 2 → "두", 10 → "열", 12 → "열두". 숫자로 두면 음성이 "이 번"처럼 읽는다. (1~19만, 그 밖은 숫자 그대로) */
+export function countWord(n: number) {
+  if (!Number.isInteger(n) || n < 1 || n > 19) return String(n);
+  return (n >= 10 ? "열" : "") + ONES[n % 10];
+}
+
 function pickVoice(): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("ko"));
   // 기기마다 다르지만, 자연스러운 음성(Google/Online/Neural)을 우선한다.
