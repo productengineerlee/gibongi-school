@@ -380,12 +380,18 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
   if (!isUuid(lessonId) || !Number.isInteger(at)) return { ok: false, error: "수업을 찾지 못했어요." };
 
   const lesson = await getLesson(gate, lessonId);
-  const child = lesson ? await getChild(gate, lesson.child_id) : null;
-  if (!lesson || !child) return { ok: false, error: "수업을 찾지 못했어요." };
+  if (!lesson) return { ok: false, error: "수업을 찾지 못했어요." };
+  // 아이가 답을 기다리는 동안이라, 서로 상관없는 읽기는 한꺼번에 한다
+  const [child, loadedScript, storedItems] = await Promise.all([
+    getChild(gate, lesson.child_id),
+    isScriptKind(lesson.kind) && lesson.script_id ? lessonScript(gate, lesson.script_id) : null,
+    lessonItems(gate, lesson.id),
+  ]);
+  if (!child) return { ok: false, error: "수업을 찾지 못했어요." };
   if (lesson.status !== "in_progress") return finishedReply(at);
   let script: Script | null = null;
   if (isScriptKind(lesson.kind)) {
-    script = lesson.script_id ? await lessonScript(gate, lesson.script_id) : null;
+    script = loadedScript;
     if (!script) return { ok: false, error: "수업 대본이 바뀌었어요. 처음 화면에서 다시 시작해 주세요." };
   }
 
@@ -394,7 +400,7 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
   // 쉬기를 물어본 뒤 답 대신 문제를 풀면 '조금 더 할래'로 본다
   const state: LessonState = loaded.rest ? { ...loaded, rest: false, mood: { ...(loaded.mood ?? calmMood()), restOffered: true } } : loaded;
   const beat = beats[state.at];
-  const rows = beats.some(isItemBeat) ? await lessonItems(gate, lesson.id) : [];
+  const rows = beats.some(isItemBeat) ? storedItems : [];
   const staleReply = (s: LessonState, list: ItemRow[]): StepReply => {
     const r = rowOf(list, s.item?.idx);
     return { ok: false, error: "stale", at: s.at, part: s.part, item: r && beats[s.at] && isItemBeat(beats[s.at]) ? itemView(r) : null };
@@ -565,9 +571,11 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
     return staleReply(fresh ? { ...freshState(), ...fresh.state } : state, await lessonItems(gate, lesson.id));
   }
 
-  if (toInsert.length) await insertItems(gate, lesson.id, toInsert);
+  // 여기부터는 서로 다른 줄에 쓰므로 한꺼번에 보내고, 돌려주기 전에 모두 기다린다
+  const writes: PromiseLike<unknown>[] = [];
+  if (toInsert.length) writes.push(insertItems(gate, lesson.id, toInsert));
   if (answered) {
-    await saveItemAnswer(gate, lesson.id, answered.row.idx, {
+    writes.push(saveItemAnswer(gate, lesson.id, answered.row.idx, {
       given: clean.given,
       seconds: clean.seconds,
       countedOneByOne: answered.countedOneByOne,
@@ -575,15 +583,14 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
       verdict: answered.finished?.verdict ?? null,
       misconceptionId: answered.misconceptionId,
       done: Boolean(answered.finished),
-    });
+    }));
   }
 
-  let masteryChanged = false;
   const finished = answered?.finished ?? null;
   if (!state.preview) {
     // 생각 기록
     if (scriptTrace) {
-      await gate.supabase.from("tutor_traces").insert({
+      writes.push(gate.supabase.from("tutor_traces").insert({
         child_id: lesson.child_id,
         lesson_id: lesson.id,
         objective_id: lesson.objective_id,
@@ -592,11 +599,11 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
         chosen: scriptTrace.chosen,
         sound: scriptTrace.sound,
         ladder_level: scriptTrace.ladderLevel,
-      });
+      }));
     }
     if (finished) {
       const think = isThinkTemplate(finished.templateId);
-      await gate.supabase.from("tutor_traces").insert({
+      writes.push(gate.supabase.from("tutor_traces").insert({
         child_id: lesson.child_id,
         lesson_id: lesson.id,
         objective_id: finished.objectiveId,
@@ -617,26 +624,28 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
         sound: think ? finished.verdict !== "wrong" : null,
         ladder_level: think ? 1 : null,
         misconception_id: finished.misconceptionId,
-      });
+      }));
 
       // 학습목표 갱신: 빠른 확인은 문제마다, 복습은 그 목표의 2문제를 마쳤을 때
       if (finished.purpose === "verify") {
-        masteryChanged = await updateMastery(gate, lesson.child_id, (map) => applyVerify(map, finished, now));
+        writes.push(updateMastery(gate, lesson.child_id, (map) => applyVerify(map, finished, now)));
       } else if (finished.purpose === "review") {
         const group = newRows.filter((r) => r.purpose === "review" && r.objectiveId === finished.objectiveId);
-        if (group.every((r) => r.verdict)) masteryChanged = await updateMastery(gate, lesson.child_id, (map) => applyReview(map, finished.objectiveId, group, now));
+        if (group.every((r) => r.verdict)) writes.push(updateMastery(gate, lesson.child_id, (map) => applyReview(map, finished.objectiveId, group, now)));
       }
     }
     if (quizFinished && outcome) {
       const misconceptions = newRows.filter((r) => (r.purpose === "quiz" || r.purpose === "retry") && r.misconceptionId).map((r) => r.misconceptionId!);
-      masteryChanged = await updateMastery(gate, lesson.child_id, (map) => {
+      writes.push(updateMastery(gate, lesson.child_id, (map) => {
         const m = map.get(lesson.objective_id);
         return m ? new Map(map).set(lesson.objective_id, applyLesson(m, lessonKind, outcome, misconceptions, now)) : map;
-      });
+      }));
     }
   }
+  await Promise.all(writes);
   if (done && !state.preview) await endSession(gate, child.id, next.endReason ?? "done", now);
-  if (done || masteryChanged) revalidatePath("/tutor", "layout");
+  // 수업 중에는 화면을 다시 만들지 않는다 (답이 늦어진다). 홈·부모 화면은 열 때마다 새로 읽는다.
+  if (done) revalidatePath("/tutor", "layout");
 
   const nextRow = rowOf(newRows, next.item?.idx);
   return {

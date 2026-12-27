@@ -34,6 +34,8 @@ type Ready = Extract<LessonStart, { ok: true }>;
 const BIG = "rounded-3xl bg-[var(--prime)] px-10 py-5 font-display text-2xl font-bold text-[var(--surface)] shadow-[var(--shadow)] active:scale-95 disabled:opacity-50";
 const SOFT = "rounded-full border-2 border-[var(--border)] bg-[var(--surface)] px-5 py-2.5 text-base font-semibold text-[var(--ink-soft)] disabled:opacity-50";
 
+const THINKING = "음, 어디 보자…";
+
 /** 세기 그림이면 눌러 센 수를 '다 셌어'로 낸다 */
 function countsByTap(scene: SceneData | null): boolean {
   return scene?.kind === "objects";
@@ -68,6 +70,7 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
   const readyAt = useRef(0);
 
   const safety = useRef<number | undefined>(undefined);
+  const thinking = useRef<number | undefined>(undefined);
 
   /**
    * 자룡이가 말한다. 말이 끝나면 onEnd. 음성이 끝났다는 신호가 오지 않는 기기도 있어서,
@@ -96,6 +99,7 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
   useEffect(
     () => () => {
       window.clearTimeout(safety.current);
+      window.clearTimeout(thinking.current);
       stopSpeaking();
     },
     [],
@@ -197,7 +201,14 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
     stopSpeaking();
     const input: BeatInput = { given, seconds: Math.max(0, (Date.now() - readyAt.current) / 1000), taps };
     const key = isItemBeat(beat) ? `${beat.key}#${item?.idx ?? -1}` : beat.key;
+    // 대답이 늦어지면(AI 힌트, 느린 인터넷) 자룡이가 생각하는 중이라고 알려 준다
+    window.clearTimeout(thinking.current);
+    thinking.current = window.setTimeout(() => {
+      setMessage(THINKING);
+      speak(THINKING);
+    }, 900);
     const reply = await api.step(lesson.lessonId, at, key, input);
+    window.clearTimeout(thinking.current);
     if (!reply.ok) {
       // 다른 곳에서 이미 넘어갔으면 서버 위치로 맞춘다
       if (reply.error === "stale" && reply.at !== undefined) {

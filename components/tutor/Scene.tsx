@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { OutlineKind, Scene as SceneData, ShapeKind, SolidKind, Thing, TokenColor } from "@/lib/tutor/diagnosis";
 
 /**
@@ -204,7 +204,43 @@ function Cup({ children, label }: { children: React.ReactNode; label?: string })
   );
 }
 
-export function Scene({ scene, onTaps }: { scene: SceneData; onTaps?: (n: number) => void }) {
+/** 그림이 칸보다 넓으면(휴대폰) 넘치지 않게 통째로 줄인다. 길이·넓이 비교 그림도 같은 비율로 줄어 비교가 그대로다. */
+function Fit({ children }: { children: ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = outer.current;
+    const pic = inner.current;
+    if (!box || !pic) return;
+    const fit = () => {
+      pic.style.setProperty("zoom", "1");
+      const need = pic.scrollWidth;
+      const have = box.clientWidth;
+      if (have > 0 && need > have) pic.style.setProperty("zoom", String(Math.floor((have / need) * 1000) / 1000));
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [children]);
+  return (
+    <div ref={outer} className="w-full min-w-0">
+      <div ref={inner} className="flex" style={{ justifyContent: "safe center" }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Scene(props: { scene: SceneData; onTaps?: (n: number) => void }) {
+  return (
+    <Fit>
+      <Picture {...props} />
+    </Fit>
+  );
+}
+
+function Picture({ scene, onTaps }: { scene: SceneData; onTaps?: (n: number) => void }) {
   switch (scene.kind) {
     case "objects":
       return <CountBoard thing={scene.thing} count={scene.count} layout={scene.layout} onTaps={onTaps} />;
