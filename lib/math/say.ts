@@ -76,5 +76,17 @@ export function questionSpeech(q: Pick<Q, "q" | "choices">): string {
   return `${toSpeech(ask)} ${toSpeech(list)}`;
 }
 
-/** 긴 말은 문장마다 나눈다 (어떤 음성은 15초가 넘으면 중간에 끊긴다) */
-export const sentences = (text: string) => (text.match(/[^.!?]+[.!?]*/g) ?? []).map((s) => s.trim()).filter(Boolean);
+/**
+ * 한 번에 읽을 만큼 나눈다. 나눈 자리마다 소리가 뚝 끊기므로 되도록 한 번에 읽고,
+ * 아주 긴 말만 문장 끝에서 나눈다 (어떤 음성은 15초가 넘으면 중간에 멈춘다).
+ */
+const LONG = 90;
+export function chunks(text: string): string[] {
+  const out: string[] = [];
+  for (const s of text.match(/[^.!?]+[.!?]*/g) ?? []) {
+    const last = out.at(-1);
+    if (last !== undefined && last.length + s.length <= LONG) out[out.length - 1] = last + s;
+    else out.push(s.trim());
+  }
+  return out.filter(Boolean);
+}

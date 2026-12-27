@@ -3,9 +3,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Jaryong, type Mood } from "@/components/hanja/Jaryong";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
-import { sentences, toSpeech } from "@/lib/math/say";
+import { chunks, toSpeech } from "@/lib/math/say";
 import { playCorrect } from "@/lib/sound";
 import { Rich } from "./Rich";
+
+/** 수와 식을 또박또박: 조금 천천히, 음높이는 거의 그대로 (많이 올리면 기기 음성이 갈라지고 끊겨 들린다) */
+const TONE = { rate: 0.92, pitch: 1.05 };
+/** 앞말을 멈추자마자 이어 말하면 첫소리가 잘리는 브라우저가 있어 잠깐 쉰다 */
+const BREATH = 120;
 
 /** 소리 끄기: 이 기기에만 기억한다 */
 const KEY = "math-voice-off";
@@ -55,12 +60,13 @@ export function useMathVoice(enabled: boolean, auto: string, autoKey: unknown) {
     setMood("idle");
   }
 
-  /** 이미 풀어 쓴 말을 문장마다 이어서 읽는다 */
+  /** 이미 풀어 쓴 말을 읽는다 */
   function run(speech: string) {
     if (!enabled || isOff()) return;
     const mine = ++turn.current;
     window.clearTimeout(timer.current);
-    const list = sentences(speech);
+    stopSpeaking();
+    const list = chunks(speech);
     const step = (i: number) => {
       if (mine !== turn.current) return;
       if (i >= list.length) {
@@ -68,9 +74,9 @@ export function useMathVoice(enabled: boolean, auto: string, autoKey: unknown) {
         setMood("idle");
         return;
       }
-      speak(list[i], { onStart: () => mine === turn.current && setTalking(true), onEnd: () => step(i + 1) });
+      speak(list[i], { onStart: () => mine === turn.current && setTalking(true), onEnd: () => step(i + 1) }, TONE);
     };
-    step(0);
+    timer.current = window.setTimeout(() => step(0), BREATH);
   }
 
   function say(text: string, nextMood: Mood = "idle") {
@@ -101,11 +107,14 @@ export function useMathVoice(enabled: boolean, auto: string, autoKey: unknown) {
     // 브라우저는 화면을 한 번 누른 뒤에만 소리를 내 준다. 아직이면 첫 터치 때 읽는다.
     const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
     const waiting = activation !== undefined && !activation.hasBeenActive;
-    if (waiting) window.addEventListener("pointerup", read, { once: true });
+    // 그 터치가 '다시 듣기'나 답 고르기였으면 그 말이 이미 시작됐으니 겹쳐 읽지 않는다.
+    const before = turn.current;
+    const first = () => turn.current === before && read();
+    if (waiting) window.addEventListener("click", first, { once: true });
     else read();
     const [counter, delay] = [turn, timer];
     return () => {
-      window.removeEventListener("pointerup", read);
+      window.removeEventListener("click", first);
       counter.current++;
       window.clearTimeout(delay.current);
       stopSpeaking();

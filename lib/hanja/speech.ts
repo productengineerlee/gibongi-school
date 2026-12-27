@@ -46,7 +46,7 @@ export function canSpeak() {
  * 튜터 목소리로 말한다. 브라우저 정책상 첫 소리는 사용자가 화면을 터치한 뒤에만 난다.
  * 음성을 지원하지 않으면 onEnd만 바로 부른다.
  */
-export function speak(text: string, handlers: { onStart?: () => void; onEnd?: () => void } = {}) {
+export function speak(text: string, handlers: { onStart?: () => void; onEnd?: () => void } = {}, tone: { rate?: number; pitch?: number } = {}) {
   if (!canSpeak()) {
     handlers.onEnd?.();
     return;
@@ -57,8 +57,8 @@ export function speak(text: string, handlers: { onStart?: () => void; onEnd?: ()
   u.lang = "ko-KR";
   const voice = pickVoice();
   if (voice) u.voice = voice;
-  u.rate = 1.0;
-  u.pitch = 1.25;
+  u.rate = tone.rate ?? 1.0;
+  u.pitch = tone.pitch ?? 1.25;
   u.onstart = () => handlers.onStart?.();
   u.onend = () => handlers.onEnd?.();
   u.onerror = () => handlers.onEnd?.();
