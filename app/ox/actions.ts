@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { markAttendFor } from "@/lib/attend/server";
 import { getChild, getParent, isUuid } from "@/lib/tutor/server";
 import { addedPoints, findReward, newlyReached, OX_SIZES, pickQuestions, roundScore, type OxChoice } from "@/lib/ox/game";
 import {
@@ -131,6 +132,7 @@ export async function finishOxRound(roundId: string): Promise<OxFinish> {
   const before = (await loadBalance(gate, round.child_id)).balance;
   // 이미 닫힌 도전이면(두 번 누름) 점수를 다시 더하지 않는다
   const closedNow = !round.finished_at && (await closeRound(gate, round.id, { correct, score, added_points: added }));
+  if (closedNow) await markAttendFor(gate, round.child_id);
   const balance = closedNow ? before + added : before;
   return {
     ok: true,

@@ -20,5 +20,5 @@ export function LiveDiagnosis({ childId, name, voiceMode }: { childId: string; n
       },
     };
   }, [childId]);
-  return <DiagnosisPlay name={name} voiceMode={voiceMode} api={api} homeHref={`/tutor/${childId}`} />;
+  return <DiagnosisPlay name={name} voiceMode={voiceMode} api={api} homeHref={`/tutor/${childId}`} childId={childId} />;
 }

@@ -14,6 +14,7 @@
  *   eng/today                          [날, 배운 단어, 만난 단어, 마쳤으면 1]
  *   eng/mic                            1 말하기 켬, 0 끔
  *   eng/talk                           1 부모가 AI 영어 친구를 켬, 0 끔
+ *   attend/20449                       그날 출석: 1 도장을 찍을 수 있음, 2 찍음 (lib/attend/rules.ts)
  */
 
 /** 기기가 보내는 변경 하나 */
@@ -64,6 +65,7 @@ export function validItem(item: string, v: unknown): boolean {
   if (/^eng\/(word|read)\/[a-z]{2,15}$/.test(item)) return ints(v, 5, 99999, 9999) && (v as number[])[0] >= 1;
   if (item === "eng/today") return ints(v, 99999, 100, 100, 1);
   if (item === "eng/mic" || item === "eng/talk") return int(v, 0, 1);
+  if (/^attend\/\d{5}$/.test(item)) return int(v, 1, 2);
   return false;
 }
 

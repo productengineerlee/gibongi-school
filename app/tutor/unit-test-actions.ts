@@ -1,5 +1,6 @@
 "use server";
 
+import { markAttendFor } from "@/lib/attend/server";
 import { publicQuizItem, type PublicQuizItem } from "@/lib/tutor/items";
 import { loadMastery, secondsUsedToday, tickSession, updateMastery } from "@/lib/tutor/lesson-store";
 import { getChild, getParent, isUuid } from "@/lib/tutor/server";
@@ -43,6 +44,7 @@ async function finish(gate: Gate, test: UnitTestRow, rows: UnitItemRow[]): Promi
     const now = new Date();
     if (!(await finishUnitTestRow(gate, test.id, result))) return fail("기록을 저장하지 못했어요.");
     await updateMastery(gate, test.child_id, (map) => applyUnitTest(map, result, now));
+    await markAttendFor(gate, test.child_id);
     // revalidatePath는 하지 않는다 (끝 화면이 다시 그려져 사라지지 않게). 홈은 이동할 때 새로 읽는다.
   }
   return { ok: true, testId: test.id, title, line: unitTestEndLine(result, title), next: null, retry: false, done: true, passed: result.passed };

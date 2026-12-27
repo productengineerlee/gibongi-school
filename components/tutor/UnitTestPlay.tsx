@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { AttendNudge } from "@/components/attend/AttendNudge";
 import { Jaryong, type Mood } from "@/components/hanja/Jaryong";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
 import { tutorSpeech } from "@/lib/math/say";
@@ -23,7 +24,7 @@ const IDLE_HINT = "천천히 생각해도 괜찮아. 모르면 '모르겠어'를
  * 단원 평가 놀이. 맞고 틀림은 문제마다 말하지 않는다 (처음 못 맞히면 '다시 보기' 한 번).
  * 채점·진도 반영은 서버(unit-test-actions)가 한다.
  */
-export function UnitTestPlay({ name, voiceMode, api, homeHref }: { name: string; voiceMode: "voice" | "text"; api: UnitTestApi; homeHref: string }) {
+export function UnitTestPlay({ name, voiceMode, api, homeHref, childId }: { name: string; voiceMode: "voice" | "text"; api: UnitTestApi; homeHref: string; childId?: string }) {
   const [phase, setPhase] = useState<Phase>("intro");
   const [testId, setTestId] = useState<string | null>(null);
   const [title, setTitle] = useState<string | null>(null);
@@ -228,6 +229,7 @@ export function UnitTestPlay({ name, voiceMode, api, homeHref }: { name: string;
               {passed ? "🌟" : "👍"}
             </div>
           )}
+          {phase === "done" && childId && <AttendNudge childId={childId} />}
           <Link href={homeHref} className="rounded-3xl bg-[var(--prime)] px-10 py-4 font-display text-xl font-bold text-[var(--surface)] shadow-[var(--shadow)]">
             처음으로
           </Link>

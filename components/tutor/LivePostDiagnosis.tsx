@@ -27,6 +27,7 @@ export function LivePostDiagnosis({ childId, name, voiceMode }: { childId: strin
       voiceMode={voiceMode}
       api={api}
       homeHref={`/tutor/${childId}`}
+      childId={childId}
       intro={`${name}, 그동안 정말 많이 배웠지? 처음 만났을 때 했던 숫자 놀이를 다시 해 볼까? 틀려도 괜찮아!`}
       doneNote="부모님은 ‘부모님 화면’에서 처음과 지금을 나란히 볼 수 있어요."
     />

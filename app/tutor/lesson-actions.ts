@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { markAttendFor } from "@/lib/attend/server";
 import {
   afterBonus,
   beatLine,
@@ -643,7 +644,10 @@ export async function lessonStep(lessonId: string, at: number, key: string, inpu
     }
   }
   await Promise.all(writes);
-  if (done && !state.preview) await endSession(gate, child.id, next.endReason ?? "done", now);
+  if (done && !state.preview) {
+    await endSession(gate, child.id, next.endReason ?? "done", now);
+    await markAttendFor(gate, child.id);
+  }
   // 수업 중에는 화면을 다시 만들지 않는다 (답이 늦어진다). 홈·부모 화면은 열 때마다 새로 읽는다.
   if (done) revalidatePath("/tutor", "layout");
 

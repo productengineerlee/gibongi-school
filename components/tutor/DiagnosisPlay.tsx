@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { AttendNudge } from "@/components/attend/AttendNudge";
 import { Jaryong, type Mood } from "@/components/hanja/Jaryong";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
 import { tutorSpeech } from "@/lib/math/say";
@@ -31,6 +32,7 @@ export function DiagnosisPlay({
   voiceMode,
   api,
   homeHref,
+  childId,
   intro,
   doneNote = "부모님은 ‘부모님 화면’에서 진단보고서를 볼 수 있어요.",
 }: {
@@ -38,6 +40,7 @@ export function DiagnosisPlay({
   voiceMode: "voice" | "text";
   api: DiagnosisApi;
   homeHref: string;
+  childId?: string;
   /** 첫 말 (사후 진단은 다르게) */
   intro?: string;
   /** 끝난 뒤 부모용 작은 글 */
@@ -233,6 +236,7 @@ export function DiagnosisPlay({
           <div className="text-5xl tracking-widest" aria-label="별 다섯 개">
             ⭐⭐⭐⭐⭐
           </div>
+          {childId && <AttendNudge childId={childId} />}
           <Link href={homeHref} className="rounded-3xl bg-[var(--prime)] px-10 py-4 font-display text-xl font-bold text-[var(--surface)] shadow-[var(--shadow)]">
             처음으로
           </Link>

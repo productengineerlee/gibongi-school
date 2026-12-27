@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AttendNudge } from "@/components/attend/AttendNudge";
 import { ChoicePad } from "@/components/tutor/AnswerPad";
 import { Scene } from "@/components/tutor/Scene";
 import { Jaryong } from "@/components/hanja/Jaryong";
+import { markAttend } from "@/lib/attend/store";
 import { isRight, nearlyRight } from "@/lib/math/check";
 import { seededRand, show } from "@/lib/math/kit";
 import { questionSpeech } from "@/lib/math/say";
@@ -96,6 +98,7 @@ export function QuizPlay({ gens, count, spoken = false, onFinish, footer }: { ge
       const stars = starsFor(first, count);
       setDone(true);
       onFinish(stars);
+      markAttend();
       if (stars === 3) voice.cheer(CHEER_END[2]);
       else voice.say(CHEER_END[stars - 1], "happy");
       return;
@@ -127,6 +130,7 @@ export function QuizPlay({ gens, count, spoken = false, onFinish, footer }: { ge
           {count}문제 중 {first}문제를 한 번에 맞혔어요
         </p>
         <p className="text-[15px] text-[var(--ink-soft)]">{stars === 3 ? "아주 잘했어요!" : stars === 2 ? "잘했어요. 한 번 더 하면 별 3개도 문제없어요." : "끝까지 해냈어요. 개념 카드를 다시 보고 도전해 봐요."}</p>
+        <AttendNudge />
         {footer(retry)}
       </div>
     );

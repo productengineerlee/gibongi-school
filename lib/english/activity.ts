@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { markAttend } from "@/lib/attend/store";
 import { activeChild } from "@/lib/learn/local";
 import { dayNumber } from "./plan";
 import { ATTEND_SECONDS, type DayLog, type EnglishDay, type RewardReply } from "./rewards";
@@ -183,6 +184,7 @@ export function startTracking() {
       reached = d.seconds < ATTEND_SECONDS && seconds >= ATTEND_SECONDS;
       return { seconds };
     });
+    if (reached) markAttend();
     if (reached || now - lastFlush > FLUSH_MS) void flush();
   }, TICK_MS);
   const onVisible = () => {

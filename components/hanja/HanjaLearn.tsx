@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { AttendNudge } from "@/components/attend/AttendNudge";
+import { markAttend } from "@/lib/attend/store";
 import { label, type Hanja } from "@/lib/hanja/data";
 import { studyQuery, useStudySet } from "@/lib/hanja/sets";
 import { callName, countWord, josa, strokeWord } from "@/lib/hanja/speech";
@@ -160,6 +162,7 @@ export function Learn({
             </div>
           ))}
         </div>
+        <AttendNudge />
         <div className="grid w-full grid-cols-2 gap-3">
           <button type="button" onClick={() => goTo(0)} className="rounded-2xl border-2 border-[#2F8F64] py-4 text-lg font-bold text-[#2F8F64]">
             처음부터 다시
@@ -281,6 +284,8 @@ export function Learn({
                 onClick={() => {
                   if (index + 1 >= set.length) {
                     setIndex(set.length);
+                    // 전에 배운 글자를 넘겨 보기만 했으면 출석이 아니다.
+                    if (results.some((r) => r.length >= reps)) markAttend();
                     say(finish.say, "happy");
                   } else goTo(index + 1);
                 }}

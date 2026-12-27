@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { AttendNudge } from "@/components/attend/AttendNudge";
+import { markAttend } from "@/lib/attend/store";
 
 export type QuizQuestion = {
   id: string;
@@ -28,6 +30,7 @@ export function QuizRunner({ questions }: { questions: QuizQuestion[] }) {
       window.setTimeout(() => {
         if (step + 1 >= questions.length) {
           setDone(true);
+          markAttend();
         } else {
           setStep((s) => s + 1);
           setDisabled({});
@@ -45,6 +48,7 @@ export function QuizRunner({ questions }: { questions: QuizQuestion[] }) {
       <div className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--prime)] bg-[var(--prime-tint)] px-6 py-8 text-center">
         <span className="font-display text-xl font-bold text-[var(--prime)]">챕터 퀴즈 완료 ✓</span>
         <p className="text-sm text-[var(--ink-soft)]">{questions.length}문제를 모두 맞혔어요. 다음 챕터로 넘어가도 좋습니다.</p>
+        <AttendNudge />
       </div>
     );
   }

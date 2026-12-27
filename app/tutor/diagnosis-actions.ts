@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { markAttendFor } from "@/lib/attend/server";
 import { clientItem, computeResult, cleanAnswer, itemOf, itemSeed, judgeRow, planNext, type AnswerInput, type ClientItem, type ItemRow } from "@/lib/tutor/assessment";
 import { diagnosisState, getAssessment, getRows, isStale, postStartStage, postState } from "@/lib/tutor/diagnosis-store";
 import type { ModuleId } from "@/lib/tutor/diagnosis";
@@ -131,7 +132,9 @@ export async function answerDiagnosis(assessmentId: string, idx: number, input: 
 
   const open = rows.find((r) => !r.answered_at);
   if (open) return { ok: true, next: clientItem(rows, open), done: false };
-  return advance(gate, a.id, a.seed, rows, a.kind === "post" ? postFirstModule(await postStartStage(gate, a.id)) : undefined);
+  const step = await advance(gate, a.id, a.seed, rows, a.kind === "post" ? postFirstModule(await postStartStage(gate, a.id)) : undefined);
+  if (step.ok && step.done) await markAttendFor(gate, a.child_id);
+  return step;
 }
 
 /**

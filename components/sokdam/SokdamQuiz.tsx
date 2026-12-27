@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AttendNudge } from "@/components/attend/AttendNudge";
 import { findTopic, plainText, type Sokdam } from "@/content/sokdam";
+import { markAttend } from "@/lib/attend/store";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
 import { MIX_UNLOCK, learnedTopics, useLearned } from "@/lib/sokdam/progress";
 import { makeMatchRounds, makeQuiz, type QuizMode, type QuizQuestion } from "@/lib/sokdam/quiz";
@@ -131,6 +133,7 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
             ))}
           </section>
         )}
+        <AttendNudge />
         <div className="flex flex-wrap gap-3">
           <button type="button" onClick={() => setQuestions(null)} className="rounded-xl bg-[var(--prime)] px-5 py-3 font-semibold text-[var(--surface)]">
             다시 풀기
@@ -161,8 +164,10 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
           onDone={(r) => {
             stopSpeaking();
             setAnswers((a) => [...a, ...r]);
-            if (round + 1 >= rounds.length) setFinished(true);
-            else setRound(round + 1);
+            if (round + 1 >= rounds.length) {
+              markAttend();
+              setFinished(true);
+            } else setRound(round + 1);
           }}
         />
       </div>
@@ -184,6 +189,7 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
   const next = () => {
     stopSpeaking();
     setPicked(null);
+    if (index + 1 >= questions.length) markAttend();
     setIndex((i) => i + 1);
   };
 

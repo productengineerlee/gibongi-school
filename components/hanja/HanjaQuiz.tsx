@@ -8,6 +8,8 @@ import { seedOf, useStudySet, type StudySet } from "@/lib/hanja/sets";
 import { average, seededRandom, shuffle, strokePoints, strokeScore } from "@/lib/hanja/scoring";
 import { callName, josa, stopSpeaking } from "@/lib/hanja/speech";
 import { playCorrect } from "@/lib/sound";
+import { AttendNudge } from "@/components/attend/AttendNudge";
+import { markAttend } from "@/lib/attend/store";
 import { dateKey, markQuiz, saveRecord, useChildName, useMounted } from "@/lib/hanja/store";
 import { StrokeBoard } from "./StrokeBoard";
 import { Loading, TutorBubble, useTutor } from "./Tutor";
@@ -137,6 +139,7 @@ function Quiz({ source, name, homeHref }: { source: StudySet; name: string; home
       day: -1,
       chars: set.map((h) => h.char).join(""),
       strokeScore: strokeTotal, quizScore: quizTotal, total });
+    markAttend();
     const cheer = total >= 90 ? "최고야! 한자 박사님이네!" : total >= 70 ? "정말 잘했어!" : "괜찮아, 다시 하면 더 잘할 수 있어!";
     say(`${callName(name)}, 오늘 점수는 ${total}점이야! ${cheer}`, total >= 70 ? "happy" : "idle");
   }
@@ -183,6 +186,7 @@ function Quiz({ source, name, homeHref }: { source: StudySet; name: string; home
             </span>
           </ScoreCard>
         </div>
+        <AttendNudge />
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"

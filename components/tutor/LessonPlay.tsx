@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { AttendNudge } from "@/components/attend/AttendNudge";
 import { Jaryong, type Mood } from "@/components/hanja/Jaryong";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
 import { tutorSpeech } from "@/lib/math/say";
@@ -41,7 +42,7 @@ function countsByTap(scene: SceneData | null): boolean {
   return scene?.kind === "objects";
 }
 
-export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; voiceMode: "voice" | "text"; api: LessonApi; homeHref: string }) {
+export function LessonPlay({ name, voiceMode, api, homeHref, childId }: { name: string; voiceMode: "voice" | "text"; api: LessonApi; homeHref: string; childId?: string }) {
   const [phase, setPhase] = useState<Phase>("intro");
   const [lesson, setLesson] = useState<Ready | null>(null);
   const [at, setAt] = useState(0);
@@ -363,6 +364,7 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
               {stamps > 0 ? `🏔️ 도전 도장 ${stamps}개!` : "🏔️ 어려운 문제에 끝까지 도전했어요!"}
             </p>
           )}
+          {childId && <AttendNudge childId={childId} />}
           <Link href={homeHref} onClick={() => stopSpeaking()} className="rounded-3xl bg-[var(--prime)] px-10 py-4 font-display text-xl font-bold text-[var(--surface)] shadow-[var(--shadow)]">
             처음으로
           </Link>

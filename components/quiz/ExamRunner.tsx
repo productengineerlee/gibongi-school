@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { AttendNudge } from "@/components/attend/AttendNudge";
+import { markAttend } from "@/lib/attend/store";
 import type { QuizQuestion } from "./QuizRunner";
 import { createClient } from "@/lib/supabase/client";
 
@@ -17,6 +19,7 @@ export function ExamRunner({ courseKey, email, questions }: { courseKey: string;
     const s = questions.reduce((acc, q) => acc + (answers[q.id] === q.answerIndex ? 1 : 0), 0);
     setScore(s);
     setSubmitted(true);
+    markAttend();
     setSaving(true);
     setSaveError(null);
     try {
@@ -48,6 +51,7 @@ export function ExamRunner({ courseKey, email, questions }: { courseKey: string;
             {saving ? "점수를 저장하는 중…" : saveError ? saveError : "점수가 저장됐어요. 내 점수 페이지에서 다시 확인할 수 있어요."}
           </p>
         </div>
+        <AttendNudge />
         <div className="flex flex-col gap-3">
           {questions.map((q, i) => {
             const picked = answers[q.id];

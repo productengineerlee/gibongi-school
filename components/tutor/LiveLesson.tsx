@@ -22,5 +22,5 @@ export function LiveLesson({
     () => ({ start: () => startLesson(childId, previewObjective, previewVersion), step: lessonStep, rest: lessonRest, ask: askJaryong }),
     [childId, previewObjective, previewVersion],
   );
-  return <LessonPlay name={name} voiceMode={voiceMode} api={api} homeHref={`/tutor/${childId}`} />;
+  return <LessonPlay name={name} voiceMode={voiceMode} api={api} homeHref={`/tutor/${childId}`} childId={previewObjective ? undefined : childId} />;
 }

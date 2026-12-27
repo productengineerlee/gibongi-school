@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { AttendNudge } from "@/components/attend/AttendNudge";
 import { answerOx, finishOxRound, startOxRound, spendOxCoupon, type OxFinish, type OxReveal } from "@/app/ox/actions";
 import { multLabel, nextReward, OX_REWARDS, OX_SIZES, type OxChoice } from "@/lib/ox/game";
 import { canListen, listen } from "@/lib/ox/listen";
@@ -165,7 +166,7 @@ export function OxGame({ childId, name, initialBalance, hasPin }: { childId: str
       )}
 
       {phase === "end" && done && (
-        <EndView done={done} busy={busy} onRetry={() => begin(done.wrong, done.roundId)} onHome={home} onCoupon={(key) => setCoupon(OX_REWARDS.find((r) => r.key === key) ?? null)} />
+        <EndView childId={childId} done={done} busy={busy} onRetry={() => begin(done.wrong, done.roundId)} onHome={home} onCoupon={(key) => setCoupon(OX_REWARDS.find((r) => r.key === key) ?? null)} />
       )}
 
       {phase === "start" && error && <p className="text-center text-sm font-semibold text-[var(--redpen)]">{error}</p>}
@@ -497,7 +498,7 @@ function RevealView({ revealed, combo, gotStar, last, busy, onNext }: { revealed
   );
 }
 
-function EndView({ done, busy, onRetry, onHome, onCoupon }: { done: Done; busy: boolean; onRetry: () => void; onHome: () => void; onCoupon: (key: string) => void }) {
+function EndView({ childId, done, busy, onRetry, onHome, onCoupon }: { childId: string; done: Done; busy: boolean; onRetry: () => void; onHome: () => void; onCoupon: (key: string) => void }) {
   const retry = done.mode === "retry";
   return (
     <div className="flex flex-col gap-4">
@@ -528,6 +529,7 @@ function EndView({ done, busy, onRetry, onHome, onCoupon }: { done: Done; busy: 
           <p className="text-xs">쓸 때는 부모님 확인이 필요해 · {r.cost}점</p>
         </button>
       ))}
+      <AttendNudge childId={childId} />
       {!retry && done.wrong > 0 && (
         <BigButton onClick={onRetry} disabled={busy}>
           틀린 {done.wrong}문제 다시 풀기

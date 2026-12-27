@@ -1,6 +1,8 @@
 import { findRead, LESSONS, LOOKALIKES, READ_WORDS, soundsUpTo, type Lesson, type ReadWord, type Sound } from "@/content/english/phonics";
 import { ENGLISH_WORDS, findWord, type EnglishWord } from "@/content/english/words";
 
+export { dayNumber } from "@/lib/day";
+
 /**
  * 어린이 영어 규칙: 복습 간격, 오늘 할 것, 문제 만들기. 화면 없이 검사할 수 있게 순수 함수로 둔다.
  * 진도는 확인 놀이 결과로만 정한다 (발음 인식 결과는 쓰지 않는다).
@@ -24,9 +26,6 @@ export const AGAIN_WORDS = 6;
 
 export const isRead = (w: EnglishWord): w is ReadWord => "parts" in w;
 export const stateOf = (s: EnglishState, w: EnglishWord): WordState | undefined => (isRead(w) ? s.reads : s.words)[w.id];
-
-/** 한국 시간 날짜 번호 (1970-01-01부터 며칠째) */
-export const dayNumber = (ms = Date.now()) => Math.floor((ms + 9 * 3600_000) / 86_400_000);
 
 const inBox = (box: number, day: number, misses: number): WordState =>
   box >= MASTERED ? [MASTERED, 0, misses] : [box, day + GAPS[box - 1], misses];

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AttendNudge } from "@/components/attend/AttendNudge";
 import type { EnglishWord } from "@/content/english/words";
+import { markAttend } from "@/lib/attend/store";
 import { logLearned, logReviewed } from "@/lib/english/activity";
 import { readGamePlays } from "@/lib/english/game-store";
 import { gameOfDay, midPlayed, type GameInfo } from "@/lib/english/games";
@@ -66,6 +68,7 @@ export function EnglishSession() {
     if (!redo) {
       saveDone();
       logLearned();
+      markAttend();
     }
     go("end");
   };
@@ -268,6 +271,7 @@ export function EnglishSession() {
           {redo ? `${redo.length}개를 한 번 더 연습했어요` : [plan.review.length && `복습 ${plan.review.length}개`, taught.length && `새 단어 ${taught.length}개`, known.length && `알고 있던 단어 ${known.length}개`, plan.again.length && `다시 읽은 단어 ${plan.again.length}개`].filter(Boolean).join(" · ")}
         </p>
       </div>
+      <AttendNudge />
       {!redo && <TodayPoints />}
       {met.length > 0 && (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">

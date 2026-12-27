@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AttendNudge } from "@/components/attend/AttendNudge";
 import { blankWord, findTopic, idiomLabel, itemsByIds, plainText, type Sokdam } from "@/content/sokdam";
 import { findHanja } from "@/content/sokdam/hanja";
+import { markAttend } from "@/lib/attend/store";
 import { josa, speak, stopSpeaking } from "@/lib/hanja/speech";
 import { isTopicLearned, learnedCount, markLearned, useLearned } from "@/lib/sokdam/progress";
 import { SokdamArt } from "./SokdamArt";
@@ -44,6 +46,7 @@ export function SokdamCards({ topicId, ids, review }: { topicId: string; ids: st
           속담 {items.length}개를 {review ? "복습했어요!" : "배웠어요!"}
         </p>
         <p className="text-[var(--ink-soft)]">{all ? `${topic.title} 속담 ${topic.items.length}개를 다 배웠어요.` : `${topic.title} 속담이 ${left}개 남았어요.`}</p>
+        <AttendNudge />
         <div className="flex flex-wrap justify-center gap-3">
           <Link href={`/sokdam/${topic.id}`} className="rounded-xl bg-[var(--prime)] px-5 py-3 font-semibold text-[var(--surface)]">
             {all ? "주제로 돌아가기" : "더 배우기"}
@@ -88,6 +91,7 @@ export function SokdamCards({ topicId, ids, review }: { topicId: string; ids: st
             onClick={() => {
               stopSpeaking();
               markLearned(item.id);
+              markAttend();
               setFinished(true);
             }}
             className="flex-[2] rounded-xl bg-[var(--prime)] py-3.5 font-semibold text-[var(--surface)]"
