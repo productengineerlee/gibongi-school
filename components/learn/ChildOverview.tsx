@@ -135,7 +135,7 @@ export function ChildOverview({ childId, data }: { childId: string; data: Overvi
                 <p className={SOFT}>아직 배운 단어가 없어요.</p>
               ) : (
                 <>
-                  <p className={SOFT}>복습까지 끝내 익힌 단어는 {learn.english.mastered}개예요.</p>
+                  <p className={SOFT}>복습까지 끝내 익힌 단어는 {learn.english.mastered}개예요.{learn.english.reads > 0 && ` 소리를 이어 읽는 단어는 ${learn.english.reads}/${learn.english.readsTotal}개 배웠어요.`}</p>
                   <More label="주제별로 보기">
                     {learn.english.topics.filter((t) => t.done > 0).map((t) => (
                       <Bar key={t.id} label={t.title} done={t.done} total={t.total} />

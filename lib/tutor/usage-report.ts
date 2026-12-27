@@ -19,6 +19,7 @@ export type UsageIn = {
 export const PURPOSE_LABEL: Record<string, string> = {
   hint: "맞춤 힌트",
   chat: "자룡이 대화",
+  english_talk: "영어 친구",
   report: "보고서 요약",
   script: "대본 만들기",
   script_section: "대본 부분 다시 만들기",
@@ -73,7 +74,7 @@ export function buildUsageReport(rows: UsageIn[], today: string, budgetUsd: numb
   const todays = week.filter((r) => kstDayOf(r.created_at) === today);
 
   const perChild = new Map<string, number>();
-  for (const r of todays) if (r.child_id && (r.purpose === "hint" || r.purpose === "chat")) perChild.set(r.child_id, (perChild.get(r.child_id) ?? 0) + 1);
+  for (const r of todays) if (r.child_id && ["hint", "chat", "english_talk"].includes(r.purpose)) perChild.set(r.child_id, (perChild.get(r.child_id) ?? 0) + 1);
 
   const days: DayLine[] = [];
   for (let i = 0; i < 7; i++) {

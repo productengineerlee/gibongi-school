@@ -39,7 +39,7 @@ export function parseDays(raw: unknown): DayLog[] {
   if (!Array.isArray(raw)) return [];
   return raw.slice(0, 10).flatMap((d) => {
     if (!d || !int(d.day, 99999) || !int(d.seconds, 86400)) return [];
-    const says = Array.isArray(d.says) ? d.says.filter((s: unknown): s is string => typeof s === "string" && /^[ws]:[a-z]{2,15}$/.test(s)) : [];
+    const says = Array.isArray(d.says) ? d.says.filter((s: unknown): s is string => typeof s === "string" && /^[wsrt]:[a-z]{2,15}$/.test(s)) : [];
     return [{ day: d.day, seconds: d.seconds, says: says.slice(0, 60), learned: d.learned === true, reviewed: d.reviewed === true }];
   });
 }

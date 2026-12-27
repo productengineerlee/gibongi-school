@@ -65,7 +65,8 @@ const ChatSchema = z.object({
 
 type Call<T> = { value: T | null; usage: Usage | null; error?: string };
 
-async function callHaiku<S extends z.ZodType>(schema: S, user: string): Promise<Call<z.infer<S>>> {
+/** 짧은 말 하나를 정해진 모양으로 받는다. 어린이 영어(lib/english/talk-ai.ts)도 함께 쓴다. */
+export async function callHaiku<S extends z.ZodType>(system: string, schema: S, user: string): Promise<Call<z.infer<S>>> {
   try {
     const msg = await anthropic()
       .beta.messages.stream(
@@ -73,7 +74,7 @@ async function callHaiku<S extends z.ZodType>(schema: S, user: string): Promise<
           model: MODELS.chat,
           max_tokens: 2000,
           output_config: { effort: "low", format: betaZodOutputFormat(schema) },
-          system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
+          system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
           messages: [{ role: "user", content: user }],
         },
         { timeout: 10_000, maxRetries: 0 },
@@ -119,7 +120,7 @@ ${ask.choices ? `보기: ${ask.choices.join(" / ")}\n` : ""}정답(아이에게 
 아이가 낸 답: ${ask.given}
 다음 힌트 단계: L${ask.level} (L1 다시 보기·격려, L2 방법 알려 주기, L3 작게 나누기, L4 빈칸만 남기기)
 대본의 다음 힌트: ${ask.baseHint}`;
-  const r = await callHaiku(HintSchema, user);
+  const r = await callHaiku(SYSTEM, HintSchema, user);
   const check = r.value ? checkReply(r.value.line, [ask.answer]) : null;
   await recordUsage(gate, {
     purpose: "hint",
@@ -155,7 +156,7 @@ export async function chatReply(gate: Gate, ask: ChatAsk): Promise<ChatResult> {
 오늘 학습목표: ${ask.objectiveText}
 지금 화면에서 자룡이가 한 말: ${ask.onScreen}
 ${ask.answers.length ? `지금 문제의 정답(아이에게 말하지 말 것): ${ask.answers.join(", ")}\n` : ""}아이가 쓴 말: ${ask.childText}`;
-  const r = await callHaiku(ChatSchema, user);
+  const r = await callHaiku(SYSTEM, ChatSchema, user);
   const value = r.value;
   const check = value && value.kind !== "worry" ? checkReply(value.reply, ask.answers) : null;
   await recordUsage(gate, {

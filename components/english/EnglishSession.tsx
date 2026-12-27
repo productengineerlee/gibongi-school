@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { EnglishWord } from "@/content/english/words";
 import { logLearned, logReviewed } from "@/lib/english/activity";
-import { dayNumber, planDay, sentenceWords, shuffle, type DayPlan } from "@/lib/english/plan";
+import { dayNumber, isRead, planDay, reviewKind, sentenceWords, shuffle, type DayPlan } from "@/lib/english/plan";
 import { readEnglish, saveDone, saveFirst, saveMic, saveReview, useEnglish } from "@/lib/english/progress";
 import { sayEnglish, sayWord, stopEnglish } from "@/lib/english/speech";
 import { useSyncStatus } from "@/lib/learn/sync";
@@ -12,15 +12,23 @@ import { canListen } from "@/lib/ox/listen";
 import { EnglishPic } from "./EnglishPic";
 import { CARD, ListenButtons, MAIN_BUTTON, StepBar, SUB_BUTTON } from "./EnglishParts";
 import { EnglishQuiz, KnowCheck } from "./EnglishQuiz";
+import { BlendCards, SentenceBuild, SoundCards, SoundCheck } from "./Phonics";
 import { TodayPoints } from "./RewardPanel";
 import { SayIt } from "./SayIt";
 
-type Step = "start" | "mic" | "review" | "meet" | "cards" | "check" | "sentence" | "end";
+type Step = "start" | "mic" | "review" | "meet" | "cards" | "check" | "sounds" | "find" | "blend" | "read" | "again" | "sentence" | "build" | "end";
 
 /** 계정 기록을 기다리는 최대 시간. 인터넷이 느려도 시작할 수 있게 한다. */
 const SYNC_WAIT_MS = 4000;
 
-/** 오늘의 학습: 복습 → 새 단어 만나기 → 카드 → 확인 놀이 → 문장 말하기. 답할 때마다 저장되어 중간에 멈춰도 이어진다. */
+/** 문장 만들기에 쓸 문장 수 */
+const BUILD_MAX = 2;
+
+/**
+ * 오늘의 학습. 1단계: 복습 → 새 단어 만나기 → 카드 → 확인 놀이 → 문장 말하기.
+ * 2단계: 복습 → 새 소리 → 소리 찾기 → 소리 합쳐 읽기 → 확인 놀이 → 문장 말하기 → 문장 만들기. 새것도 복습도 없는 날은 다시 읽기.
+ * 답할 때마다 저장되어 중간에 멈춰도 이어진다.
+ */
 export function EnglishSession() {
   const state = useEnglish();
   const { phase } = useSyncStatus();
@@ -55,7 +63,16 @@ export function EnglishSession() {
     if (words.length) return go("sentence");
     finish();
   };
-  const toNew = (p: DayPlan) => (p.fresh.length ? go("meet") : toSentence([], p.review));
+  const toNew = (p: DayPlan) => {
+    if (p.fresh.length) return go("meet");
+    if (p.lesson) {
+      // 단어 몇 개를 이미 확인한 차시는 소리를 다시 배우지 않고 이어 한다.
+      const { lesson, words } = p.lesson;
+      return go(lesson.sounds.length && words.length === lesson.words.length ? "sounds" : "blend");
+    }
+    if (p.again.length) return go("again");
+    toSentence([], p.review);
+  };
   const begin = () => {
     const p = planDay(readEnglish(), dayNumber());
     setPlan(p);
@@ -65,11 +82,11 @@ export function EnglishSession() {
 
   if (step === "start") {
     const p = planDay(state, dayNumber());
-    if (p.done || (!p.review.length && !p.fresh.length && !p.started)) {
+    if (p.done) {
       return (
         <div className={`flex flex-col items-center gap-4 text-center ${CARD}`}>
           <span className="text-6xl" aria-hidden="true">🌙</span>
-          <p className="text-lg font-bold text-[var(--ink)]">{p.done ? "오늘의 학습을 다 했어요!" : "오늘은 할 것이 없어요."}</p>
+          <p className="text-lg font-bold text-[var(--ink)]">오늘의 학습을 다 했어요!</p>
           <Link href="/english/words" className={MAIN_BUTTON}>단어장 보기</Link>
         </div>
       );
@@ -80,7 +97,14 @@ export function EnglishSession() {
         <ul className="flex flex-col gap-2 text-[17px] text-[var(--ink)]">
           {p.review.length > 0 && <li>🔁 복습할 단어 {p.review.length}개</li>}
           {p.fresh.length > 0 && <li>✨ 새 단어 {Math.min(p.newLimit, p.fresh.length)}개</li>}
-          {p.backlog && <li className="text-[15px] text-[var(--ink-soft)]">복습할 단어가 많아서 오늘은 새 단어를 쉬어요.</li>}
+          {p.lesson && (
+            <li>
+              🔤 {p.lesson.lesson.sounds.length ? "새 소리 " : ""}
+              <b lang="en">{p.lesson.lesson.title}</b> · 읽을 단어 {p.lesson.words.length}개
+            </li>
+          )}
+          {p.again.length > 0 && <li>📖 배운 단어 다시 읽기 {p.again.length}개</li>}
+          {p.backlog && <li className="text-[15px] text-[var(--ink-soft)]">복습할 단어가 많아서 오늘은 새것을 쉬어요.</li>}
           <li>💬 문장 따라 말하기</li>
         </ul>
         <p className="text-sm text-[var(--ink-soft)]">🔊 소리가 나와요. 소리를 켜 주세요.</p>
@@ -117,7 +141,7 @@ export function EnglishSession() {
       <EnglishQuiz
         key="review"
         title="복습"
-        items={plan.review.map((word) => ({ word, kind: state.words[word.id]?.[0] % 2 ? "pic" : "sound" }))}
+        items={plan.review.map((word) => ({ word, kind: reviewKind(state, word) }))}
         onFirst={saveReview}
         onDone={() => {
           logReviewed();
@@ -143,6 +167,36 @@ export function EnglishSession() {
   if (step === "check") {
     return <CheckStep known={known} taught={taught} onDone={() => toSentence(taught, plan.review)} />;
   }
+  if (plan.lesson && step === "sounds") return <SoundCards sounds={plan.lesson.lesson.sounds} onDone={() => go("find")} />;
+  if (plan.lesson && step === "find") return <SoundCheck sounds={plan.lesson.lesson.sounds} lessonId={plan.lesson.lesson.id} onDone={() => go("blend")} />;
+  if (plan.lesson && step === "blend") return <BlendCards words={plan.lesson.words} mic={mic} onDone={() => go("read")} />;
+  if (plan.lesson && step === "read") {
+    const { words } = plan.lesson;
+    return (
+      <EnglishQuiz
+        key="read"
+        title="확인 놀이"
+        items={words.map((word) => ({ word, kind: "read" }))}
+        onFirst={(word, ok) => saveFirst(word, false, ok)}
+        onDone={() => {
+          setTaught(words);
+          toSentence(words, plan.review);
+        }}
+      />
+    );
+  }
+  if (step === "again") {
+    return (
+      <EnglishQuiz
+        key="again"
+        title="다시 읽기"
+        items={plan.again.map((word, i) => ({ word, kind: i % 2 ? "spell" : "read" }))}
+        onFirst={() => {}}
+        onDone={() => toSentence([], plan.again)}
+      />
+    );
+  }
+  if (step === "build") return <SentenceBuild words={sentences.slice(0, BUILD_MAX)} onDone={finish} />;
   if (step === "sentence") {
     return (
       <SayCards
@@ -151,7 +205,7 @@ export function EnglishSession() {
         words={sentences}
         sentence
         mic={mic}
-        onDone={finish}
+        onDone={() => (sentences.some(isRead) ? go("build") : finish())}
       />
     );
   }
@@ -163,7 +217,7 @@ export function EnglishSession() {
         <span className="text-6xl" aria-hidden="true">🏆</span>
         <p className="font-display text-2xl font-bold text-[var(--ink)]">오늘의 학습 끝!</p>
         <p className="text-[var(--ink-soft)]">
-          {[plan.review.length && `복습 ${plan.review.length}개`, taught.length && `새 단어 ${taught.length}개`, known.length && `알고 있던 단어 ${known.length}개`].filter(Boolean).join(" · ")}
+          {[plan.review.length && `복습 ${plan.review.length}개`, taught.length && `새 단어 ${taught.length}개`, known.length && `알고 있던 단어 ${known.length}개`, plan.again.length && `다시 읽은 단어 ${plan.again.length}개`].filter(Boolean).join(" · ")}
         </p>
       </div>
       <TodayPoints />

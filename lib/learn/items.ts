@@ -10,8 +10,10 @@
  *   hanja/name                         자룡이가 부를 이름
  *   hanja/record/<id>                  퀴즈 기록
  *   eng/word/cat                       [복습 상자 1~5, 다시 볼 날, 틀린 횟수] (lib/english/plan.ts)
+ *   eng/read/cat                       2단계 읽는 단어. 값은 eng/word와 같다
  *   eng/today                          [날, 배운 단어, 만난 단어, 마쳤으면 1]
  *   eng/mic                            1 말하기 켬, 0 끔
+ *   eng/talk                           1 부모가 AI 영어 친구를 켬, 0 끔
  */
 
 /** 기기가 보내는 변경 하나 */
@@ -59,9 +61,9 @@ export function validItem(item: string, v: unknown): boolean {
   if (item === "hanja/daily" || item === "hanja/reps") return int(v, 1, 20);
   if (item === "hanja/name") return typeof v === "string" && v.length >= 1 && v.length <= 10;
   if (/^hanja\/record\/[a-z0-9]{1,30}$/.test(item)) return validRecord(v);
-  if (/^eng\/word\/[a-z]{2,15}$/.test(item)) return ints(v, 5, 99999, 9999) && (v as number[])[0] >= 1;
+  if (/^eng\/(word|read)\/[a-z]{2,15}$/.test(item)) return ints(v, 5, 99999, 9999) && (v as number[])[0] >= 1;
   if (item === "eng/today") return ints(v, 99999, 100, 100, 1);
-  if (item === "eng/mic") return int(v, 0, 1);
+  if (item === "eng/mic" || item === "eng/talk") return int(v, 0, 1);
   return false;
 }
 

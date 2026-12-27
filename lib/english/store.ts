@@ -25,3 +25,12 @@ export async function loadDays(gate: Gate, childId: string, from: number): Promi
     reviewed: r.reviewed,
   }));
 }
+
+export type TalkDay = { day: string; seconds: number };
+
+/** from일부터의 AI 영어 친구 대화 (supabase/tutor/16_english_talks.sql). missing: 표가 아직 없음, null: 잠깐의 오류 */
+export async function loadTalks(gate: Gate, childId: string, from: number): Promise<TalkDay[] | "missing" | null> {
+  const { data, error } = await gate.supabase.from("english_talks").select("day, seconds").eq("parent_email", gate.email).eq("child_id", childId).gte("day", isoDay(from));
+  if (error) return ["PGRST205", "42P01"].includes(error.code) ? "missing" : null;
+  return data as TalkDay[];
+}

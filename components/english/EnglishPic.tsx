@@ -70,6 +70,52 @@ export const ENGLISH_ART: Record<string, ReactNode> = {
       <ellipse cx="47" cy="26" rx="25" ry="6" fill="#E8F7FD" stroke="#2B7A9E" strokeWidth="3" />
     </>
   ),
+  fan: (
+    <>
+      <path d="M50 62v22M32 88h36" {...LINE} stroke="#5B6675" strokeWidth={6} />
+      <circle cx="50" cy="38" r="30" fill="#EAF6FD" stroke="#5B6675" strokeWidth="4" />
+      {[0, 120, 240].map((a) => (
+        <path key={a} d="M50 38c-10-8-10-22 0-24 10 2 10 16 0 24z" fill="#4FA3DB" transform={`rotate(${a} 50 38)`} />
+      ))}
+      <circle cx="50" cy="38" r="5" fill="#5B6675" />
+    </>
+  ),
+  dig: (
+    <>
+      <path d="M6 74h34l10 12 12-12h32v20H6z" fill="#A8723F" />
+      <path d="M62 74c4-14 22-14 28 0z" fill="#8A5A2B" />
+      <path d="M22 16l26 42" {...LINE} stroke="#C98B4E" strokeWidth={7} />
+      <path d="M14 22l16-11" {...LINE} stroke="#5B6675" strokeWidth={7} />
+      <path d="M38 62l20-13 6 22c1 6-5 10-10 7z" fill="#9AA6B5" stroke="#5B6675" strokeWidth="3" strokeLinejoin="round" />
+    </>
+  ),
+  jam: (
+    <>
+      <rect x="24" y="30" width="52" height="58" rx="10" fill="#D8344A" stroke="#8E1F30" strokeWidth="3" />
+      <rect x="22" y="14" width="56" height="16" rx="4" fill="#F4C64E" stroke="#A97F16" strokeWidth="3" />
+      <rect x="32" y="44" width="36" height="28" rx="4" fill="#fff" />
+      <path d="M50 68c-9-5-11-12-8-16 3-3 13-3 16 0 3 4 1 11-8 16z" fill="#E0483F" />
+      <path d="M44 51l6-5 6 5" fill="none" {...LINE} stroke="#2FA34A" strokeWidth={3} />
+    </>
+  ),
+  zip: (
+    <>
+      <path d="M14 10h72v80H14z" fill="#5C7FC4" />
+      <path d="M50 50L34 10h32z" fill="#F4F7FB" />
+      <path d="M50 50L34 10M50 50l16-40M50 50v40" fill="none" {...LINE} stroke="#F4C64E" strokeWidth={5} strokeDasharray="1 7" />
+      <rect x="43" y="44" width="14" height="14" rx="3" fill="#C9CFD8" stroke="#5B6675" strokeWidth="3" />
+      <rect x="46" y="58" width="8" height="16" rx="4" fill="#C9CFD8" stroke="#5B6675" strokeWidth="3" />
+    </>
+  ),
+  path: (
+    <>
+      <rect x="4" y="8" width="92" height="84" rx="12" fill="#A9DB8C" />
+      <path d="M4 38V20A12 12 0 0 1 16 8h68a12 12 0 0 1 12 12v18z" fill="#BFE6FB" />
+      <path d="M26 92C34 74 74 74 62 58 54 48 44 48 50 38h6c-4 10 20 10 22 24 2 14-14 16-14 30z" fill="#E3C08A" stroke="#B58B4E" strokeWidth="2.5" strokeLinejoin="round" />
+      <circle cx="20" cy="52" r="9" fill="#4E9B4A" />
+      <circle cx="84" cy="48" r="7" fill="#4E9B4A" />
+    </>
+  ),
   sky: (
     <>
       <rect x="4" y="8" width="92" height="84" rx="12" fill="#6DB9F2" />

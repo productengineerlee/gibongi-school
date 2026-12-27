@@ -23,6 +23,7 @@
 | `13_ox_quiz.sql` | O,X 퀴즈: 도전 기록·답과 이유·보상 쿠폰·부모 설정 (`ox_rounds`, `ox_answers`, `ox_coupons`, `ox_settings`) |
 | `14_learn_sync.sql` | 학습 기록 연동: 초등수학·한자·속담 진도를 아이별로 저장 (`learn_progress`), 합치기 함수 `learn_sync` |
 | `15_english_days.sql` | 어린이 영어 출석·공부 시간·점수: 아이마다 하루 한 줄 (`english_days`), 합치기 함수 `english_log` |
+| `16_english_talks.sql` | AI 영어 친구: 대화 시간·횟수 (`english_talks`), 하루 5분을 재는 함수 `english_talk`. 대화 내용은 저장하지 않음 |
 
 관리자 이메일은 저장소에 적지 말고 SQL Editor에서 직접 넣어요:
 `insert into hanja_admins (email) values ('관리자 이메일') on conflict do nothing;`

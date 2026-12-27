@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import type { EnglishWord } from "@/content/english/words";
-import { makeQuestion, type EnglishQuestion, type QuizKind } from "@/lib/english/plan";
+import { isRead, makeQuestion, type EnglishQuestion, type QuizKind } from "@/lib/english/plan";
 import { sayWord, stopEnglish } from "@/lib/english/speech";
 import { playCorrect } from "@/lib/sound";
 import { EnglishPic } from "./EnglishPic";
 import { CARD, HearWord, ListenButtons, MAIN_BUTTON, StepBar, SUB_BUTTON } from "./EnglishParts";
+import { TilePicker } from "./TilePicker";
 
 type Item = { word: EnglishWord; kind: QuizKind };
 
@@ -52,7 +53,7 @@ export function EnglishQuiz({ title, items, onFirst, onDone }: { title: string; 
   const ok = picked === q.word.id;
 
   useEffect(() => {
-    if (q.kind === "pic") sayWord(q.word);
+    if (q.kind === "pic" || q.kind === "spell") sayWord(q.word);
     return stopEnglish;
   }, [q]);
 
@@ -87,6 +88,23 @@ export function EnglishQuiz({ title, items, onFirst, onDone }: { title: string; 
           </div>
           <PicChoices q={q} picked={picked} onPick={answer} />
         </>
+      ) : q.kind === "read" ? (
+        <>
+          <div className={`flex flex-col items-center gap-3 text-center ${CARD}`}>
+            <p lang="en" className="text-[clamp(40px,12vw,64px)] font-bold leading-none text-[var(--ink)]">{q.word.id}</p>
+            <p className="text-lg font-bold text-[var(--ink)]">소리 내어 읽고 그림을 골라요</p>
+          </div>
+          <PicChoices q={q} picked={picked} onPick={answer} />
+        </>
+      ) : q.kind === "spell" ? (
+        <div className={`flex flex-col gap-4 text-center ${CARD}`}>
+          <div className="flex justify-center">
+            <EnglishPic word={q.word} size={96} />
+          </div>
+          <p className="text-lg font-bold text-[var(--ink)]">잘 듣고 글자를 차례로 놓아요</p>
+          <HearWord word={q.word} />
+          <TilePicker key={index} tiles={q.tiles} slots={isRead(q.word) ? q.word.parts.length : 0} disabled={answered} onSubmit={(p) => answer(p.join(""))} />
+        </div>
       ) : (
         <>
           <div className={`flex flex-col items-center gap-3 text-center ${CARD}`}>
@@ -121,7 +139,7 @@ export function EnglishQuiz({ title, items, onFirst, onDone }: { title: string; 
           <p className="text-lg text-[var(--ink)]">
             <b lang="en">{q.word.id}</b> · {q.word.ko}
           </p>
-          {!ok && <ListenButtons word={q.word} />}
+          {(!ok || q.kind === "read") && <ListenButtons word={q.word} />}
           <button type="button" onClick={next} className={`w-full ${MAIN_BUTTON}`}>
             다음 →
           </button>

@@ -5,6 +5,7 @@ import type { EnglishWord } from "@/content/english/words";
 import { logSay } from "@/lib/english/activity";
 import { judgeSentence, judgeWord } from "@/lib/english/judge";
 import { canRecord, canRecordWhileListening, startRecording, type Recording } from "@/lib/english/record";
+import { isRead } from "@/lib/english/plan";
 import { playClip, stopEnglish } from "@/lib/english/speech";
 import { canListen, listenShort } from "@/lib/ox/listen";
 import { playCorrect } from "@/lib/sound";
@@ -40,7 +41,7 @@ export function SayIt({ word, sentence = false, mic, onNext }: { word: EnglishWo
   const turn = useRef(0);
 
   /** 말하기 점수: 카드마다 한 번, 맞고 틀림과 관계없이 */
-  const said = () => logSay(`${sentence ? "s" : "w"}:${word.id}`);
+  const said = () => logSay(`${isRead(word) ? (sentence ? "t" : "r") : sentence ? "s" : "w"}:${word.id}`);
 
   const quit = useCallback(() => {
     turn.current++;

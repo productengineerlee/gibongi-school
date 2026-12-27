@@ -1,8 +1,11 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Panel } from "@/components/tutor/TutorChrome";
-import { ENGLISH_WORDS } from "@/content/english/words";
+import { LESSONS, READ_WORDS } from "@/content/english/phonics";
+import { ENGLISH_WORDS, type EnglishWord } from "@/content/english/words";
 import { MASTERED, type WordState } from "@/lib/english/plan";
 import { attended, pointsOf, weekStart, type EnglishDay } from "@/lib/english/rewards";
+import type { TalkDay } from "@/lib/english/store";
 import { findReward } from "@/lib/ox/game";
 import { WeekStamps } from "./EnglishRewards";
 
@@ -16,23 +19,22 @@ export type EnglishReportData = {
   /** 지난주 월요일부터의 하루 기록. missing: 표가 아직 없음, null: 불러오지 못함 */
   days: EnglishDay[] | "missing" | null;
   /** 단어 진도. null이면 불러오지 못함 */
-  words: Record<string, WordState> | null;
+  learned: { words: Record<string, WordState>; reads: Record<string, WordState> } | null;
   points: { balance: number; earned: number; english: number; spent: number };
   coupons: { reward: string; cost: number; used_at: string }[];
+  /** 이번 주 AI 영어 친구 대화. missing: 표가 아직 없음, null: 불러오지 못함 */
+  talks: TalkDay[] | "missing" | null;
+  /** 부모가 아직 확인하지 않은 걱정되는 이야기 수 (AI 튜터와 함께) */
+  flags: number;
 };
 
 /** 부모 화면: 아이 한 명의 영어 출석, 단어, 점수 */
-export function EnglishReport({ nickname, today, days, words, points, coupons }: EnglishReportData) {
+export function EnglishReport({ nickname, today, days, learned, points, coupons, talks, flags }: EnglishReportData) {
   const start = weekStart(today);
   const list = Array.isArray(days) ? days : [];
   const week = list.filter((d) => d.day >= start);
   const last = list.filter((d) => d.day < start);
   const minutes = (ds: EnglishDay[]) => Math.floor(ds.reduce((n, d) => n + d.seconds, 0) / 60);
-  const learned = words ? ENGLISH_WORDS.filter((w) => words[w.id]) : [];
-  const hard = learned
-    .filter((w) => words![w.id][0] < MASTERED && words![w.id][2] >= 2)
-    .sort((a, b) => words![b.id][2] - words![a.id][2])
-    .slice(0, 10);
 
   return (
     <Panel title={nickname}>
@@ -74,32 +76,38 @@ export function EnglishReport({ nickname, today, days, words, points, coupons }:
         </p>
       )}
 
-      <h3 className="font-bold text-[var(--ink)]">단어</h3>
-      {words ? (
+      {learned ? (
         <>
-          <p className={SOFT}>
-            배운 단어 <b className="text-[var(--ink)]">{learned.length}</b> / {ENGLISH_WORDS.length}개 · 복습까지 끝내 익힌 단어 <b className="text-[var(--prime)]">{learned.filter((w) => words[w.id][0] === MASTERED).length}</b>개
-          </p>
-          {hard.length > 0 ? (
-            <div className="flex flex-col gap-2">
-              <p className={SOFT}>두 번 이상 틀려서 집에서 같이 말해 보면 좋은 단어예요.</p>
-              <ul className="flex flex-wrap gap-2">
-                {hard.map((w) => (
-                  <li key={w.id} className="rounded-full bg-[var(--surface-soft)] px-3 py-1.5 text-sm text-[var(--ink-soft)]">
-                    <b lang="en" className="text-[var(--ink)]">
-                      {w.id}
-                    </b>{" "}
-                    {w.ko} · {words[w.id][2]}번
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            learned.length > 0 && <p className={SOFT}>자주 틀리는 단어는 아직 없어요.</p>
-          )}
+          <WordList title="1단계 그림 단어" all={ENGLISH_WORDS} states={learned.words} hint="집에서 같이 말해 보면" />
+          <WordList title="2단계 소리와 짧은 문장" all={READ_WORDS} states={learned.reads} hint="집에서 글자를 짚으며 읽어 보면">
+            {LESSONS.filter((l) => l.words.every((w) => learned.reads[w.id])).length} / {LESSONS.length}차시까지 배웠어요.{" "}
+          </WordList>
         </>
       ) : (
         <p className={SOFT}>단어 기록을 지금은 불러오지 못했어요.</p>
+      )}
+
+      <h3 className="font-bold text-[var(--ink)]">AI 영어 친구</h3>
+      <p className={SOFT}>
+        {talks === "missing" ? (
+          <>
+            영어 친구 표가 아직 없어요. Supabase SQL Editor에서 <code>supabase/tutor/16_english_talks.sql</code>을 실행해 주세요.
+          </>
+        ) : !talks ? (
+          "영어 친구 기록을 지금은 불러오지 못했어요."
+        ) : talks.length ? (
+          `이번 주 ${talks.length}번, ${Math.ceil(talks.reduce((n, t) => n + t.seconds, 0) / 60)}분 이야기했어요. 대화 내용은 저장하지 않아요.`
+        ) : (
+          "이번 주에는 아직 이야기하지 않았어요."
+        )}
+      </p>
+      {flags > 0 && (
+        <p className="break-keep rounded-2xl border border-[var(--redpen)] p-3 text-sm text-[var(--ink)]">
+          아이가 걱정되는 이야기를 한 것 같아요 ({flags}건).{" "}
+          <Link href="/tutor/parent" className="font-semibold underline underline-offset-2">
+            부모 화면에서 확인하기 →
+          </Link>
+        </p>
       )}
 
       <h3 className="font-bold text-[var(--ink)]">점수와 쿠폰 · 지금 {points.balance}점</h3>
@@ -119,5 +127,39 @@ export function EnglishReport({ nickname, today, days, words, points, coupons }:
         쿠폰 PIN 정하기 →
       </Link>
     </Panel>
+  );
+}
+
+/** 단계 하나의 단어 진도와 자주 틀리는 단어 */
+function WordList({ title, all, states, hint, children }: { title: string; all: EnglishWord[]; states: Record<string, WordState>; hint: string; children?: ReactNode }) {
+  const learned = all.filter((w) => states[w.id]);
+  const hard = learned
+    .filter((w) => states[w.id][0] < MASTERED && states[w.id][2] >= 2)
+    .sort((a, b) => states[b.id][2] - states[a.id][2])
+    .slice(0, 10);
+  return (
+    <>
+      <h3 className="font-bold text-[var(--ink)]">{title}</h3>
+      <p className={SOFT}>
+        {children}배운 단어 <b className="text-[var(--ink)]">{learned.length}</b> / {all.length}개 · 복습까지 끝내 익힌 단어 <b className="text-[var(--prime)]">{learned.filter((w) => states[w.id][0] === MASTERED).length}</b>개
+      </p>
+      {hard.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <p className={SOFT}>두 번 이상 틀려서 {hint} 좋은 단어예요.</p>
+          <ul className="flex flex-wrap gap-2">
+            {hard.map((w) => (
+              <li key={w.id} className="rounded-full bg-[var(--surface-soft)] px-3 py-1.5 text-sm text-[var(--ink-soft)]">
+                <b lang="en" className="text-[var(--ink)]">
+                  {w.id}
+                </b>{" "}
+                {w.ko} · {states[w.id][2]}번
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        learned.length > 0 && <p className={SOFT}>자주 틀리는 단어는 아직 없어요.</p>
+      )}
+    </>
   );
 }

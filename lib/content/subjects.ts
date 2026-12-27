@@ -163,6 +163,8 @@ export const subjects: Subject[] = [
     tagline: "그림을 보고, 듣고, 따라 말하며 하루 10분. 배운 단어는 잊을 만할 때 다시 나온다.",
     courses: [
       { slug: "words-1", title: "1단계 그림 단어", description: "그림 단어 100개, 따라 말하기, 자동 복습.", placeholder: false, chapters: [] },
+      { slug: "sounds-2", title: "2단계 소리와 짧은 문장", description: "글자 소리, 소리 합쳐 읽기, 문장 만들기.", placeholder: false, chapters: [] },
+      { slug: "talk", title: "AI 영어 친구", description: "배운 단어로 하루 5분 짧은 대화.", placeholder: false, chapters: [] },
     ],
   },
   {

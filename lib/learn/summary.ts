@@ -1,3 +1,4 @@
+import { READ_WORDS } from "@/content/english/phonics";
 import { ENGLISH_TOPICS, ENGLISH_WORDS } from "@/content/english/words";
 import { GRADES, MATH_UNITS } from "@/content/math/curriculum";
 import { SOKDAM_TOPICS } from "@/content/sokdam";
@@ -62,6 +63,8 @@ export function summarizeLearning(rows: ProgressRow[], dayOf: (d: Date) => strin
     met: ENGLISH_WORDS.filter((w) => box(w.id) > 0).length,
     mastered: ENGLISH_WORDS.filter((w) => box(w.id) === MASTERED).length,
     total: ENGLISH_WORDS.length,
+    reads: READ_WORDS.filter((w) => values.has(`eng/read/${w.id}`)).length,
+    readsTotal: READ_WORDS.length,
     topics: ENGLISH_TOPICS.map((t) => {
       const words = ENGLISH_WORDS.filter((w) => w.topic === t.id);
       return { id: t.id, title: `${t.emoji} ${t.title}`, done: words.filter((w) => box(w.id) > 0).length, total: words.length };
@@ -91,7 +94,7 @@ function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string): DayEntry[]
     } else if (r.item.startsWith("hanja/learned/")) d.hanja.push(r.item.slice(14));
     else if (r.item.startsWith("hanja/record/")) d.quizzes.push(Math.round((r.value as HanjaRecord).total));
     else if (r.item.startsWith("sokdam/") && r.value === 1) d.sokdam++;
-    else if (r.item.startsWith("eng/word/")) d.words++;
+    else if (/^eng\/(word|read)\//.test(r.item)) d.words++;
     else continue;
     days.set(key, d);
   }
