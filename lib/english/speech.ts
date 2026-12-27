@@ -49,6 +49,14 @@ export function sayEnglish(text: string, slow = false) {
   window.speechSynthesis.speak(u);
 }
 
+/** 녹음한 아이 목소리를 들려준다. */
+export function playClip(url: string) {
+  stopEnglish();
+  playing = new Audio(url);
+  // 휴대폰은 화면을 누른 때가 아니면 막을 수 있다. 그때는 아이가 버튼을 눌러 듣는다.
+  playing.play().catch(() => {});
+}
+
 export function sayWord(word: EnglishWord, slow = false) {
   if (!AUDIO_WORDS.has(word.id)) return sayEnglish(word.id, slow);
   stopEnglish();

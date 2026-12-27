@@ -74,7 +74,7 @@ export function EnglishHome() {
         <label className="flex items-start gap-3 break-keep text-sm leading-relaxed text-[var(--ink-soft)]">
           <input type="checkbox" checked={s.mic === 1} onChange={(e) => saveMic(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--prime)]" />
           <span>
-            <b className="text-[var(--ink)]">마이크로 따라 말하기</b> (부모님이 정해 주세요) · 녹음은 저장하지 않지만, 브라우저에 따라 목소리가 브라우저 회사의 서버에서 글자로 바뀔 수 있어요.
+            <b className="text-[var(--ink)]">마이크로 따라 말하기</b> (부모님이 정해 주세요) · 녹음은 그 자리에서 들어 보기만 하고 저장하지 않아요. 말을 알아듣는 기능은 브라우저에 따라 목소리가 브라우저 회사의 서버에서 글자로 바뀔 수 있어요.
           </span>
         </label>
       )}

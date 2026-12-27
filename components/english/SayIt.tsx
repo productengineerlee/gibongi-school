@@ -1,19 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { EnglishWord } from "@/content/english/words";
 import { judgeSentence, judgeWord } from "@/lib/english/judge";
-import { stopEnglish } from "@/lib/english/speech";
+import { canRecord, canRecordWhileListening, startRecording, type Recording } from "@/lib/english/record";
+import { playClip, stopEnglish } from "@/lib/english/speech";
 import { canListen, listenShort } from "@/lib/ox/listen";
 import { playCorrect } from "@/lib/sound";
 import { MAIN_BUTTON, SUB_BUTTON } from "./EnglishParts";
 
 const TRIES = 2;
+/** 따로 녹음할 때 저절로 멈추는 시간 */
+const RECORD_MS = { word: 4000, sentence: 7000 };
 /** 마이크를 거절했거나 쓸 수 없으면 화면을 새로 열 때까지 다시 켜지 않는다. */
 let micBlocked = false;
+/** 그중 마이크 권한을 거절한 경우: 녹음도 할 수 없다. */
+let micDenied = false;
 
 /**
  * 따라 말하기. 마이크를 쓰지 않거나 못 쓰면 스스로 말하고 넘어간다.
+ * 말한 것은 녹음해서 바로 들어 볼 수 있다. PC에서는 말할 때 함께, 휴대폰에서는 버튼을 따로 눌러 녹음한다 (lib/english/record.ts).
  * 두 번 해도 안 되면 칭찬하고 넘어간다. 알아들은 글자는 보여 주지 않는다 (엉뚱한 말로 적힐 수 있다).
  */
 export function SayIt({ word, sentence = false, mic, onNext }: { word: EnglishWord; sentence?: boolean; mic: boolean; onNext: () => void }) {
@@ -22,18 +28,81 @@ export function SayIt({ word, sentence = false, mic, onNext }: { word: EnglishWo
   const [msg, setMsg] = useState("");
   const [misses, setMisses] = useState(0);
   const [over, setOver] = useState(false);
+  const [canRec, setCanRec] = useState(() => mic && !micDenied && canRecord());
+  const [together] = useState(canRecordWhileListening);
+  const [recording, setRecording] = useState(false);
+  const [clip, setClip] = useState<string | null>(null);
   const cancel = useRef<(() => void) | null>(null);
+  const recorder = useRef<Recording | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** 말하기·녹음을 새로 시작하거나 카드를 떠나면 바뀐다. 늦게 온 결과를 버리는 데 쓴다. */
+  const turn = useRef(0);
 
-  useEffect(() => () => cancel.current?.(), []);
+  const quit = useCallback(() => {
+    turn.current++;
+    clearTimeout(timer.current);
+    cancel.current?.();
+    recorder.current?.cancel();
+    recorder.current = null;
+  }, []);
+  useEffect(() => quit, [quit]);
+  useEffect(() => () => void (clip && URL.revokeObjectURL(clip)), [clip]);
 
-  const start = () => {
+  /** 녹음을 마치고 들을 수 있게 둔다. */
+  const keepClip = async (play: boolean) => {
+    const rec = recorder.current;
+    if (!rec) return;
+    recorder.current = null;
+    clearTimeout(timer.current);
+    const now = turn.current;
+    const blob = await rec.stop();
+    if (now !== turn.current) return;
+    setRecording(false);
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    setClip(url);
+    if (play) playClip(url);
+  };
+
+  /** 휴대폰: 녹음만 따로 한다. 마치면 바로 들려준다. */
+  const record = async () => {
     stopEnglish();
+    quit();
+    const now = turn.current;
+    setClip(null);
+    setRecording(true);
+    try {
+      const rec = await startRecording();
+      if (now !== turn.current) return rec.cancel();
+      recorder.current = rec;
+      timer.current = setTimeout(() => void keepClip(true), sentence ? RECORD_MS.sentence : RECORD_MS.word);
+    } catch (e) {
+      if (now !== turn.current) return;
+      setRecording(false);
+      setCanRec(false);
+      micDenied = e instanceof DOMException && e.name === "NotAllowedError";
+      setMsg("녹음을 할 수 없어요. 듣고 큰 소리로 따라 말해요!");
+    }
+  };
+
+  const start = async () => {
+    stopEnglish();
+    quit();
+    const now = turn.current;
     setMsg("");
+    setClip(null);
     setListening(true);
+    if (together && canRec) {
+      // 녹음을 못 해도 말하기는 그대로 한다.
+      const rec = await startRecording().catch(() => null);
+      if (now !== turn.current) return rec?.cancel();
+      recorder.current = rec;
+    }
     cancel.current = listenShort(
       "en-US",
       (heard) => {
         setListening(false);
+        void keepClip(false);
         const result = sentence ? judgeSentence(heard, word) : judgeWord(heard, word);
         if (result === "good") {
           playCorrect();
@@ -50,14 +119,20 @@ export function SayIt({ word, sentence = false, mic, onNext }: { word: EnglishWo
       },
       (why) => {
         setListening(false);
+        recorder.current?.cancel();
+        recorder.current = null;
         micBlocked = true;
+        if (why === "denied") {
+          micDenied = true;
+          setCanRec(false);
+        }
         setUseMic(false);
         setMsg(why === "denied" ? "마이크를 쓸 수 없어요. 듣고 큰 소리로 따라 말해요!" : "지금은 말을 알아듣지 못해요. 듣고 큰 소리로 따라 말해요!");
       },
     );
   };
   const next = () => {
-    cancel.current?.();
+    quit();
     stopEnglish();
     onNext();
   };
@@ -65,12 +140,12 @@ export function SayIt({ word, sentence = false, mic, onNext }: { word: EnglishWo
   return (
     <div className="flex flex-col items-center gap-3">
       <p role="status" className="min-h-7 break-keep text-center text-lg font-bold text-[var(--ink)]">
-        {listening ? "듣고 있어요…" : msg || (useMic ? "버튼을 누르고 따라 말해요" : "듣고 큰 소리로 따라 말해요")}
+        {recording ? "녹음하고 있어요…" : listening ? "듣고 있어요…" : msg || (useMic ? "버튼을 누르고 따라 말해요" : "듣고 큰 소리로 따라 말해요")}
       </p>
       {useMic && !over && (
         <button
           type="button"
-          disabled={listening}
+          disabled={listening || recording}
           onClick={start}
           aria-label="마이크 켜고 말하기"
           className={`flex size-20 items-center justify-center rounded-full text-4xl text-white ${listening ? "animate-pulse bg-[#E0483F]" : "bg-[var(--prime)]"}`}
@@ -78,6 +153,18 @@ export function SayIt({ word, sentence = false, mic, onNext }: { word: EnglishWo
           🎤
         </button>
       )}
+      <div className="flex flex-wrap justify-center gap-2 empty:hidden">
+        {clip && !listening && !recording && (
+          <button type="button" onClick={() => playClip(clip)} className={SUB_BUTTON}>
+            ▶️ 내 목소리 듣기
+          </button>
+        )}
+        {canRec && !listening && !(together && useMic) && (
+          <button type="button" onClick={() => void (recording ? keepClip(true) : record())} className={`${SUB_BUTTON} ${recording ? "animate-pulse" : ""}`}>
+            {recording ? "⏹️ 다 말했어요" : clip ? "⏺️ 다시 녹음하기" : "⏺️ 내 목소리 녹음하기"}
+          </button>
+        )}
+      </div>
       {useMic && !over ? (
         <button type="button" onClick={next} className="px-3 py-2 text-sm font-semibold text-[var(--ink-soft)] underline underline-offset-2">
           넘어가기
