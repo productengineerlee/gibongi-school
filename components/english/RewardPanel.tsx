@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { useRewards } from "@/lib/english/activity";
 import { dayNumber } from "@/lib/english/plan";
-import { ATTEND_SECONDS, attended, DAY_MAX, pointsOf, weekStart, type EnglishDay } from "@/lib/english/rewards";
+import { ATTEND_SECONDS, attended, DAY_MAX, pointsOf, type EnglishDay } from "@/lib/english/rewards";
 import { useActiveChild } from "@/lib/learn/sync";
 import { nextReward } from "@/lib/ox/game";
 import { CARD } from "./EnglishParts";
-import { PointList, WeekStamps } from "./EnglishRewards";
+import { PointList } from "./EnglishRewards";
 
 const blank = (day: number): EnglishDay => ({ day, seconds: 0, says: 0, learned: false, reviewed: false });
 
-/** 영어 홈: 이번 주 출석, 오늘 점수, O,X 퀴즈와 합친 점수 */
+/** 영어 홈: 오늘 점수, O,X 퀴즈와 합친 점수. 출석 도장은 출석부(/attend)에 모은다. */
 export function RewardPanel() {
   const child = useActiveChild();
   const r = useRewards();
@@ -21,14 +21,18 @@ export function RewardPanel() {
 
   return (
     <section className={`flex flex-col gap-4 ${CARD}`}>
-      <h2 className="font-display text-xl font-bold text-[var(--ink)]">출석과 점수</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-xl font-bold text-[var(--ink)]">오늘의 영어 점수</h2>
+        <Link href="/attend" className="text-sm font-semibold text-[var(--composite)] hover:underline">
+          출석부 보기 →
+        </Link>
+      </div>
       {!child || r.phase === "signed_out" || r.phase === "no_child" ? (
-        <p className="break-keep text-[15px] leading-relaxed text-[var(--ink-soft)]">로그인하고 아이를 고르면 출석 도장과 점수가 쌓여요. 점수는 O,X 퀴즈 점수와 합쳐서 쿠폰으로 바꿀 수 있어요.</p>
+        <p className="break-keep text-[15px] leading-relaxed text-[var(--ink-soft)]">로그인하고 아이를 고르면 점수가 쌓여요. 점수는 O,X 퀴즈 점수와 합쳐서 쿠폰으로 바꿀 수 있어요.</p>
       ) : r.phase === "not_ready" ? (
-        <p className="text-[15px] text-[var(--ink-soft)]">출석과 점수는 준비하고 있어요.</p>
+        <p className="text-[15px] text-[var(--ink-soft)]">점수는 준비하고 있어요.</p>
       ) : (
         <>
-          <WeekStamps start={weekStart(today)} today={today} days={r.days} />
           <p className="break-keep text-[15px] text-[var(--ink-soft)]">
             {attended(now)
               ? `오늘 출석했어요! ${Math.floor(now.seconds / 60)}분 공부했어요.`

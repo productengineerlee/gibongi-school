@@ -1,8 +1,9 @@
+import { dateOf } from "@/lib/attend/rules";
 import { attended, pointsOf, POINTS, type EnglishDay } from "@/lib/english/rewards";
 
 const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
-/** 월요일부터 7일 출석 도장. minutes면 공부한 시간도 보여 준다 */
+/** 월요일부터 7일 출석 도장과 날짜. minutes면 공부한 시간도 보여 준다 */
 export function WeekStamps({ start, today, days, minutes = false }: { start: number; today: number; days: EnglishDay[]; minutes?: boolean }) {
   return (
     <ol className="grid grid-cols-7 gap-1.5 text-center">
@@ -10,8 +11,10 @@ export function WeekStamps({ start, today, days, minutes = false }: { start: num
         const d = days.find((x) => x.day === start + i);
         const ok = d !== undefined && attended(d);
         return (
-          <li key={name} aria-label={`${name}요일 ${ok ? "출석" : start + i > today ? "아직" : "출석 안 함"}`} className="flex flex-col items-center gap-1">
-            <span className={`text-xs font-semibold ${start + i === today ? "text-[var(--prime)]" : "text-[var(--ink-soft)]"}`}>{name}</span>
+          <li key={name} aria-label={`${dateOf(start + i)}일 ${name}요일 ${ok ? "출석" : start + i > today ? "아직" : "출석 안 함"}`} className="flex flex-col items-center gap-1">
+            <span className={`text-xs font-semibold ${start + i === today ? "text-[var(--prime)]" : "text-[var(--ink-soft)]"}`}>
+              {name} <span className="font-mono-num">{dateOf(start + i)}</span>
+            </span>
             <span
               aria-hidden="true"
               className={`flex aspect-square w-full max-w-11 items-center justify-center rounded-full text-lg ${ok ? "bg-[var(--prime)] text-[var(--surface)]" : start + i === today ? "border-2 border-dashed border-[var(--prime)]" : "bg-[var(--surface-soft)]"}`}

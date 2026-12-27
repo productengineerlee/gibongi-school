@@ -5,8 +5,8 @@ import { AuthLinks } from "./AuthLinks";
 
 /**
  * 상단 메뉴.
- * - 넓은 화면: [기본기 학교] [과목들…] [로그인 · 회원가입 | 내 점수 · 로그아웃] 한 줄
- * - 휴대폰: 첫 줄에 [기본기 학교 … 로그인 · 회원가입], 둘째 줄에 과목을 가로로 밀어서 보는 한 줄
+ * - 넓은 화면: [기본기 학교] [과목들… 출석부] [로그인 · 회원가입 | 내 점수 · 로그아웃] 한 줄
+ * - 휴대폰: 첫 줄에 [기본기 학교 … 로그인 · 회원가입], 둘째 줄에 과목과 출석부를 가로로 밀어서 보는 한 줄
  */
 export function TopNav() {
   return (
@@ -16,7 +16,7 @@ export function TopNav() {
           기본기 학교
         </Link>
         <AuthLinks />
-        <SubjectLinks subjects={visibleSubjects.map((s) => ({ slug: s.slug, name: s.name }))} />
+        <SubjectLinks subjects={[...visibleSubjects.map((s) => ({ slug: s.slug, name: s.name })), { slug: "attend", name: "출석부" }]} />
       </div>
     </nav>
   );
