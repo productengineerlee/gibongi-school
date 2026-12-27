@@ -11,7 +11,7 @@ import { saveMic, useEnglish } from "@/lib/english/progress";
 import { canListen } from "@/lib/ox/listen";
 import { CARD, MAIN_BUTTON, SUB_BUTTON, useEnglishVoice } from "./EnglishParts";
 
-/** 어린이 영어 홈: 오늘의 학습, 진도, 말하기 켜기 */
+/** 초등영어 홈: 오늘의 학습, 진도, 말하기 켜기 */
 export function EnglishHome({ rewards }: { rewards?: ReactNode }) {
   const s = useEnglish();
   const voice = useEnglishVoice();

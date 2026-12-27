@@ -4,7 +4,7 @@ import { levelOf } from "@/lib/hanja/levels";
 
 const chip = "flex flex-col items-center rounded-xl border px-3 py-1.5";
 
-/** 낱말 풀이 칸: 카드에 나온 용어의 한자·영어 뿌리. 8급 한자는 눌러서 어린이 한자에서 배운다. */
+/** 낱말 풀이 칸: 카드에 나온 용어의 한자·영어 뿌리. 8급 한자는 눌러서 초등한자에서 배운다. */
 export function WordNote({ lessonId, title }: { lessonId: string; title: string }) {
   const words = CARD_WORDS[lessonId]?.[title];
   if (!words) return null;

@@ -155,7 +155,7 @@ const SHORT_NO_SPEECH_MS = 6000;
 const SHORT_MAX_MS = 10000;
 
 /**
- * 단어나 짧은 문장 하나를 듣는다 (어린이 영어). 말이 끝나면 바로 마치고, 들었을 법한 글자를 여러 개 돌려준다.
+ * 단어나 짧은 문장 하나를 듣는다 (초등영어). 말이 끝나면 바로 마치고, 들었을 법한 글자를 여러 개 돌려준다.
  * 아무 말도 못 들었으면 빈 목록. 돌려준 함수를 부르면 결과를 기다리지 않고 그만둔다.
  */
 export function listenShort(lang: string, onDone: (heard: string[]) => void, onError: (reason: "denied" | "failed") => void): () => void {

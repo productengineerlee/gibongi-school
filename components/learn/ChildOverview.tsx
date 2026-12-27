@@ -98,7 +98,7 @@ export function ChildOverview({ childId, data }: { childId: string; data: Overvi
               ))}
             </Card>
 
-            <Card title="어린이 한자" value={`배운 한자 ${learn.hanja.learned}자`}>
+            <Card title="초등한자" value={`배운 한자 ${learn.hanja.learned}자`}>
               <Bar label="8급 따라 쓰기" done={learn.hanja.grade8Learned} total={learn.hanja.grade8Total} />
               <Bar label="8급 퀴즈로 확인" done={learn.hanja.grade8Known} total={learn.hanja.grade8Total} />
               {learn.hanja.missed.length > 0 && <p className={SOFT}>퀴즈에서 틀려 다시 볼 한자: {learn.hanja.missed.join(" ")}</p>}
@@ -127,7 +127,7 @@ export function ChildOverview({ childId, data }: { childId: string; data: Overvi
               )}
             </Card>
 
-            <Card title="어린이 영어" value={`배운 단어 ${learn.english.met}/${learn.english.total}`}>
+            <Card title="초등영어" value={`배운 단어 ${learn.english.met}/${learn.english.total}`}>
               <Link href="/english/parent" className={LINK}>
                 출석과 자주 틀리는 단어 →
               </Link>

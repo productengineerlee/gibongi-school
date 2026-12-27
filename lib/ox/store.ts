@@ -91,7 +91,7 @@ export function checkPin(email: string, pin: string, stored: string | null): boo
 }
 
 /**
- * 아이 점수: O,X 퀴즈에서 얻은 점수 + 어린이 영어 점수(english) − 쓴 쿠폰.
+ * 아이 점수: O,X 퀴즈에서 얻은 점수 + 초등영어 점수(english) − 쓴 쿠폰.
  * 영어 점수를 읽지 못하면(표가 아직 없음 등) 0으로 본다.
  */
 export async function loadBalance(gate: Gate, childId: string): Promise<{ earned: number; english: number; spent: number; balance: number }> {

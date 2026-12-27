@@ -4,7 +4,7 @@ import { ENGLISH_WORDS, findWord, type EnglishWord } from "@/content/english/wor
 export { dayNumber } from "@/lib/day";
 
 /**
- * 어린이 영어 규칙: 복습 간격, 오늘 할 것, 문제 만들기. 화면 없이 검사할 수 있게 순수 함수로 둔다.
+ * 초등영어 규칙: 복습 간격, 오늘 할 것, 문제 만들기. 화면 없이 검사할 수 있게 순수 함수로 둔다.
  * 진도는 확인 놀이 결과로만 정한다 (발음 인식 결과는 쓰지 않는다).
  */
 

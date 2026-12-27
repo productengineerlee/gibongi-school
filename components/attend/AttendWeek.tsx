@@ -29,11 +29,11 @@ export function AttendWeek() {
             ? "오늘 공부를 했어요. 오늘 칸을 눌러 도장을 찍어요!"
             : "어느 과목이든 공부를 하나 끝내면 자룡이 도장을 찍을 수 있어요."}
       </p>
-      <ul className="grid max-w-[560px] grid-cols-7 gap-1.5 sm:gap-3">
+      <ul className="grid grid-cols-7 gap-1.5 sm:gap-3">
         {WEEKDAYS.map((name, i) => (
           <li key={name} className="flex flex-col items-center gap-1">
             <span className="text-xs font-semibold text-[var(--ink-soft)]">{name}</span>
-            {today === null ? <span className="aspect-[3/4] w-full rounded-xl bg-[var(--surface-soft)]" /> : <AttendCell day={sundayOf(today) + i} today={today} mark={days[sundayOf(today) + i]} />}
+            {today === null ? <span className="aspect-[3/4] w-full rounded-xl sm:aspect-square bg-[var(--surface-soft)]" /> : <AttendCell day={sundayOf(today) + i} today={today} mark={days[sundayOf(today) + i]} />}
           </li>
         ))}
       </ul>

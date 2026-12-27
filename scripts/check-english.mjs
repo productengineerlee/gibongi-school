@@ -1,5 +1,5 @@
 /**
- * 어린이 영어 검사: node scripts/check-english.mjs
+ * 초등영어 검사: node scripts/check-english.mjs
  * 단어와 파닉스 데이터, 복습 간격, 하루 분량, 따라 말하기 판정, 연동 항목 모양, 출석과 점수를 본다.
  */
 import assert from "node:assert/strict";
@@ -310,4 +310,4 @@ assert.ok(talkSql.includes(`c_limit constant integer := ${T.TALK_SECONDS};`));
 const { CHILD_DAILY_CALLS } = await jiti.import("../lib/tutor/chat-ai.ts");
 assert.ok(T.TALK_AI_CALLS < CHILD_DAILY_CALLS);
 
-console.log("어린이 영어 검사 통과");
+console.log("초등영어 검사 통과");

@@ -13,7 +13,7 @@ export function AttendCell({ day, today, mark }: { day: number; today: number; m
   const [fresh, setFresh] = useState(false);
   const date = dateOf(day);
   const isToday = day === today;
-  const box = `flex aspect-[3/4] w-full flex-col items-center gap-0.5 rounded-xl border-2 px-0.5 pb-0.5 pt-1 ${isToday ? "border-[var(--prime)]" : "border-[var(--border)]"}`;
+  const box = `flex aspect-[3/4] w-full sm:aspect-square flex-col items-center gap-0.5 rounded-xl border-2 px-0.5 pb-0.5 pt-1 ${isToday ? "border-[var(--prime)]" : "border-[var(--border)]"}`;
   const number = `font-mono-num text-xs leading-none ${isToday ? "font-bold" : ""}`;
 
   if (mark === READY) {

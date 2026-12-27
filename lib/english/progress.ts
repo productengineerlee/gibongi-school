@@ -8,7 +8,7 @@ import { ENGLISH_KEY, readEnglishGuest } from "./local";
 import { afterFirst, afterReview, dayNumber, isRead, stateOf, todayOf, type EnglishState, type TodayState, type WordState } from "./plan";
 
 /**
- * 어린이 영어 진도: 아이를 골랐으면 계정과 연동되는 곳(lib/learn)에, 아니면 이 기기에만 저장한다.
+ * 초등영어 진도: 아이를 골랐으면 계정과 연동되는 곳(lib/learn)에, 아니면 이 기기에만 저장한다.
  * 항목 이름과 값의 모양은 lib/learn/items.ts에 적혀 있다.
  */
 const EVENT = "english-progress";

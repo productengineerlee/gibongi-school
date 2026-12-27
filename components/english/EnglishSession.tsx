@@ -164,7 +164,7 @@ export function EnglishSession() {
         <p className="leading-relaxed text-[var(--ink-soft)]">
           아이가 영어를 따라 말하면 마이크로 듣고 알려 줘요. 아이가 자기 목소리를 들어 볼 수 있게 녹음도 하는데, 이 화면에서만 들을 수 있고 저장하거나 보내지 않아요. 다만 말을 알아듣는 기능은 브라우저에 따라 목소리가 브라우저 회사(구글, 애플 등)의 서버에서 글자로 바뀔 수 있어요.
         </p>
-        <p className="text-sm text-[var(--ink-soft)]">마이크 없이도 모두 배울 수 있고, 어린이 영어 첫 화면에서 언제든 바꿀 수 있어요.</p>
+        <p className="text-sm text-[var(--ink-soft)]">마이크 없이도 모두 배울 수 있고, 초등영어 첫 화면에서 언제든 바꿀 수 있어요.</p>
         <button type="button" onClick={() => choose(true)} className={MAIN_BUTTON}>부모님이 동의해요 · 마이크 켜기</button>
         <button type="button" onClick={() => choose(false)} className={SUB_BUTTON}>마이크 없이 하기</button>
       </div>

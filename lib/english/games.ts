@@ -3,7 +3,7 @@ import { ENGLISH_WORDS, type EnglishWord } from "@/content/english/words";
 import { isRead, lessonDone, makeSoundQuestion, shuffle, stateOf, type EnglishState, type SoundQuestion } from "./plan";
 
 /**
- * 어린이 영어 게임 규칙. 배운 단어와 소리만 내고, 최근에 틀린 것을 더 자주 낸다.
+ * 초등영어 게임 규칙. 배운 단어와 소리만 내고, 최근에 틀린 것을 더 자주 낸다.
  * 게임 결과는 진도(복습 날짜)와 점수(쿠폰)에 쓰지 않는다. 별만 모은다.
  */
 export type GameId = "balloon" | "pairs" | "frog";

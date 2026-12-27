@@ -7,7 +7,7 @@ import { dayNumber } from "./plan";
 import { ATTEND_SECONDS, type DayLog, type EnglishDay, type RewardReply } from "./rewards";
 
 /**
- * 어린이 영어 공부 시간과 활동. 고른 아이마다 이 기기에 하루치씩 두었다가 계정에 올린다.
+ * 초등영어 공부 시간과 활동. 고른 아이마다 이 기기에 하루치씩 두었다가 계정에 올린다.
  * 늘 그날의 전체 값을 보내고 서버가 합치므로, 다시 보내도 두 번 쌓이지 않는다.
  * 아이를 고르지 않았으면(로그인 전 등) 기록하지 않는다.
  */

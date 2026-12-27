@@ -123,7 +123,7 @@ body {
 .ladder-row.final .ladder-divisor { background: var(--prime-tint); color: var(--prime); }
 .ladder-row.final .ladder-cell { font-weight: 700; color: var(--prime); }
 
-/* 어린이 한자: 자룡이 애니메이션 */
+/* 초등한자: 자룡이 애니메이션 */
 @keyframes jr-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes jr-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
 @keyframes jr-talk { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
@@ -151,7 +151,7 @@ body {
   .at-ready, .at-stamp { animation: none; }
 }
 
-/* 어린이 영어: 풍선이 아래에서 위로 떠오르고, 놓치면 다시 올라온다 */
+/* 초등영어: 풍선이 아래에서 위로 떠오르고, 놓치면 다시 올라온다 */
 @keyframes en-rise { from { top: 100%; } to { top: -170px; } }
 .en-rise { top: 28%; animation: en-rise 11s linear infinite backwards; }
 @media (prefers-reduced-motion: reduce) {

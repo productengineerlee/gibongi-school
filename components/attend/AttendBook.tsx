@@ -19,7 +19,7 @@ export function AttendBook() {
   const count = stampCount(days, month);
   const ready = monthCells(month).some((d) => d !== null && days[d] === READY);
   return (
-    <section aria-label="한 달 출석부" className="flex max-w-[640px] flex-col gap-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow)] sm:p-6">
+    <section aria-label="한 달 출석부" className="flex flex-col gap-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow)] sm:p-6">
       <div className="flex items-center justify-between">
         <button type="button" aria-label="지난달" onClick={() => setShift(shift - 1)} className={ARROW}>
           ‹
@@ -45,12 +45,12 @@ export function AttendBook() {
         )}
       </p>
       <div>
-        <div aria-hidden="true" className="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-[var(--ink-soft)]">
+        <div aria-hidden="true" className="mb-1.5 grid grid-cols-7 gap-1.5 sm:gap-3 text-center text-xs font-semibold text-[var(--ink-soft)]">
           {WEEKDAYS.map((w) => (
             <span key={w}>{w}</span>
           ))}
         </div>
-        <ol className="grid grid-cols-7 gap-1.5">
+        <ol className="grid grid-cols-7 gap-1.5 sm:gap-3">
           {monthCells(month).map((d, i) =>
             d === null ? (
               <li key={`b${i}`} aria-hidden="true" />

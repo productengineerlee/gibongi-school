@@ -65,7 +65,7 @@ const ChatSchema = z.object({
 
 type Call<T> = { value: T | null; usage: Usage | null; error?: string };
 
-/** 짧은 말 하나를 정해진 모양으로 받는다. 어린이 영어(lib/english/talk-ai.ts)도 함께 쓴다. */
+/** 짧은 말 하나를 정해진 모양으로 받는다. 초등영어(lib/english/talk-ai.ts)도 함께 쓴다. */
 export async function callHaiku<S extends z.ZodType>(system: string, schema: S, user: string): Promise<Call<z.infer<S>>> {
   try {
     const msg = await anthropic()

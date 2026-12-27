@@ -9,7 +9,7 @@ import { listCoupons, loadBalance } from "@/lib/ox/store";
 import { unseenFlagCounts } from "@/lib/tutor/lesson-store";
 import { getParent, listChildren, type ParentGate } from "@/lib/tutor/server";
 
-export const metadata = { title: "어린이 영어 부모님 화면 · 기본기 학교", robots: { index: false } };
+export const metadata = { title: "초등영어 부모님 화면 · 기본기 학교", robots: { index: false } };
 
 const LINK = "w-fit rounded-lg bg-[var(--prime)] px-4 py-2.5 text-sm font-semibold text-[var(--surface)]";
 
@@ -23,7 +23,7 @@ async function loadWords(gate: Extract<ParentGate, { ok: true }>, childId: strin
   return { words: pick("eng/word/"), reads: pick("eng/read/") };
 }
 
-/** 어린이 영어 부모 화면: 아이마다 출석과 공부 시간, 단어, O,X 퀴즈와 합친 점수 */
+/** 초등영어 부모 화면: 아이마다 출석과 공부 시간, 단어, O,X 퀴즈와 합친 점수 */
 export default async function EnglishParentPage() {
   const gate = await getParent();
   const today = dayNumber();
@@ -40,7 +40,7 @@ export default async function EnglishParentPage() {
 
   return (
     <TutorPage>
-      <TutorHeader eyebrow="어린이 영어" back={{ href: "/english", label: "영어 홈" }} title="부모님 화면" lede="아이의 출석과 공부 시간, 배운 단어, O,X 퀴즈와 합친 점수를 볼 수 있어요." />
+      <TutorHeader eyebrow="초등영어" back={{ href: "/english", label: "영어 홈" }} title="부모님 화면" lede="아이의 출석과 공부 시간, 배운 단어, O,X 퀴즈와 합친 점수를 볼 수 있어요." />
       {!gate.ok ? (
         <Panel>
           {gate.reason === "signed_out" ? (

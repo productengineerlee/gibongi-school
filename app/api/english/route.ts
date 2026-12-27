@@ -4,7 +4,7 @@ import { loadDays } from "@/lib/english/store";
 import { loadBalance } from "@/lib/ox/store";
 import { getChild, getParent } from "@/lib/tutor/server";
 
-/** 어린이 영어 출석과 점수: 기기의 하루 기록을 합치고, 이번 주 기록과 합친 점수(O,X 퀴즈 포함)를 돌려준다. */
+/** 초등영어 출석과 점수: 기기의 하루 기록을 합치고, 이번 주 기록과 합친 점수(O,X 퀴즈 포함)를 돌려준다. */
 const reply = (body: RewardReply) => Response.json(body, { headers: { "Cache-Control": "no-store" } });
 
 export async function POST(request: Request) {

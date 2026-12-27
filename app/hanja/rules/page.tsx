@@ -1,7 +1,7 @@
 import { HanjaRules } from "@/components/hanja/HanjaRules";
 import { parseStart } from "../day";
 
-export const metadata = { title: "필순 7원칙 · 어린이 한자" };
+export const metadata = { title: "필순 7원칙 · 초등한자" };
 
 type Search = { i?: string | string[] };
 

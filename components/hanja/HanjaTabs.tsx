@@ -9,12 +9,12 @@ const TABS = [
   { href: "/hanja/rules", label: "✍️ 필순 익히기", match: (p: string) => p.startsWith("/hanja/rules") },
 ];
 
-/** 어린이 한자 안의 메뉴. 관리자 화면에서는 숨긴다. */
+/** 초등한자 안의 메뉴. 관리자 화면에서는 숨긴다. */
 export function HanjaTabs() {
   const path = usePathname();
   if (path.startsWith("/hanja/admin")) return null;
   return (
-    <nav aria-label="어린이 한자 메뉴" className="grid grid-cols-3 gap-1 rounded-2xl bg-[var(--border)]/50 p-1">
+    <nav aria-label="초등한자 메뉴" className="grid grid-cols-3 gap-1 rounded-2xl bg-[var(--border)]/50 p-1">
       {TABS.map((t) => {
         const on = t.match(path);
         return (

@@ -1,5 +1,5 @@
 /**
- * 어린이 영어 출석과 점수 규칙. 화면과 서버가 함께 쓰는 순수 함수.
+ * 초등영어 출석과 점수 규칙. 화면과 서버가 함께 쓰는 순수 함수.
  * 실제 점수는 DB가 계산한다. 숫자는 supabase/tutor/15_english_days.sql과 같아야 한다.
  */
 export const ATTEND_SECONDS = 600;

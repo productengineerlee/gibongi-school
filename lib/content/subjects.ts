@@ -2,15 +2,6 @@ import type { Subject } from "./types";
 
 export const subjects: Subject[] = [
   {
-    // /math 는 전용 라우트(app/math)가 있어 [subject] 페이지 대신 그쪽이 열린다.
-    slug: "math",
-    name: "초등수학",
-    tagline: "1학년부터 6학년까지 단원별로 그림으로 원리를 보고, 직접 해 본 뒤 매번 새로운 문제로 확인한다.",
-    courses: [
-      { slug: "units", title: "학년별 단원", description: "1~6학년 단원별 개념 카드, 직접 해 보기, 문제 풀기.", placeholder: false, chapters: [] },
-    ],
-  },
-  {
     slug: "math-basic",
     name: "수학기본",
     tagline: "정수부터 최소공배수까지, 계산이 아니라 개념으로 다진다.",
@@ -121,15 +112,6 @@ export const subjects: Subject[] = [
     ],
   },
   {
-    // /hanja 는 전용 라우트(app/hanja)가 있어 [subject] 페이지 대신 그쪽이 열린다.
-    slug: "hanja",
-    name: "어린이 한자",
-    tagline: "튜터 자룡이와 오늘의 한자를 배우고, 획순 따라쓰기와 퀴즈로 점수를 받는다.",
-    courses: [
-      { slug: "today", title: "오늘의 한자", description: "하루 3자씩 획순 따라쓰기와 퀴즈.", placeholder: false, chapters: [] },
-    ],
-  },
-  {
     // /tutor 는 전용 라우트(app/tutor)가 있어 [subject] 페이지 대신 그쪽이 열린다.
     slug: "tutor",
     name: "AI 튜터",
@@ -157,17 +139,6 @@ export const subjects: Subject[] = [
     ],
   },
   {
-    // /english 는 전용 라우트(app/english)가 있어 [subject] 페이지 대신 그쪽이 열린다.
-    slug: "english",
-    name: "어린이 영어",
-    tagline: "그림을 보고, 듣고, 따라 말하며 하루 10분. 배운 단어는 잊을 만할 때 다시 나온다.",
-    courses: [
-      { slug: "words-1", title: "1단계 그림 단어", description: "그림 단어 100개, 따라 말하기, 자동 복습.", placeholder: false, chapters: [] },
-      { slug: "sounds-2", title: "2단계 소리와 짧은 문장", description: "글자 소리, 소리 합쳐 읽기, 문장 만들기.", placeholder: false, chapters: [] },
-      { slug: "talk", title: "AI 영어 친구", description: "배운 단어로 하루 5분 짧은 대화.", placeholder: false, chapters: [] },
-    ],
-  },
-  {
     slug: "ai-basic",
     hidden: true,
     name: "AI기본",
@@ -178,9 +149,38 @@ export const subjects: Subject[] = [
       { slug: "ai-in-life", title: "생활 속 AI 활용법", description: "일상과 학습에 AI를 활용하는 법.", placeholder: true, chapters: [] },
     ],
   },
+  {
+    // /math 는 전용 라우트(app/math)가 있어 [subject] 페이지 대신 그쪽이 열린다.
+    slug: "math",
+    name: "초등수학",
+    tagline: "1학년부터 6학년까지 단원별로 그림으로 원리를 보고, 직접 해 본 뒤 매번 새로운 문제로 확인한다.",
+    courses: [
+      { slug: "units", title: "학년별 단원", description: "1~6학년 단원별 개념 카드, 직접 해 보기, 문제 풀기.", placeholder: false, chapters: [] },
+    ],
+  },
+  {
+    // /english 는 전용 라우트(app/english)가 있어 [subject] 페이지 대신 그쪽이 열린다.
+    slug: "english",
+    name: "초등영어",
+    tagline: "그림을 보고, 듣고, 따라 말하며 하루 10분. 배운 단어는 잊을 만할 때 다시 나온다.",
+    courses: [
+      { slug: "words-1", title: "1단계 그림 단어", description: "그림 단어 100개, 따라 말하기, 자동 복습.", placeholder: false, chapters: [] },
+      { slug: "sounds-2", title: "2단계 소리와 짧은 문장", description: "글자 소리, 소리 합쳐 읽기, 문장 만들기.", placeholder: false, chapters: [] },
+      { slug: "talk", title: "AI 영어 친구", description: "배운 단어로 하루 5분 짧은 대화.", placeholder: false, chapters: [] },
+    ],
+  },
+  {
+    // /hanja 는 전용 라우트(app/hanja)가 있어 [subject] 페이지 대신 그쪽이 열린다.
+    slug: "hanja",
+    name: "초등한자",
+    tagline: "튜터 자룡이와 오늘의 한자를 배우고, 획순 따라쓰기와 퀴즈로 점수를 받는다.",
+    courses: [
+      { slug: "today", title: "오늘의 한자", description: "하루 3자씩 획순 따라쓰기와 퀴즈.", placeholder: false, chapters: [] },
+    ],
+  },
 ];
 
-/** 상단 메뉴와 첫 화면에 보이는 과목. hidden 과목은 주소로만 열린다. */
+/** 상단 메뉴와 첫 화면에 보이는 과목. 위 순서대로 나온다 (메뉴에서는 맨 끝에 출석부가 붙는다). hidden 과목은 주소로만 열린다. */
 export const visibleSubjects = subjects.filter((s) => !s.hidden);
 
 export function findSubject(slug: string) {

@@ -7,7 +7,7 @@ const GEM = "#3FA77A";
 const GEM_OFF = "#D9D9E0";
 
 /**
- * 자룡이: 금빛 고리를 두른 하얀 아기 수호룡 (어린이 한자 튜터).
+ * 자룡이: 금빛 고리를 두른 하얀 아기 수호룡 (초등한자 튜터).
  * gems: 고리에 박힌 보석 중 빛나는 개수 (0~4). 오늘 배운 한자 수만큼 켜진다.
  */
 export function Jaryong({ mood = "idle", gems = 0, size = 160 }: { mood?: Mood; gems?: number; size?: number }) {
