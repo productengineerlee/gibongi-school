@@ -8,6 +8,7 @@ const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() } });
 const { MATH_UNITS } = await jiti.import("../content/math/curriculum.ts");
 const { seededRand } = await jiti.import("../lib/math/kit.ts");
 const { isRight, parseNum } = await jiti.import("../lib/math/check.ts");
+const { questionSpeech, toSpeech } = await jiti.import("../lib/math/say.ts");
 const { CARD_WORDS, WORDS } = await jiti.import("../content/math/words.ts");
 const { CATALOG_8 } = await jiti.import("../lib/hanja/catalog.ts");
 const only = process.argv.slice(2);
@@ -160,6 +161,8 @@ for (const u of MATH_UNITS) {
         if (TEXT_BAD.test(low ? q.answer : all)) note(id, "글이 이상함", all);
         if (/"[^"]*(undefined|NaN)|null/.test(JSON.stringify(q.fig ?? ""))) note(id, "그림이 이상함", JSON.stringify(q.fig).slice(0, 200));
         if (badFrac(all)) note(id, "분수 글이 이상함", all);
+        // 1~2학년은 자룡이가 읽어 준다: 숫자나 기호가 남으면 기기 음성이 엉뚱하게 읽는다
+        if (low) for (const x of [questionSpeech(q), toSpeech(q.hint), toSpeech(q.solve)]) if (/[^가-힣 .,!?]/.test(x)) note(id, "소리로 읽을 수 없는 글자가 있음", x);
         if (q.choices) {
           if (!q.choices.includes(q.answer)) note(id, "보기에 정답이 없음", all);
           if (new Set(q.choices).size !== q.choices.length || q.choices.length < 2) note(id, "보기가 겹치거나 모자람", all);

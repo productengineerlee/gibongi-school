@@ -8,6 +8,7 @@ import { findUnit } from "@/content/math/curriculum";
 import { saveStars, testId } from "@/lib/math/progress";
 import type { Gen, TermContent } from "@/lib/math/types";
 import { MathFig } from "./MathFig";
+import { SpokenCard } from "./MathTutor";
 import { QuizPlay } from "./QuizPlay";
 import { Rich } from "./Rich";
 import { ToolBox } from "./ToolBox";
@@ -15,6 +16,8 @@ import { WordNote } from "./WordNote";
 
 export const LESSON_SIZE = 8;
 export const TEST_SIZE = 12;
+/** 아직 글 읽기가 서툰 1~2학년은 자룡이가 읽어 준다 */
+const VOICE_GRADE = 2;
 const main = "rounded-xl bg-[var(--prime)] px-6 py-3 text-center font-bold text-[var(--surface)] disabled:opacity-40";
 const sub = "rounded-xl border-2 border-[var(--border)] px-6 py-3 text-center font-bold text-[var(--ink)] disabled:opacity-40";
 
@@ -45,6 +48,7 @@ export function LessonPlay({ unitId, lessonId }: { unitId: string; lessonId: str
 
   const pages = lesson.cards.length + (lesson.tool ? 1 : 0);
   const unit = findUnit(unitId)!;
+  const spoken = unit.grade <= VOICE_GRADE;
   const nextLesson = unit.lessons[unit.lessons.findIndex((l) => l.id === lessonId) + 1];
 
   if (step >= pages)
@@ -56,6 +60,7 @@ export function LessonPlay({ unitId, lessonId }: { unitId: string; lessonId: str
         <QuizPlay
           gens={lesson.gens}
           count={LESSON_SIZE}
+          spoken={spoken}
           onFinish={(s) => saveStars(lessonId, s)}
           footer={(retry) => (
             <div className="flex flex-wrap justify-center gap-3">
@@ -75,6 +80,11 @@ export function LessonPlay({ unitId, lessonId }: { unitId: string; lessonId: str
     );
 
   const card = lesson.cards[step];
+  const scene = card?.scene && (
+    <div className="-my-2 flex max-w-full justify-center overflow-x-auto overflow-y-hidden py-2">
+      <Scene scene={card.scene} />
+    </div>
+  );
   return (
     <div className="flex flex-col gap-4">
       <div className="flex justify-center gap-2" aria-label={`${pages}장 중 ${step + 1}장`}>
@@ -93,14 +103,16 @@ export function LessonPlay({ unitId, lessonId }: { unitId: string; lessonId: str
                 <MathFig fig={card.fig} />
               </div>
             )}
-            {card.scene && (
-              <div className="-my-2 flex max-w-full justify-center overflow-x-auto overflow-y-hidden py-2">
-                <Scene scene={card.scene} />
-              </div>
+            {spoken ? (
+              <SpokenCard body={card.body} scene={scene} />
+            ) : (
+              <>
+                {scene}
+                <p className="break-keep text-[18px] leading-[1.95] text-[var(--ink)]">
+                  <Rich>{card.body}</Rich>
+                </p>
+              </>
             )}
-            <p className="break-keep text-[18px] leading-[1.95] text-[var(--ink)]">
-              <Rich>{card.body}</Rich>
-            </p>
             <WordNote lessonId={lessonId} title={card.title} />
           </>
         ) : (
@@ -134,6 +146,7 @@ export function UnitTest({ unitId }: { unitId: string }) {
     <QuizPlay
       gens={gens}
       count={TEST_SIZE}
+      spoken={findUnit(unitId)!.grade <= VOICE_GRADE}
       onFinish={(s) => saveStars(testId(unitId), s)}
       footer={(retry) => (
         <div className="flex flex-wrap justify-center gap-3">
