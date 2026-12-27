@@ -1,27 +1,53 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { setOxPin, setOxSensitive, type OxFormState } from "@/app/ox/actions";
 
 const init: OxFormState = { error: null };
 
-/** 부모 화면: 쿠폰 PIN 정하기 */
+const FIELD = "rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm text-[var(--ink)]";
+
+function PinField({ name, label }: { name: string; label: string }) {
+  return (
+    <label className="flex flex-col gap-1 text-sm font-semibold text-[var(--ink)]">
+      {label}
+      <input name={name} type="password" inputMode="numeric" pattern="\d{4}" maxLength={4} required placeholder="숫자 4자리" autoComplete="off" className={`w-32 ${FIELD}`} />
+    </label>
+  );
+}
+
+/** 부모 화면: 쿠폰 PIN 정하기. 처음에는 계정 비밀번호, 바꿀 때는 지금 PIN(잊었으면 계정 비밀번호)을 함께 받는다. */
 export function OxPinForm({ hasPin }: { hasPin: boolean }) {
   const [state, action, pending] = useActionState(setOxPin, init);
+  const [forgot, setForgot] = useState(false);
   return (
     <form action={action} className="flex flex-col gap-3">
-      <p className="text-sm text-[var(--ink-soft)]">
-        아이가 쿠폰을 쓸 때 이 PIN을 넣어야 점수가 깎여요. {hasPin ? "지금 PIN이 정해져 있어요. 새로 적으면 바뀌어요." : "아직 PIN이 없어요."}
+      <p className="break-keep text-sm text-[var(--ink-soft)]">
+        아이가 쿠폰을 쓸 때 이 PIN을 넣어야 점수가 깎여요. {hasPin ? "바꾸려면 지금 PIN을 먼저 넣어 주세요." : "아직 PIN이 없어요. 아이가 정하지 못하게, 계정 비밀번호를 함께 넣어 주세요."}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <input name="pin" type="password" inputMode="numeric" pattern="\d{4}" maxLength={4} required placeholder="숫자 4자리" autoComplete="off" className="w-32 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm" />
-        <input name="pin2" type="password" inputMode="numeric" pattern="\d{4}" maxLength={4} required placeholder="한 번 더" autoComplete="off" className="w-32 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm" />
+      <div className="flex flex-wrap items-end gap-3">
+        {hasPin && !forgot ? (
+          <PinField key="current" name="current" label="지금 PIN" />
+        ) : (
+          <label key="password" className="flex flex-col gap-1 text-sm font-semibold text-[var(--ink)]">
+            계정 비밀번호
+            {/* 저장된 비밀번호가 저절로 채워지지 않게 한다 */}
+            <input name="password" type="password" required placeholder="로그인할 때 쓰는 비밀번호" autoComplete="new-password" className={`w-56 ${FIELD}`} />
+          </label>
+        )}
+        <PinField name="pin" label={hasPin ? "새 PIN" : "PIN"} />
+        <PinField name="pin2" label="한 번 더" />
         <button type="submit" disabled={pending} className="rounded-lg bg-[var(--prime)] px-4 py-2 text-sm font-semibold text-[var(--surface)] disabled:opacity-60">
           {hasPin ? "PIN 바꾸기" : "PIN 정하기"}
         </button>
       </div>
-      {state.error && <p className="text-sm font-semibold text-[var(--redpen)]">{state.error}</p>}
-      {state.saved && <p className="text-sm font-semibold text-[var(--prime)]">PIN을 저장했어요.</p>}
+      {hasPin && (
+        <button type="button" onClick={() => setForgot(!forgot)} className="w-fit text-sm font-semibold text-[var(--composite)] hover:underline">
+          {forgot ? "지금 PIN으로 바꾸기" : "PIN을 잊었어요"}
+        </button>
+      )}
+      {state.error && <p role="alert" className="text-sm font-semibold text-[var(--redpen)]">{state.error}</p>}
+      {state.saved && <p role="status" className="text-sm font-semibold text-[var(--prime)]">PIN을 저장했어요.</p>}
     </form>
   );
 }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { markAttendFor } from "@/lib/attend/server";
+import { checkPassword } from "@/lib/supabase/password";
 import { getChild, getParent, isUuid } from "@/lib/tutor/server";
 import { addedPoints, findReward, newlyReached, OX_SIZES, pickQuestions, roundScore, type OxChoice } from "@/lib/ox/game";
 import {
@@ -171,7 +172,10 @@ export async function spendOxCoupon(childId: string, rewardKey: string, pin: str
 
 export type OxFormState = { error: string | null; saved?: boolean };
 
-/** 부모 화면: 쿠폰 PIN 정하기 (숫자 4자리) */
+/**
+ * 부모 화면: 쿠폰 PIN 정하기 (숫자 4자리).
+ * 처음에는 계정 비밀번호, 바꿀 때는 지금 PIN이나 계정 비밀번호가 맞아야 한다 (아이가 로그인된 기기에서 정하지 못하게).
+ */
 export async function setOxPin(_prev: OxFormState, form: FormData): Promise<OxFormState> {
   const gate = await getParent();
   if (!gate.ok) return { error: "로그인이 필요해요." };
@@ -179,6 +183,18 @@ export async function setOxPin(_prev: OxFormState, form: FormData): Promise<OxFo
   const again = String(form.get("pin2") ?? "").trim();
   if (!/^\d{4}$/.test(pin)) return { error: "PIN은 숫자 4자리로 정해 주세요." };
   if (pin !== again) return { error: "두 번 적은 PIN이 서로 달라요." };
+
+  const { pinHash, tableMissing } = await loadSettings(gate);
+  // 읽지 못했을 때 PIN이 없는 것으로 보고 바꾸지 않게 멈춘다.
+  if (tableMissing) return { error: "지금은 PIN을 확인하지 못했어요. 잠시 뒤에 다시 해 주세요." };
+  const password = String(form.get("password") ?? "");
+  if (password) {
+    const check = await checkPassword(gate.email, password);
+    if (check === "wrong") return { error: "계정 비밀번호가 맞지 않아요." };
+    if (check === "limited") return { error: "너무 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요." };
+    if (check !== "ok") return { error: "비밀번호를 확인하지 못했어요. 잠시 뒤에 다시 해 주세요." };
+  } else if (!pinHash) return { error: "계정 비밀번호를 넣어 주세요." };
+  else if (!checkPin(gate.email, String(form.get("current") ?? "").trim(), pinHash)) return { error: "지금 PIN이 맞지 않아요." };
   if (!(await saveSettings(gate, { pin_hash: hashPin(gate.email, pin) }))) return { error: "저장하지 못했어요. SQL 13을 실행했는지 확인해 주세요." };
   revalidatePath("/ox", "layout");
   return { error: null, saved: true };

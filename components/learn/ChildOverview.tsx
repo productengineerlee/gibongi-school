@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import type { loadOverview } from "@/lib/learn/overview-store";
 
 type Overview = Awaited<ReturnType<typeof loadOverview>>;
 
-const LINK = "w-fit text-sm font-semibold text-[var(--composite)] hover:underline";
 const SOFT = "break-keep text-sm leading-relaxed text-[var(--ink-soft)]";
 
 function Card({ title, value, children }: { title: string; value?: string; children: ReactNode }) {
@@ -46,22 +44,14 @@ function More({ label, children }: { label: string; children: ReactNode }) {
 
 const dayLabel = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("ko-KR", { timeZone: "UTC", month: "long", day: "numeric", weekday: "short" });
 
-/** '내 점수' 화면: 아이 한 명의 과목별 기록과 날짜별 기록 (서버 컴포넌트) */
-export function ChildOverview({ childId, data }: { childId: string; data: Overview }) {
+/** '내 점수' 화면: 아이 한 명의 과목별 기록과 날짜별 기록 (서버 컴포넌트). 아이도 보니 부모 화면 링크는 두지 않는다. */
+export function ChildOverview({ data }: { data: Overview }) {
   const { learn, ox, tutor, days } = data;
   return (
     <div className="flex flex-col gap-8">
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <Card title="AI 튜터" value={tutor.progress ? `목표 ${tutor.progress.done}/${tutor.progress.total}` : undefined}>
           <p className={SOFT}>{tutor.summary ?? "이번 주에는 아직 수업 기록이 없어요."}</p>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
-            <Link href={`/tutor/parent/week/${childId}`} className={LINK}>
-              주간 보고서 →
-            </Link>
-            <Link href={`/tutor/parent/progress/${childId}`} className={LINK}>
-              진도 지도 →
-            </Link>
-          </div>
         </Card>
 
         <Card title="점수와 O,X퀴즈" value={`${ox.balance}점`}>
@@ -71,9 +61,6 @@ export function ChildOverview({ childId, data }: { childId: string; data: Overvi
           <p className={SOFT}>
             {ox.last ? `마지막 도전은 ${ox.last.question_ids.length}문제 중 ${ox.last.correct ?? 0}개를 맞혔어요.` : "아직 끝낸 도전이 없어요."}
           </p>
-          <Link href="/ox/parent" className={LINK}>
-            문제별 답과 이유 →
-          </Link>
         </Card>
 
         {learn && (
@@ -128,9 +115,6 @@ export function ChildOverview({ childId, data }: { childId: string; data: Overvi
             </Card>
 
             <Card title="초등영어" value={`배운 단어 ${learn.english.met}/${learn.english.total}`}>
-              <Link href="/english/parent" className={LINK}>
-                출석과 자주 틀리는 단어 →
-              </Link>
               {learn.english.met === 0 ? (
                 <p className={SOFT}>아직 배운 단어가 없어요.</p>
               ) : (
