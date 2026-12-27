@@ -5,7 +5,7 @@ import { useRewards } from "@/lib/english/activity";
 import { dayNumber } from "@/lib/english/plan";
 import { ATTEND_SECONDS, attended, DAY_MAX, pointsOf, type EnglishDay } from "@/lib/english/rewards";
 import { useActiveChild } from "@/lib/learn/sync";
-import { nextReward } from "@/lib/ox/game";
+import { nextReward, OX_REWARDS } from "@/lib/ox/game";
 import { CARD } from "./EnglishParts";
 import { PointList } from "./EnglishRewards";
 
@@ -51,8 +51,8 @@ export function RewardPanel() {
                 <br />
                 {goal ? `${goal.label}까지 ${goal.cost - r.balance}점 남았어요.` : "모든 보상을 받을 수 있어요!"}
               </p>
-              <Link href={`/ox/${child.id}`} className="font-semibold text-[var(--composite)] underline underline-offset-2">
-                🎁 쿠폰 쓰러 가기
+              <Link href={`/ox/${child.id}#rewards`} className="font-semibold text-[var(--composite)] underline underline-offset-2">
+                {r.balance >= OX_REWARDS[0].cost ? "🎁 쿠폰 쓰러 가기" : "🎁 보상 보기"}
               </Link>
             </div>
           ) : (

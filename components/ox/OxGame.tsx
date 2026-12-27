@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AttendNudge } from "@/components/attend/AttendNudge";
 import { answerOx, finishOxRound, startOxRound, spendOxCoupon, type OxFinish, type OxReveal } from "@/app/ox/actions";
@@ -208,6 +208,13 @@ function BigButton({ children, onClick, disabled, quiet }: { children: React.Rea
   );
 }
 
+/** 초등영어의 보상 링크(#rewards)로 들어왔는지 */
+function subscribeHash(cb: () => void) {
+  window.addEventListener("hashchange", cb);
+  return () => window.removeEventListener("hashchange", cb);
+}
+const atRewards = () => window.location.hash === "#rewards";
+
 function StartView({
   name,
   balance,
@@ -223,8 +230,35 @@ function StartView({
   onBegin: (size: number) => void;
   onCoupon: (r: (typeof OX_REWARDS)[number]) => void;
 }) {
+  // 보상을 보러 왔으면 보상 지도를 문제 고르기보다 먼저 보여 준다.
+  const rewardsFirst = useSyncExternalStore(subscribeHash, atRewards, () => false);
   const goal = nextReward(balance);
   const ready = OX_REWARDS.filter((r) => r.cost <= balance);
+  const rewards = (
+    <section id="rewards" className="scroll-mt-28 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)]">
+      <p className="text-sm font-bold text-[var(--ink)]">보상 지도 · 지금 {balance}점</p>
+      <RewardMap balance={balance} />
+      <p className="mt-3 text-sm text-[var(--ink-soft)]">
+        {goal ? `${goal.label}까지 ${goal.cost - balance}점 남았어!` : "모든 보상을 받을 수 있어! 아껴 둘 수도 있어."}
+      </p>
+      {ready.length > 0 && (
+        <div className="mt-4 flex flex-col gap-2">
+          {ready.map((r) => (
+            <button
+              key={r.key}
+              type="button"
+              onClick={() => onCoupon(r)}
+              className="flex items-center justify-between rounded-xl bg-[rgba(232,147,12,0.14)] px-4 py-3 text-left text-sm font-semibold text-[#9a5a00] dark:text-[#f3b14a]"
+            >
+              <span>🎟 {r.label}</span>
+              <span>{r.cost}점 쓰기</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+
   return (
     <>
       <div>
@@ -232,6 +266,7 @@ function StartView({
         <p className="text-sm text-[var(--ink-soft)]">{name}, 몇 문제에 도전할까?</p>
       </div>
       {notice && <p className="rounded-xl bg-[var(--prime-tint)] px-4 py-3 text-sm font-semibold text-[var(--prime)]">{notice}</p>}
+      {rewardsFirst && rewards}
       <div className="flex flex-col gap-2.5">
         {OX_SIZES.map((s) => (
           <button
@@ -247,28 +282,7 @@ function StartView({
         ))}
       </div>
 
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)]">
-        <p className="text-sm font-bold text-[var(--ink)]">보상 지도 · 지금 {balance}점</p>
-        <RewardMap balance={balance} />
-        <p className="mt-3 text-sm text-[var(--ink-soft)]">
-          {goal ? `${goal.label}까지 ${goal.cost - balance}점 남았어!` : "모든 보상을 받을 수 있어! 아껴 둘 수도 있어."}
-        </p>
-        {ready.length > 0 && (
-          <div className="mt-4 flex flex-col gap-2">
-            {ready.map((r) => (
-              <button
-                key={r.key}
-                type="button"
-                onClick={() => onCoupon(r)}
-                className="flex items-center justify-between rounded-xl bg-[rgba(232,147,12,0.14)] px-4 py-3 text-left text-sm font-semibold text-[#9a5a00] dark:text-[#f3b14a]"
-              >
-                <span>🎟 {r.label}</span>
-                <span>{r.cost}점 쓰기</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
+      {!rewardsFirst && rewards}
       <p className="text-center text-xs text-[var(--ink-faint)]">1문제 1점, 100점 만점으로 바꾼 뒤 보너스를 곱해 쌓여요</p>
     </>
   );
