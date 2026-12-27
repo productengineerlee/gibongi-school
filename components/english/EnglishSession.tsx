@@ -319,8 +319,8 @@ function SayCards({ title, words, sentence = false, mic, onDone }: { title: stri
           {sentence ? word.sentence : word.id}
         </p>
         {(sentence || !word.label) && (
-          <button type="button" onClick={() => setKo(true)} disabled={ko} className="min-h-10 break-keep px-3 text-[17px] text-[var(--ink-soft)]">
-            {ko ? (sentence ? word.sentenceKo : word.ko) : <span className="underline underline-offset-4">뜻 보기</span>}
+          <button type="button" onClick={() => setKo(true)} disabled={ko} className={`min-h-10 break-keep px-4 text-[17px] text-[var(--ink-soft)] ${ko ? "" : "rounded-full bg-[var(--surface-soft)] font-semibold"}`}>
+            {ko ? (sentence ? word.sentenceKo : word.ko) : "💡 뜻 보기"}
           </button>
         )}
         <ListenButtons word={word} sentence={sentence} />

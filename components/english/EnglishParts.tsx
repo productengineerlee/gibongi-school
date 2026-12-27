@@ -12,7 +12,7 @@ export const SUB_BUTTON = "rounded-xl border border-[var(--border)] bg-[var(--su
 export function ListenButtons({ word, sentence = false }: { word: EnglishWord; sentence?: boolean }) {
   const say = (slow: boolean) => (sentence ? sayEnglish(word.sentence, slow) : sayWord(word, slow));
   return (
-    <div className="flex justify-center gap-2">
+    <div className="mx-auto grid w-full max-w-[360px] grid-cols-2 gap-2">
       <button type="button" onClick={() => say(false)} className={SUB_BUTTON}>
         🔊 듣기
       </button>

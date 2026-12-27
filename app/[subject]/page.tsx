@@ -24,7 +24,7 @@ export default async function SubjectPage({ params }: { params: Promise<{ subjec
                 <span className="font-mono-num rounded-full bg-[var(--unit-tint)] px-2 py-0.5 text-[10px] font-semibold text-[var(--unit)]">준비 중</span>
               )}
             </div>
-            <span className="text-sm text-[var(--ink-soft)]">{c.description}</span>
+            <span className="break-keep text-sm text-[var(--ink-soft)]">{c.description}</span>
           </Link>
         ))}
       </div>

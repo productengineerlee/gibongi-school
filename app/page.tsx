@@ -22,7 +22,7 @@ export default function HomePage() {
             className="flex flex-col gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow)] transition-colors hover:border-[var(--prime)]"
           >
             <span className="font-display text-xl font-bold text-[var(--ink)]">{s.name}</span>
-            <span className="text-sm text-[var(--ink-soft)]">{s.tagline}</span>
+            <span className="break-keep text-sm text-[var(--ink-soft)]">{s.tagline}</span>
             <span className="font-mono-num mt-1 text-xs text-[var(--ink-faint)]">코스 {s.courses.length}개</span>
           </Link>
         ))}

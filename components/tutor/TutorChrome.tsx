@@ -17,8 +17,8 @@ export function TutorHeader({ eyebrow, title, lede, back }: { eyebrow: string; t
           eyebrow
         )}
       </div>
-      <h1 className="font-display text-balance text-[clamp(28px,4.6vw,42px)] font-bold leading-[1.2] text-[var(--ink)]">{title}</h1>
-      {lede && <p className="max-w-[62ch] text-[16px] leading-relaxed text-[var(--ink-soft)]">{lede}</p>}
+      <h1 className="font-display break-keep text-balance text-[clamp(28px,4.6vw,42px)] font-bold leading-[1.2] text-[var(--ink)]">{title}</h1>
+      {lede && <p className="break-keep text-pretty text-[16px] leading-relaxed text-[var(--ink-soft)]">{lede}</p>}
     </header>
   );
 }

@@ -56,14 +56,14 @@ export function CoordinatePlane({
       {xTicks
         .filter((x) => x !== 0)
         .map((x) => (
-          <text key={`xl${x}`} x={sx(x)} y={sy(0) + 14} textAnchor="middle" className="fill-[var(--ink-faint)]" fontSize={10} fontFamily="IBM Plex Mono, monospace">
+          <text key={`xl${x}`} x={sx(x)} y={sy(0) + 14} textAnchor="middle" className="fill-[var(--ink-faint)]" fontSize={10} fontFamily="IBM Plex Mono, Noto Sans KR, monospace">
             {x}
           </text>
         ))}
       {yTicks
         .filter((y) => y !== 0)
         .map((y) => (
-          <text key={`yl${y}`} x={sx(0) - 6} y={sy(y) + 3} textAnchor="end" className="fill-[var(--ink-faint)]" fontSize={10} fontFamily="IBM Plex Mono, monospace">
+          <text key={`yl${y}`} x={sx(0) - 6} y={sy(y) + 3} textAnchor="end" className="fill-[var(--ink-faint)]" fontSize={10} fontFamily="IBM Plex Mono, Noto Sans KR, monospace">
             {y}
           </text>
         ))}
@@ -90,7 +90,7 @@ export function CoordinatePlane({
               textAnchor="middle"
               className="fill-[var(--ink-soft)]"
               fontSize={10}
-              fontFamily="IBM Plex Mono, monospace"
+              fontFamily="IBM Plex Mono, Noto Sans KR, monospace"
             >
               {s.label}
             </text>
@@ -109,7 +109,7 @@ export function CoordinatePlane({
         <g key={i}>
           <circle cx={sx(p.x)} cy={sy(p.y)} r={4} className={`${toneFill(tone)} stroke-[var(--surface)]`} strokeWidth={1.5} />
           {p.label && (
-            <text x={sx(p.x) + 8} y={sy(p.y) - 7} className="fill-[var(--ink)]" fontSize={11} fontFamily="IBM Plex Mono, monospace">
+            <text x={sx(p.x) + 8} y={sy(p.y) - 7} className="fill-[var(--ink)]" fontSize={11} fontFamily="IBM Plex Mono, Noto Sans KR, monospace">
               {p.label}
             </text>
           )}

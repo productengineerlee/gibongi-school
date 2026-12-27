@@ -11,6 +11,9 @@ import { canListen, listenShort } from "@/lib/ox/listen";
 import { playCorrect } from "@/lib/sound";
 import { MAIN_BUTTON, SUB_BUTTON } from "./EnglishParts";
 
+/** 말하기 칸 안의 작은 버튼. 좁은 휴대폰에서도 한 줄에 들어간다 */
+const SMALL = `w-full break-keep !px-2 ${SUB_BUTTON}`;
+
 const TRIES = 2;
 /** 따로 녹음할 때 저절로 멈추는 시간 */
 const RECORD_MS = { word: 4000, sentence: 7000 };
@@ -144,53 +147,63 @@ export function SayIt({ word, sentence = false, mic, onNext }: { word: EnglishWo
     onNext();
   };
 
+  const status = recording ? "녹음하고 있어요…" : listening ? "듣고 있어요…" : msg || (useMic ? "버튼을 누르고 따라 말해요" : "듣고 큰 소리로 따라 말해요");
+  const hasClip = clip !== null && !listening && !recording;
+  const canRecordAlone = canRec && !listening && !(together && useMic);
+  const again = useMic && over;
+  /** 다시 해 보는 버튼이 두 개 이상이면 두 칸으로 나란히 놓는다. */
+  const pair = [hasClip, canRecordAlone, again].filter(Boolean).length > 1;
+
   return (
-    <div className="flex flex-col items-center gap-3">
-      <p role="status" className="min-h-7 break-keep text-center text-lg font-bold text-[var(--ink)]">
-        {recording ? "녹음하고 있어요…" : listening ? "듣고 있어요…" : msg || (useMic ? "버튼을 누르고 따라 말해요" : "듣고 큰 소리로 따라 말해요")}
-      </p>
-      {useMic && !over && (
-        <button
-          type="button"
-          disabled={listening || recording}
-          onClick={start}
-          aria-label="마이크 켜고 말하기"
-          className={`flex size-20 items-center justify-center rounded-full text-4xl text-white ${listening ? "animate-pulse bg-[#E0483F]" : "bg-[var(--prime)]"}`}
-        >
-          🎤
-        </button>
-      )}
-      <div className="flex flex-wrap justify-center gap-2 empty:hidden">
-        {clip && !listening && !recording && (
-          <button type="button" onClick={() => playClip(clip)} className={SUB_BUTTON}>
-            ▶️ 내 목소리 듣기
+    <div className="mx-auto flex w-full max-w-[360px] flex-col items-center gap-3">
+      <div className={`flex w-full flex-col items-center gap-3 rounded-2xl p-4 ${again ? "bg-[var(--prime-tint)]" : "bg-[var(--surface-soft)]"}`}>
+        <p role="status" className={`min-h-7 break-keep text-center font-bold text-[var(--ink)] ${again ? "text-xl" : "text-lg"}`}>
+          {status}
+        </p>
+        {useMic && !over && (
+          <button
+            type="button"
+            disabled={listening || recording}
+            onClick={start}
+            aria-label="마이크 켜고 말하기"
+            className={`flex size-20 items-center justify-center rounded-full text-4xl text-white shadow-[var(--shadow)] ${listening ? "animate-pulse bg-[#E0483F]" : "bg-[var(--prime)]"}`}
+          >
+            🎤
           </button>
         )}
-        {canRec && !listening && !(together && useMic) && (
-          <button type="button" onClick={() => void (recording ? keepClip(true) : record())} className={`${SUB_BUTTON} ${recording ? "animate-pulse" : ""}`}>
-            {recording ? "⏹️ 다 말했어요" : clip ? "⏺️ 다시 녹음하기" : "⏺️ 내 목소리 녹음하기"}
-          </button>
-        )}
+        <div className={`grid w-full gap-2 empty:hidden ${pair ? "grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2" : ""}`}>
+          {hasClip && (
+            <button type="button" onClick={() => playClip(clip)} className={SMALL}>
+              ▶️ 내 목소리
+            </button>
+          )}
+          {canRecordAlone && (
+            <button type="button" onClick={() => void (recording ? keepClip(true) : record())} className={`${SMALL} ${recording ? "animate-pulse" : ""}`}>
+              {recording ? "⏹️ 다 말했어요" : clip ? "⏺️ 다시 녹음" : "⏺️ 녹음하기"}
+            </button>
+          )}
+          {again && (
+            <button type="button" onClick={() => (setOver(false), setMisses(0), setMsg(""))} className={SMALL}>
+              🎤 또 말하기
+            </button>
+          )}
+        </div>
       </div>
       {useMic && !over ? (
-        <button type="button" onClick={next} className="px-3 py-2 text-sm font-semibold text-[var(--ink-soft)] underline underline-offset-2">
+        <button type="button" onClick={next} className="min-h-11 px-4 text-[15px] font-semibold text-[var(--ink-soft)] underline underline-offset-4">
           넘어가기
         </button>
       ) : (
-        <div className="flex w-full gap-2">
-          {useMic && (
-            <button type="button" onClick={() => (setOver(false), setMisses(0), setMsg(""))} className={SUB_BUTTON}>
-              또 말하기
-            </button>
-          )}
-          <button type="button" onClick={() => {
-              if (!useMic) said();
-              next();
-            }}
-            className={`flex-1 ${MAIN_BUTTON}`}>
-            {useMic ? "다음 →" : "말했어요 →"}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (!useMic) said();
+            next();
+          }}
+          className={`w-full ${MAIN_BUTTON}`}
+        >
+          {useMic ? "다음 →" : "말했어요 →"}
+        </button>
       )}
     </div>
   );

@@ -85,7 +85,7 @@ body {
 }
 
 .font-display { font-family: 'Gowun Batang', serif; }
-.font-mono-num { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+.font-mono-num { font-family: 'IBM Plex Mono', 'Noto Sans KR', monospace; font-variant-numeric: tabular-nums; }
 .font-hand { font-family: 'Gaegu', cursive; }
 
 /* ---- tree / factor-tree connectors ---- */
@@ -110,13 +110,13 @@ body {
 .ladder-row:not(:last-child) { border-bottom: 1px solid var(--border); }
 .ladder-divisor {
   width: 56px; display: flex; align-items: center; justify-content: center;
-  font-family: 'IBM Plex Mono', monospace; font-weight: 700;
+  font-family: 'IBM Plex Mono', 'Noto Sans KR', monospace; font-weight: 700;
   background: var(--composite-tint); color: var(--composite);
   border-right: 1.5px solid var(--border);
 }
 .ladder-cell {
   min-width: 64px; display: flex; align-items: center; justify-content: center;
-  font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-variant-numeric: tabular-nums;
+  font-family: 'IBM Plex Mono', 'Noto Sans KR', monospace; font-size: 16px; font-variant-numeric: tabular-nums;
   padding: 10px 10px; border-right: 1px solid var(--border); color: var(--ink);
 }
 .ladder-cell:last-child { border-right: none; }

@@ -28,8 +28,8 @@ export function Hero({
         {eyebrowRest && <> · {eyebrowRest}</>}
       </div>
       {prevLink && <div className="font-mono-num text-xs text-[var(--ink-faint)]">{prevLink}</div>}
-      <h1 className="font-display text-balance text-[clamp(32px,5.2vw,50px)] font-bold leading-[1.15] text-[var(--ink)]">{title}</h1>
-      <p className="max-w-[62ch] text-[16.5px] leading-relaxed text-[var(--ink-soft)]">{lede}</p>
+      <h1 className="font-display break-keep text-balance text-[clamp(32px,5.2vw,50px)] font-bold leading-[1.15] text-[var(--ink)]">{title}</h1>
+      <p className="break-keep text-pretty text-[16.5px] leading-relaxed text-[var(--ink-soft)]">{lede}</p>
     </header>
   );
 }
@@ -51,7 +51,7 @@ export function Section({
         <span className="font-mono-num text-[13px] font-medium text-[var(--ink-faint)]">{num}</span>
         <h2 className="font-display text-[23px] font-bold text-[var(--ink)]">{title}</h2>
       </div>
-      {sub && <p className="-mt-2 text-[14.5px] leading-relaxed text-[var(--ink-soft)]">{sub}</p>}
+      {sub && <p className="-mt-2 break-keep text-[14.5px] leading-relaxed text-[var(--ink-soft)]">{sub}</p>}
       {children}
     </section>
   );

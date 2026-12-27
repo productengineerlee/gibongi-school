@@ -6,7 +6,7 @@ const C = { ink: "var(--ink)", soft: "var(--ink-soft)", faint: "var(--border)", 
 const color = (s?: string) => (s && s in C ? C[s as keyof typeof C] : (s ?? C.ink));
 const PALETTE = ["#4FA3A5", "#E8A33D", "#7E6BB5", "#D9695F", "#6BA368", "#8C9AAF"];
 const FILL: Record<string, [string, number]> = { a: [C.a, 0.22], a2: [C.a, 0.36], a3: [C.a, 0.12], b: [C.b, 0.25], c: [C.c, 0.28], none: ["none", 0], bg: ["var(--surface)", 1] };
-const MONO = "'IBM Plex Mono', monospace";
+const MONO = "'IBM Plex Mono', 'Noto Sans KR', monospace";
 
 function Svg({ w, h, max, children }: { w: number; h: number; max?: number; children: React.ReactNode }) {
   return (

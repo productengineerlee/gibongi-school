@@ -111,7 +111,7 @@ export function Figure({ viewBox, shapes }: { viewBox: [number, number, number, 
             <g key={i}>
               <circle cx={s.p.x} cy={s.p.y} r={2.8} fill={toneVar(s.tone)} />
               {s.label && (
-                <text x={s.p.x + (s.labelOffset?.x ?? 6)} y={s.p.y + (s.labelOffset?.y ?? -6)} fontSize={11} fontFamily="IBM Plex Mono, monospace" fill="var(--ink)">
+                <text x={s.p.x + (s.labelOffset?.x ?? 6)} y={s.p.y + (s.labelOffset?.y ?? -6)} fontSize={11} fontFamily="IBM Plex Mono, Noto Sans KR, monospace" fill="var(--ink)">
                   {s.label}
                 </text>
               )}
@@ -120,7 +120,7 @@ export function Figure({ viewBox, shapes }: { viewBox: [number, number, number, 
         }
         if (s.kind === "label") {
           return (
-            <text key={i} x={s.p.x} y={s.p.y} fontSize={11} fontFamily="IBM Plex Mono, monospace" fill={toneVar(s.tone)} textAnchor="middle">
+            <text key={i} x={s.p.x} y={s.p.y} fontSize={11} fontFamily="IBM Plex Mono, Noto Sans KR, monospace" fill={toneVar(s.tone)} textAnchor="middle">
               {s.text}
             </text>
           );
