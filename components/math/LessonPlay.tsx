@@ -94,7 +94,7 @@ export function LessonPlay({ unitId, lessonId }: { unitId: string; lessonId: str
               </div>
             )}
             {card.scene && (
-              <div className="flex max-w-full justify-center overflow-x-auto">
+              <div className="-my-2 flex max-w-full justify-center overflow-x-auto overflow-y-hidden py-2">
                 <Scene scene={card.scene} />
               </div>
             )}

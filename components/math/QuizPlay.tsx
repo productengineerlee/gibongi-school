@@ -133,7 +133,7 @@ export function QuizPlay({ gens, count, onFinish, footer }: { gens: Gen[]; count
         </div>
       )}
       {q.scene && (
-        <div className="flex max-w-full justify-center overflow-x-auto">
+        <div className="-my-2 flex max-w-full justify-center overflow-x-auto overflow-y-hidden py-2">
           <Scene key={at} scene={q.scene} />
         </div>
       )}
