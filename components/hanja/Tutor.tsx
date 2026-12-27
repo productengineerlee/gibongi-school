@@ -14,6 +14,8 @@ export function useTutor(initial: string, opts: { auto?: boolean } = {}) {
   const [mood, setMood] = useState<Mood>("idle");
   const [talking, setTalking] = useState(false);
   const moodTimer = useRef<number | undefined>(undefined);
+  /** 말을 시작한 횟수: 첫 터치 때 두 번 겹쳐 말하지 않으려고 센다 */
+  const spoken = useRef(0);
 
   const say = useCallback((text: string, nextMood: Mood = "idle", opts: { voice?: boolean } = {}) => {
     window.clearTimeout(moodTimer.current);
@@ -22,6 +24,7 @@ export function useTutor(initial: string, opts: { auto?: boolean } = {}) {
     // 기쁨/아쉬움 표정은 잠시 뒤 기본 표정으로 돌아온다.
     if (nextMood !== "idle") moodTimer.current = window.setTimeout(() => setMood("idle"), 2200);
     if (opts.voice === false) return;
+    spoken.current++;
     speak(text, {
       onStart: () => setTalking(true),
       onEnd: () => setTalking(false),
@@ -54,15 +57,17 @@ export function useTutor(initial: string, opts: { auto?: boolean } = {}) {
       run();
       return;
     }
+    const before = spoken.current;
     const once = () => {
       remove();
-      run();
+      // 그 터치로 이미 다른 말을 시작했으면 첫 말은 건너뛴다
+      if (spoken.current === before) run();
     };
     const remove = () => {
-      window.removeEventListener("pointerdown", once);
+      window.removeEventListener("click", once);
       window.removeEventListener("keydown", once);
     };
-    window.addEventListener("pointerdown", once);
+    window.addEventListener("click", once);
     window.addEventListener("keydown", once);
     return remove;
   }, [auto]);

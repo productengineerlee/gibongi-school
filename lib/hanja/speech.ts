@@ -42,11 +42,15 @@ export function canSpeak() {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
+/** 자룡이 목소리: 조금 천천히, 음높이는 거의 그대로 (많이 올리면 기기 음성이 갈라지고 끊겨 들린다) */
+const RATE = 0.92;
+const PITCH = 1.05;
+
 /**
  * 튜터 목소리로 말한다. 브라우저 정책상 첫 소리는 사용자가 화면을 터치한 뒤에만 난다.
  * 음성을 지원하지 않으면 onEnd만 바로 부른다.
  */
-export function speak(text: string, handlers: { onStart?: () => void; onEnd?: () => void } = {}, tone: { rate?: number; pitch?: number } = {}) {
+export function speak(text: string, handlers: { onStart?: () => void; onEnd?: () => void } = {}) {
   if (!canSpeak()) {
     handlers.onEnd?.();
     return;
@@ -57,8 +61,8 @@ export function speak(text: string, handlers: { onStart?: () => void; onEnd?: ()
   u.lang = "ko-KR";
   const voice = pickVoice();
   if (voice) u.voice = voice;
-  u.rate = tone.rate ?? 1.0;
-  u.pitch = tone.pitch ?? 1.25;
+  u.rate = RATE;
+  u.pitch = PITCH;
   u.onstart = () => handlers.onStart?.();
   u.onend = () => handlers.onEnd?.();
   u.onerror = () => handlers.onEnd?.();

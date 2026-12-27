@@ -7,8 +7,6 @@ import { chunks, toSpeech } from "@/lib/math/say";
 import { playCorrect } from "@/lib/sound";
 import { Rich } from "./Rich";
 
-/** 수와 식을 또박또박: 조금 천천히, 음높이는 거의 그대로 (많이 올리면 기기 음성이 갈라지고 끊겨 들린다) */
-const TONE = { rate: 0.92, pitch: 1.05 };
 /** 앞말을 멈추자마자 이어 말하면 첫소리가 잘리는 브라우저가 있어 잠깐 쉰다 */
 const BREATH = 120;
 
@@ -74,7 +72,7 @@ export function useMathVoice(enabled: boolean, auto: string, autoKey: unknown) {
         setMood("idle");
         return;
       }
-      speak(list[i], { onStart: () => mine === turn.current && setTalking(true), onEnd: () => step(i + 1) }, TONE);
+      speak(list[i], { onStart: () => mine === turn.current && setTalking(true), onEnd: () => step(i + 1) });
     };
     timer.current = window.setTimeout(() => step(0), BREATH);
   }

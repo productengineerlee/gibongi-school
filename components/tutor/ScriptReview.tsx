@@ -4,6 +4,7 @@ import { useActionState, useMemo, useRef, useState, useSyncExternalStore } from 
 import { saveScriptEdits, type ScriptFormState } from "@/app/tutor/script-actions";
 import { Scene } from "@/components/tutor/Scene";
 import { canSpeak, speak, stopSpeaking } from "@/lib/hanja/speech";
+import { tutorSpeech } from "@/lib/math/say";
 import type { Scene as SceneData } from "@/lib/tutor/diagnosis";
 import { sceneData, SECTIONS, textFields, type LintIssue, type Script, type ScriptScene, type TextField } from "@/lib/tutor/script";
 
@@ -95,7 +96,7 @@ export function ScriptReview({ scriptId, script, lint, editable }: { scriptId: s
     const next = () => {
       const t = queue.current.shift();
       if (!t) return setPlaying(false);
-      speak(t, { onEnd: next });
+      speak(tutorSpeech(t), { onEnd: next });
     };
     next();
   };
@@ -116,7 +117,7 @@ export function ScriptReview({ scriptId, script, lint, editable }: { scriptId: s
           <p className={`flex-1 break-keep text-[15px] leading-relaxed ${f.kid ? "text-[var(--ink)]" : "text-[var(--ink-soft)]"}`}>{f.value}</p>
         )}
         {f.kid && !editing && speakable && (
-          <button type="button" onClick={() => speak(f.value)} className="shrink-0 text-sm" aria-label="자룡이 목소리로 듣기">
+          <button type="button" onClick={() => speak(tutorSpeech(f.value))} className="shrink-0 text-sm" aria-label="자룡이 목소리로 듣기">
             🔊
           </button>
         )}

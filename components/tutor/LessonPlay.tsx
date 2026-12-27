@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Jaryong, type Mood } from "@/components/hanja/Jaryong";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
+import { tutorSpeech } from "@/lib/math/say";
 import { beatLine, BONUS_NO, BONUS_YES, isItemBeat, type Beat, type BeatInput, type DoubtPart } from "@/lib/tutor/lesson";
 import type { AskReply, LessonStart, StepReply } from "@/app/tutor/lesson-actions";
 import type { ItemView } from "@/lib/tutor/quiz";
@@ -70,7 +71,7 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
 
   /**
    * 자룡이가 말한다. 말이 끝나면 onEnd. 음성이 끝났다는 신호가 오지 않는 기기도 있어서,
-   * 말 길이만큼(글자당 0.2초 + 1.5초) 기다려도 신호가 없으면 그냥 넘어간다 (onEnd는 한 번만).
+   * 말 길이만큼(글자당 0.22초 + 1.5초) 기다려도 신호가 없으면 그냥 넘어간다 (onEnd는 한 번만).
    */
   const talk = useCallback((text: string, onEnd?: () => void) => {
     window.clearTimeout(safety.current);
@@ -87,8 +88,9 @@ export function LessonPlay({ name, voiceMode, api, homeHref }: { name: string; v
       finish();
       return;
     }
-    if (onEnd) safety.current = window.setTimeout(finish, 1500 + text.length * 200);
-    speak(text, { onStart: () => setTalking(true), onEnd: finish });
+    const speech = tutorSpeech(text);
+    if (onEnd) safety.current = window.setTimeout(finish, 1500 + speech.length * 220);
+    speak(speech, { onStart: () => setTalking(true), onEnd: finish });
   }, []);
 
   useEffect(

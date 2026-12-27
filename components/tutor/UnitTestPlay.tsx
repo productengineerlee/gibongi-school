@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Jaryong, type Mood } from "@/components/hanja/Jaryong";
 import { speak, stopSpeaking } from "@/lib/hanja/speech";
+import { tutorSpeech } from "@/lib/math/say";
 import type { UnitAnswerInput, UnitClientItem, UnitTestStep } from "@/app/tutor/unit-test-actions";
 import { Scene } from "./Scene";
 import { ChoicePad, NumberPad } from "./AnswerPad";
@@ -41,7 +42,7 @@ export function UnitTestPlay({ name, voiceMode, api, homeHref }: { name: string;
 
   const talk = useCallback((text: string, onEnd?: () => void) => {
     setMessage(text);
-    speak(text, {
+    speak(tutorSpeech(text), {
       onStart: () => setTalking(true),
       onEnd: () => {
         setTalking(false);

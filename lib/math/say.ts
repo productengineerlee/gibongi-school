@@ -8,9 +8,10 @@ const DIGIT = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"
 const ONES = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉"];
 const TENS = ["", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔"];
 
-/** 수로 읽기: 305 → 삼백오 (0~9999) */
+/** 수로 읽기: 305 → 삼백오, 59100 → 오만 구천백 (0~99999999) */
 export function sino(n: number): string {
   if (n === 0) return "영";
+  if (n > 9999) return `${n < 20000 ? "" : sino(Math.floor(n / 10000))}만${n % 10000 ? ` ${sino(n % 10000)}` : ""}`;
   return String(n)
     .padStart(4, "0")
     .split("")
@@ -40,7 +41,11 @@ export function toSpeech(text: string): string {
     .replace(/\*\*|💡/g, "")
     .replace(/(\d+)\((천|백|십)\)/g, "$2")
     .replace(/(\d+) > (\d+)(이?라서)/g, (_, a, b) => `${a}${batchim(sino(Number(a)).slice(-1)) ? "이" : "가"} ${b}보다 커서`)
-    .replace(/(\d+)([가-힣]*)/g, (_, d: string, unit: string) => {
+    .replace(/(\d),(?=\d{3}(?!\d))/g, "$1")
+    .replace(/(?<!\d)1번째/g, "첫 번째")
+    .replace(/(\d+)(?=번 문제)/g, (d) => (d.length > 8 ? d : sino(Number(d))))
+    // 소수, 분수, 아홉 자리가 넘는 수는 기기 음성이 읽는 대로 둔다
+    .replace(/(?<![\d./:])(\d{1,8})(?!\d|[./:]\d)([가-힣]*)/g, (_, d: string, unit: string) => {
       const n = Number(d);
       if (unit.startsWith("월") && (n === 6 || n === 10)) return (n === 6 ? "유" : "시") + unit;
       if (COUNTED.test(unit) && !(ticket && unit.startsWith("번"))) return `${native(n)} ${unit}`;
@@ -62,6 +67,12 @@ export function toSpeech(text: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/**
+ * AI 튜터의 말. 글 없이 소리만 듣는 아이도 있어서 "화면을 봐"로 바꾸지 않는다.
+ * 수를 읽는 법을 묻는 문제만은 풀어 읽으면 바로 답이 되므로 그대로 둔다.
+ */
+export const tutorSpeech = (text: string) => (/\d(개|층)는 어떻게 읽을까/.test(text) ? text : toSpeech(text));
 
 /** 문제 읽기. 읽어 주면 답이 새는 문제는 화면을 보게 하고, 글로 된 보기는 함께 읽는다. */
 export function questionSpeech(q: Pick<Q, "q" | "choices">): string {
