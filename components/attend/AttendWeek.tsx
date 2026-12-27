@@ -12,17 +12,19 @@ export function AttendWeek() {
   const today = useToday();
   const child = useActiveChild();
   const mark = today === null ? undefined : days[today];
+  // 기기의 기록을 읽기 전에는 자리만 잡아 둔다 (도장 없는 출석부가 잠깐 보였다 바뀌지 않게)
+  const wait = today === null ? "invisible" : "";
   return (
     <section aria-labelledby="attend-week" className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)] sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="attend-week" className="font-display text-xl font-bold text-[var(--ink)]">
+        <h2 id="attend-week" className={`font-display text-xl font-bold text-[var(--ink)] ${wait}`}>
           {child ? `${child.nickname}의 출석부` : "자룡이 출석부"}
         </h2>
         <Link href="/attend" className="text-sm font-semibold text-[var(--composite)] hover:underline">
           한 달 보기 →
         </Link>
       </div>
-      <p className="break-keep text-[15px] text-[var(--ink-soft)]">
+      <p className={`break-keep text-[15px] text-[var(--ink-soft)] ${wait}`}>
         {mark === STAMPED
           ? `오늘 도장을 찍었어요! 이번 달 ${stampCount(days, monthOf(today!))}번 찍었어요.`
           : mark === READY

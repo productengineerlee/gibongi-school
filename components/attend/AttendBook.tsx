@@ -13,7 +13,7 @@ export function AttendBook() {
   const today = useToday();
   /** 이번 달에서 몇 달 앞뒤를 보는지 */
   const [shift, setShift] = useState(0);
-  if (today === null) return <div className="h-[420px]" />;
+  if (today === null) return <div className="h-[440px] rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow)] sm:h-[740px]" />;
 
   const month = shiftMonth(monthOf(today), shift);
   const count = stampCount(days, month);
