@@ -98,6 +98,27 @@ function againWords(s: EnglishState, day: number): ReadWord[] {
   return Array.from({ length: n }, (_, i) => known[(day * AGAIN_WORDS + i) % known.length]);
 }
 
+/** 다시 하기에 나오는 단어 수 */
+export const REDO_WORDS = 10;
+
+/**
+ * 다시 하기: 오늘 배우거나 복습한 단어. 다시 볼 날에서 거꾸로 세어 찾으므로 따로 적어 두지 않아도 된다.
+ * 새로 배웠거나 틀린 단어(1번 상자)가 먼저다. 오늘 한 단어가 없으면 다시 읽은 단어나 최근에 배운 단어를 쓴다.
+ */
+export function redoWords(s: EnglishState, day: number): EnglishWord[] {
+  const today = [...ENGLISH_WORDS, ...READ_WORDS]
+    .flatMap((w) => {
+      const st = stateOf(s, w);
+      return st && st[0] < MASTERED && st[1] - GAPS[st[0] - 1] === day ? [{ w, box: st[0] }] : [];
+    })
+    .sort((a, b) => a.box - b.box)
+    .map((d) => d.w);
+  const again = againWords(s, day);
+  const words = today.length ? today : again.length ? again : sentenceWords([], [], s);
+  // 1단계와 2단계에 같은 단어가 있으면 하나만
+  return words.filter((w, i) => words.findIndex((x) => x.id === w.id) === i).slice(0, REDO_WORDS);
+}
+
 /** 문장 말하기에 쓸 단어: 오늘 배운 것 → 복습한 것 → 전에 배운 것 */
 export function sentenceWords(taught: EnglishWord[], reviewed: EnglishWord[], s: EnglishState): EnglishWord[] {
   if (taught.length) return taught.slice(0, NEW_PER_DAY);

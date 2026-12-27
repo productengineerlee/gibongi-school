@@ -141,3 +141,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .jr-float, .jr-blink, .jr-talk, .jr-glow, .jr-wag, .hj-pop, .hj-shake { animation: none; }
 }
+
+/* 어린이 영어: 풍선이 아래에서 위로 떠오르고, 놓치면 다시 올라온다 */
+@keyframes en-rise { from { top: 100%; } to { top: -170px; } }
+.en-rise { top: 28%; animation: en-rise 11s linear infinite backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .en-rise { animation: none; }
+}

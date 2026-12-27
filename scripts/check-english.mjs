@@ -178,6 +178,68 @@ for (const w of ENGLISH_WORDS) for (const [kind, n] of [["pic", 4], ["sound", 3]
   assert.ok(q.choices.includes(w));
 }
 
+// ── 다시 하기: 오늘 한 단어만, 새로 배웠거나 틀린 것부터 ──
+{
+  const ids = (s) => P.redoWords(s, 100).map((w) => w.id);
+  const words = { cat: P.afterFirst(false, true, 100), dog: P.afterFirst(true, true, 100), bird: P.afterReview([2, 100, 0], true, 100), fish: P.afterReview([3, 100, 0], false, 100), bear: P.afterFirst(false, true, 99), lion: [5, 0, 0] };
+  assert.deepEqual(ids({ ...empty, words }), ["cat", "fish", "dog", "bird"]);
+  assert.deepEqual(ids({ ...empty, words, reads: { cat: P.afterFirst(false, true, 100) } }), ["cat", "fish", "dog", "bird"]);
+  assert.equal(ids({ ...empty, words: allWords(1, 101) }).length, P.REDO_WORDS);
+  // 오늘 한 단어가 남아 있지 않은 날에도 비지 않는다.
+  assert.equal(ids(past).length, 3);
+  assert.ok(ids({ ...past, reads: { cap: [5, 0, 0], tap: [5, 0, 0] } }).includes("cap"));
+}
+
+// ── 게임 ──
+{
+  const G = await jiti.import("../lib/english/games.ts");
+  const readsOf = (n) => Object.fromEntries(LESSONS.slice(0, n).flatMap((l) => l.words).map((w) => [w.id, [1, 200, 0]]));
+  assert.equal(G.gameOfDay(empty, 100), null);
+  assert.equal(G.canPlay({ ...empty, words: many(4, 200) }, "balloon"), false);
+  const cases = [
+    ...Array.from({ length: 96 }, (_, i) => ({ ...empty, words: many(i + 5, 200) })),
+    ...LESSONS.map((_, i) => ({ ...past, reads: readsOf(i + 1) })),
+  ];
+  for (const s of cases) for (let n = 0; n < 20; n++) {
+    const known = (w) => assert.ok(P.stateOf(s, w), `${w.id}: 배우지 않은 단어`);
+    const balloons = G.makeBalloons(s);
+    assert.equal(balloons.length, G.BALLOON_ROUNDS);
+    balloons.forEach((q, i) => {
+      assert.equal(q.choices.length, G.BALLOON_CHOICES);
+      assert.equal(q.choices.filter((c) => c.id === q.word.id).length, 1);
+      assert.ok(q.word !== balloons[i - 1]?.word, "같은 단어가 잇달아 나옴");
+      q.choices.forEach((c, j) => (known(c), q.choices.slice(j + 1).forEach((d) => assert.ok(!G.clash(c, d), `${c.id} ${d.id}`))));
+    });
+    const cards = G.makePairs(s);
+    const pics = cards.filter((c) => c.side === "pic");
+    assert.equal(cards.length, Object.keys({ ...s.words }).length >= 12 ? 12 : 8);
+    assert.equal(new Set(pics.map((c) => c.word.id)).size, cards.length / 2);
+    cards.forEach((c) => known(c.word));
+    const frog = G.makeFrog(s);
+    const lessons = LESSONS.filter((l) => P.lessonDone(s, l));
+    assert.equal(frog.length, lessons.length ? G.FROG_STONES : 0);
+    for (const q of frog) {
+      assert.ok(q.sound.at === "start" && q.word.startsWith(q.sound.g));
+      assert.equal(new Set(q.choices).size, 3);
+      for (const c of q.choices) assert.ok(lessons.some((l) => l.sounds.some((x) => x.g === c)), `${c}: 배우지 않은 소리`);
+    }
+  }
+  // 최근에 틀린 단어가 더 자주 나온다.
+  const missed = { ...empty, words: { ...allWords(3, 200), cat: [1, 200, 1] } };
+  let times = 0;
+  for (let n = 0; n < 2000; n++) if (G.makeBalloons(missed).some((q) => q.word.id === "cat")) times++;
+  assert.ok(times / 2000 > 0.15, `틀린 단어가 나온 판 ${times}/2000`);
+  // 날마다 게임이 바뀐다.
+  const all = { ...past, reads: readsOf(1) };
+  assert.equal(new Set([100, 101, 102].map((d) => G.gameOfDay(all, d).id)).size, 3);
+  // 중간 게임은 놀이방 판 수에 들어가지 않는다.
+  const plays = [[100, "balloon", 3, 1], [100, "pairs", 2, 0], [99, "frog", 1, 0]];
+  assert.ok(plays.every(G.validPlay));
+  for (const v of [[100, "x", 1, 0], [100, "frog", 4, 0], [100, "frog", 1], null]) assert.ok(!G.validPlay(v));
+  assert.deepEqual([G.roomLeft(plays, 100), G.starsOf(plays), G.midPlayed(plays, 100), G.midPlayed(plays, 99)], [2, 6, true, false]);
+  assert.deepEqual([G.starsFor(8, 8), G.starsFor(7, 8), G.starsFor(4, 8), G.starsFor(0, 8)], [3, 3, 2, 1]);
+}
+
 // ── 따라 말하기 ──
 const heard = (id, ...h) => judgeWord(h, findWord(id));
 assert.equal(heard("two", "2"), "good");

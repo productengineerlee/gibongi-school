@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { ENGLISH_TOPICS, ENGLISH_WORDS } from "@/content/english/words";
 import { LESSONS, READ_WORDS } from "@/content/english/phonics";
+import { useGamePlays } from "@/lib/english/game-store";
+import { ROOM_PLAYS, roomLeft, starsOf } from "@/lib/english/games";
 import { dayNumber, lessonDone, MASTERED, metAllWords, planDay } from "@/lib/english/plan";
 import { saveMic, useEnglish } from "@/lib/english/progress";
 import { canListen } from "@/lib/ox/listen";
-import { CARD, MAIN_BUTTON, useEnglishVoice } from "./EnglishParts";
+import { CARD, MAIN_BUTTON, SUB_BUTTON, useEnglishVoice } from "./EnglishParts";
 
 /** 어린이 영어 홈: 오늘의 학습, 진도, 말하기 켜기 */
 export function EnglishHome({ rewards }: { rewards?: ReactNode }) {
@@ -15,6 +17,8 @@ export function EnglishHome({ rewards }: { rewards?: ReactNode }) {
   const voice = useEnglishVoice();
   const micReady = useSyncExternalStore(() => () => {}, canListen, () => false);
   const p = planDay(s, dayNumber());
+  const plays = useGamePlays();
+  const left = roomLeft(plays, dayNumber());
   const states = Object.values(s.words);
   const mastered = states.filter((w) => w[0] === MASTERED).length;
   const lessons = LESSONS.filter((l) => lessonDone(s, l)).length;
@@ -31,7 +35,10 @@ export function EnglishHome({ rewards }: { rewards?: ReactNode }) {
       <section className={`flex flex-col gap-3 ${CARD}`}>
         <h2 className="font-display text-xl font-bold text-[var(--ink)]">오늘의 학습</h2>
         {p.done ? (
-          <p className="break-keep text-[17px] text-[var(--ink)]">오늘 할 것을 다 했어요! 🏆 내일 또 만나요.</p>
+          <>
+            <p className="break-keep text-[17px] text-[var(--ink)]">오늘 할 것을 다 했어요! 🏆 내일 또 만나요.</p>
+            <Link href="/english/today" className={`text-center ${SUB_BUTTON}`}>🔄 오늘 배운 것 다시 하기</Link>
+          </>
         ) : (
           <>
             <p className="break-keep text-[17px] text-[var(--ink-soft)]">
@@ -41,6 +48,22 @@ export function EnglishHome({ rewards }: { rewards?: ReactNode }) {
               {p.started ? "이어서 하기" : "시작하기"}
             </Link>
           </>
+        )}
+      </section>
+
+      <section className={`flex flex-col gap-3 ${CARD}`}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl font-bold text-[var(--ink)]">🎮 놀이방</h2>
+          <span className="text-sm text-[var(--ink-soft)]">
+            모은 별 <b className="text-[var(--ink)]">{starsOf(plays)}</b>개
+          </span>
+        </div>
+        {p.done ? (
+          <Link href="/english/play" className={`text-center ${MAIN_BUTTON}`}>
+            {left ? `게임 하러 가기 · 오늘 ${left}판` : "놀이방 보기"}
+          </Link>
+        ) : (
+          <p className="break-keep text-[17px] text-[var(--ink-soft)]">🔒 오늘의 학습을 마치면 게임을 {ROOM_PLAYS}판 할 수 있어요.</p>
         )}
       </section>
 

@@ -4,11 +4,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { EnglishWord } from "@/content/english/words";
 import { logLearned, logReviewed } from "@/lib/english/activity";
-import { dayNumber, isRead, planDay, reviewKind, sentenceWords, shuffle, type DayPlan } from "@/lib/english/plan";
+import { readGamePlays } from "@/lib/english/game-store";
+import { gameOfDay, midPlayed, type GameInfo } from "@/lib/english/games";
+import { dayNumber, isRead, planDay, redoWords, reviewKind, sentenceWords, shuffle, type DayPlan } from "@/lib/english/plan";
 import { readEnglish, saveDone, saveFirst, saveMic, saveReview, useEnglish } from "@/lib/english/progress";
 import { sayEnglish, sayWord, stopEnglish } from "@/lib/english/speech";
 import { useSyncStatus } from "@/lib/learn/sync";
 import { canListen } from "@/lib/ox/listen";
+import { EnglishGame } from "./EnglishGames";
 import { EnglishPic } from "./EnglishPic";
 import { CARD, ListenButtons, MAIN_BUTTON, StepBar, SUB_BUTTON } from "./EnglishParts";
 import { EnglishQuiz, KnowCheck } from "./EnglishQuiz";
@@ -16,17 +19,20 @@ import { BlendCards, SentenceBuild, SoundCards, SoundCheck } from "./Phonics";
 import { TodayPoints } from "./RewardPanel";
 import { SayIt } from "./SayIt";
 
-type Step = "start" | "mic" | "review" | "meet" | "cards" | "check" | "sounds" | "find" | "blend" | "read" | "again" | "sentence" | "build" | "end";
+type Step = "start" | "mic" | "review" | "meet" | "cards" | "check" | "sounds" | "find" | "blend" | "read" | "again" | "game" | "sentence" | "build" | "end" | "redoCards" | "redoCheck";
 
 /** 계정 기록을 기다리는 최대 시간. 인터넷이 느려도 시작할 수 있게 한다. */
 const SYNC_WAIT_MS = 4000;
 
 /** 문장 만들기에 쓸 문장 수 */
 const BUILD_MAX = 2;
+/** 다시 하기에서 말하는 문장 수 */
+const REDO_SENTENCES = 5;
 
 /**
- * 오늘의 학습. 1단계: 복습 → 새 단어 만나기 → 카드 → 확인 놀이 → 문장 말하기.
- * 2단계: 복습 → 새 소리 → 소리 찾기 → 소리 합쳐 읽기 → 확인 놀이 → 문장 말하기 → 문장 만들기. 새것도 복습도 없는 날은 다시 읽기.
+ * 오늘의 학습. 1단계: 복습 → 새 단어 만나기 → 카드 → 확인 놀이 → 1분 게임 → 문장 말하기.
+ * 2단계: 복습 → 새 소리 → 소리 찾기 → 소리 합쳐 읽기 → 확인 놀이 → 1분 게임 → 문장 말하기 → 문장 만들기. 새것도 복습도 없는 날은 다시 읽기.
+ * 다시 하기: 마친 날에 오늘 단어로 카드 → 확인 놀이 → 게임 → 문장을 연습한다. 진도·별·완료 점수는 바뀌지 않는다.
  * 답할 때마다 저장되어 중간에 멈춰도 이어진다.
  */
 export function EnglishSession() {
@@ -38,6 +44,10 @@ export function EnglishSession() {
   const [known, setKnown] = useState<EnglishWord[]>([]);
   const [taught, setTaught] = useState<EnglishWord[]>([]);
   const [sentences, setSentences] = useState<EnglishWord[]>([]);
+  const [game, setGame] = useState<GameInfo | null>(null);
+  /** 다시 하기로 연습하는 단어. null이면 진짜 학습 */
+  const [redo, setRedo] = useState<EnglishWord[] | null>(null);
+  const [redoCount, setRedoCount] = useState(0);
 
   useEffect(() => {
     const t = setTimeout(() => setWaited(true), SYNC_WAIT_MS);
@@ -53,15 +63,25 @@ export function EnglishSession() {
     window.scrollTo({ top: 0 });
   };
   const finish = () => {
-    saveDone();
-    logLearned();
+    if (!redo) {
+      saveDone();
+      logLearned();
+    }
     go("end");
+  };
+  const afterGame = (words: EnglishWord[]) => {
+    if (words.length) return go("sentence");
+    finish();
   };
   const toSentence = (newWords: EnglishWord[], reviewed: EnglishWord[]) => {
     const words = sentenceWords(newWords, reviewed, readEnglish());
     setSentences(words);
-    if (words.length) return go("sentence");
-    finish();
+    // 멈췄다가 이어 하는 날에는 게임을 다시 하지 않는다.
+    const day = dayNumber();
+    const next = midPlayed(readGamePlays(), day) ? null : gameOfDay(readEnglish(), day);
+    setGame(next);
+    if (next) return go("game");
+    afterGame(words);
   };
   const toNew = (p: DayPlan) => {
     if (p.fresh.length) return go("meet");
@@ -72,6 +92,18 @@ export function EnglishSession() {
     }
     if (p.again.length) return go("again");
     toSentence([], p.review);
+  };
+  const beginRedo = () => {
+    const s = readEnglish();
+    const day = dayNumber();
+    const words = redoWords(s, day);
+    setPlan(planDay(s, day));
+    setRedo(words);
+    setSentences(words.slice(0, REDO_SENTENCES));
+    // 할 때마다 다른 게임이 나오게 한다.
+    setGame(gameOfDay(s, day + redoCount + 1));
+    setRedoCount(redoCount + 1);
+    go("redoCards");
   };
   const begin = () => {
     const p = planDay(readEnglish(), dayNumber());
@@ -87,7 +119,9 @@ export function EnglishSession() {
         <div className={`flex flex-col items-center gap-4 text-center ${CARD}`}>
           <span className="text-6xl" aria-hidden="true">🌙</span>
           <p className="text-lg font-bold text-[var(--ink)]">오늘의 학습을 다 했어요!</p>
-          <Link href="/english/words" className={MAIN_BUTTON}>단어장 보기</Link>
+          <Link href="/english/play" className={MAIN_BUTTON}>🎮 놀이방 가기</Link>
+          <button type="button" onClick={beginRedo} className={SUB_BUTTON}>🔄 오늘 배운 것 다시 하기</button>
+          <Link href="/english/words" className={SUB_BUTTON}>단어장 보기</Link>
         </div>
       );
     }
@@ -105,6 +139,7 @@ export function EnglishSession() {
           )}
           {p.again.length > 0 && <li>📖 배운 단어 다시 읽기 {p.again.length}개</li>}
           {p.backlog && <li className="text-[15px] text-[var(--ink-soft)]">복습할 단어가 많아서 오늘은 새것을 쉬어요.</li>}
+          <li>🎮 1분 게임</li>
           <li>💬 문장 따라 말하기</li>
         </ul>
         <p className="text-sm text-[var(--ink-soft)]">🔊 소리가 나와요. 소리를 켜 주세요.</p>
@@ -136,6 +171,18 @@ export function EnglishSession() {
   if (!plan) return null;
   const mic = state.mic === 1;
 
+  if (redo && step === "redoCards") return <SayCards key={`redo${redoCount}`} title="다시 하기" words={redo} mic={mic} onDone={() => go("redoCheck")} />;
+  if (redo && step === "redoCheck") {
+    return (
+      <EnglishQuiz
+        key={`redo${redoCount}`}
+        title="확인 놀이"
+        items={shuffle(redo).map((word) => ({ word, kind: isRead(word) ? "read" : "pic" }))}
+        onFirst={() => {}}
+        onDone={() => (game ? go("game") : afterGame(sentences))}
+      />
+    );
+  }
   if (step === "review") {
     return (
       <EnglishQuiz
@@ -196,6 +243,7 @@ export function EnglishSession() {
       />
     );
   }
+  if (step === "game" && game) return <EnglishGame game={game} mid practice={redo !== null} onExit={() => afterGame(sentences)} />;
   if (step === "build") return <SentenceBuild words={sentences.slice(0, BUILD_MAX)} onDone={finish} />;
   if (step === "sentence") {
     return (
@@ -210,17 +258,17 @@ export function EnglishSession() {
     );
   }
 
-  const met = [...taught, ...known];
+  const met = redo ?? [...taught, ...known];
   return (
     <div className="flex flex-col gap-4">
       <div className={`flex flex-col items-center gap-3 text-center ${CARD}`}>
         <span className="text-6xl" aria-hidden="true">🏆</span>
-        <p className="font-display text-2xl font-bold text-[var(--ink)]">오늘의 학습 끝!</p>
+        <p className="font-display text-2xl font-bold text-[var(--ink)]">{redo ? "다시 하기 끝!" : "오늘의 학습 끝!"}</p>
         <p className="text-[var(--ink-soft)]">
-          {[plan.review.length && `복습 ${plan.review.length}개`, taught.length && `새 단어 ${taught.length}개`, known.length && `알고 있던 단어 ${known.length}개`, plan.again.length && `다시 읽은 단어 ${plan.again.length}개`].filter(Boolean).join(" · ")}
+          {redo ? `${redo.length}개를 한 번 더 연습했어요` : [plan.review.length && `복습 ${plan.review.length}개`, taught.length && `새 단어 ${taught.length}개`, known.length && `알고 있던 단어 ${known.length}개`, plan.again.length && `다시 읽은 단어 ${plan.again.length}개`].filter(Boolean).join(" · ")}
         </p>
       </div>
-      <TodayPoints />
+      {!redo && <TodayPoints />}
       {met.length > 0 && (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {met.map((w) => (
@@ -231,7 +279,9 @@ export function EnglishSession() {
           ))}
         </div>
       )}
-      <Link href="/english" className={`text-center ${MAIN_BUTTON}`}>영어 홈으로</Link>
+      <Link href="/english/play" className={`text-center ${MAIN_BUTTON}`}>🎮 놀이방 가기</Link>
+      <button type="button" onClick={beginRedo} className={SUB_BUTTON}>🔄 오늘 배운 것 다시 하기</button>
+      <Link href="/english" className={`text-center ${SUB_BUTTON}`}>영어 홈으로</Link>
     </div>
   );
 }
