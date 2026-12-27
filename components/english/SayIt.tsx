@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { EnglishWord } from "@/content/english/words";
+import { logSay } from "@/lib/english/activity";
 import { judgeSentence, judgeWord } from "@/lib/english/judge";
 import { canRecord, canRecordWhileListening, startRecording, type Recording } from "@/lib/english/record";
 import { playClip, stopEnglish } from "@/lib/english/speech";
@@ -38,6 +39,9 @@ export function SayIt({ word, sentence = false, mic, onNext }: { word: EnglishWo
   /** 말하기·녹음을 새로 시작하거나 카드를 떠나면 바뀐다. 늦게 온 결과를 버리는 데 쓴다. */
   const turn = useRef(0);
 
+  /** 말하기 점수: 카드마다 한 번, 맞고 틀림과 관계없이 */
+  const said = () => logSay(`${sentence ? "s" : "w"}:${word.id}`);
+
   const quit = useCallback(() => {
     turn.current++;
     clearTimeout(timer.current);
@@ -59,6 +63,7 @@ export function SayIt({ word, sentence = false, mic, onNext }: { word: EnglishWo
     if (now !== turn.current) return;
     setRecording(false);
     if (!blob) return;
+    said();
     const url = URL.createObjectURL(blob);
     setClip(url);
     if (play) playClip(url);
@@ -102,6 +107,7 @@ export function SayIt({ word, sentence = false, mic, onNext }: { word: EnglishWo
       "en-US",
       (heard) => {
         setListening(false);
+        said();
         void keepClip(false);
         const result = sentence ? judgeSentence(heard, word) : judgeWord(heard, word);
         if (result === "good") {
@@ -176,7 +182,11 @@ export function SayIt({ word, sentence = false, mic, onNext }: { word: EnglishWo
               또 말하기
             </button>
           )}
-          <button type="button" onClick={next} className={`flex-1 ${MAIN_BUTTON}`}>
+          <button type="button" onClick={() => {
+              if (!useMic) said();
+              next();
+            }}
+            className={`flex-1 ${MAIN_BUTTON}`}>
             {useMic ? "다음 →" : "말했어요 →"}
           </button>
         </div>

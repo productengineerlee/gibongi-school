@@ -74,7 +74,7 @@ export async function loadOverview(gate: Gate, child: Child) {
 
   return {
     learn,
-    ox: { balance: balance.balance, earned: balance.earned, last: rounds[0] ?? null },
+    ox: { balance: balance.balance, earned: balance.earned, english: balance.english, last: rounds[0] ?? null },
     tutor: { progress: week?.progress ?? null, summary: week && templateSummary(week) },
     days,
   };

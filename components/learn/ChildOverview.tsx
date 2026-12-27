@@ -64,9 +64,12 @@ export function ChildOverview({ childId, data }: { childId: string; data: Overvi
           </div>
         </Card>
 
-        <Card title="O,X퀴즈" value={`${ox.balance}점`}>
+        <Card title="점수와 O,X퀴즈" value={`${ox.balance}점`}>
           <p className={SOFT}>
-            {ox.last ? `지금까지 ${ox.earned}점을 모았어요. 마지막 도전은 ${ox.last.question_ids.length}문제 중 ${ox.last.correct ?? 0}개를 맞혔어요.` : "아직 끝낸 도전이 없어요."}
+            지금까지 {ox.earned}점을 모았어요 (O,X 퀴즈 {ox.earned - ox.english}점 + 영어 {ox.english}점).
+          </p>
+          <p className={SOFT}>
+            {ox.last ? `마지막 도전은 ${ox.last.question_ids.length}문제 중 ${ox.last.correct ?? 0}개를 맞혔어요.` : "아직 끝낸 도전이 없어요."}
           </p>
           <Link href="/ox/parent" className={LINK}>
             문제별 답과 이유 →
@@ -125,6 +128,9 @@ export function ChildOverview({ childId, data }: { childId: string; data: Overvi
             </Card>
 
             <Card title="어린이 영어" value={`배운 단어 ${learn.english.met}/${learn.english.total}`}>
+              <Link href="/english/parent" className={LINK}>
+                출석과 자주 틀리는 단어 →
+              </Link>
               {learn.english.met === 0 ? (
                 <p className={SOFT}>아직 배운 단어가 없어요.</p>
               ) : (

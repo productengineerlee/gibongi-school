@@ -40,7 +40,7 @@ export default async function OxParentPage() {
       {perChild.map(({ child, bal, coupons, rounds, answers }) => (
         <Panel key={child.id} title={`${child.nickname} · 지금 ${bal.balance}점`}>
           <p className="text-sm text-[var(--ink-soft)]">
-            모은 점수 {bal.earned}점 · 쓴 쿠폰 {bal.spent}점
+            모은 점수 {bal.earned}점 (O,X 퀴즈 {bal.earned - bal.english}점 + 영어 {bal.english}점) · 쓴 쿠폰 {bal.spent}점
           </p>
           {coupons.length > 0 && (
             <div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { ENGLISH_TOPICS, ENGLISH_WORDS } from "@/content/english/words";
 import { dayNumber, MASTERED, planDay } from "@/lib/english/plan";
 import { saveMic, useEnglish } from "@/lib/english/progress";
@@ -9,7 +9,7 @@ import { canListen } from "@/lib/ox/listen";
 import { CARD, MAIN_BUTTON, useEnglishVoice } from "./EnglishParts";
 
 /** 어린이 영어 홈: 오늘의 학습, 진도, 말하기 켜기 */
-export function EnglishHome() {
+export function EnglishHome({ rewards }: { rewards?: ReactNode }) {
   const s = useEnglish();
   const voice = useEnglishVoice();
   const micReady = useSyncExternalStore(() => () => {}, canListen, () => false);
@@ -44,6 +44,8 @@ export function EnglishHome() {
           </>
         )}
       </section>
+
+      {rewards}
 
       <section className={`flex flex-col gap-4 ${CARD}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">

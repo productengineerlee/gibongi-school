@@ -1,8 +1,9 @@
 /**
  * 어린이 영어 검사: node scripts/check-english.mjs
- * 단어 데이터, 복습 간격, 하루 분량, 따라 말하기 판정, 연동 항목 모양을 본다.
+ * 단어 데이터, 복습 간격, 하루 분량, 따라 말하기 판정, 연동 항목 모양, 출석과 점수를 본다.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() }, jsx: { runtime: "automatic" } });
@@ -103,5 +104,21 @@ assert.ok(validItem("eng/today", [20815, 5, 10, 1]));
 assert.ok(validItem("eng/mic", 0));
 for (const [k, v] of [["eng/word/cat", [0, 1, 0]], ["eng/word/cat", [6, 1, 0]], ["eng/word/cat", [1, 1]], ["eng/word/Cat", [1, 1, 0]], ["eng/word/cat", 1], ["eng/today", [1, 1, 1, 2]], ["eng/mic", 2], ["eng/x", 1]])
   assert.ok(!validItem(k, v), `${k} ${JSON.stringify(v)}`);
+
+// ── 출석과 점수 ──
+const R = await jiti.import("../lib/english/rewards.ts");
+const day = (o) => ({ day: 1, seconds: 0, says: 0, learned: false, reviewed: false, ...o });
+assert.equal(R.DAY_MAX, 50);
+assert.equal(R.pointsOf(day({})).total, 0);
+assert.equal(R.pointsOf(day({ seconds: 599, says: 3 })).total, 3);
+assert.equal(R.pointsOf(day({ seconds: 600 })).total, 10);
+assert.equal(R.pointsOf(day({ learned: true, reviewed: true, says: 30, seconds: 3000 })).total, 50);
+// 2026-12-28은 월요일, 2027-01-03은 일요일
+const mon = P.dayNumber(Date.UTC(2026, 11, 28));
+assert.deepEqual([0, 3, 6, 7].map((n) => R.weekStart(mon + n) - mon), [0, 0, 0, 7]);
+assert.deepEqual(R.parseDays([{ day: 5, seconds: 9, says: ["w:cat", "x", 1], learned: 1 }, { day: -1, seconds: 1 }, null]), [{ day: 5, seconds: 9, says: ["w:cat"], learned: false, reviewed: false }]);
+// SQL의 숫자가 코드와 같은지
+const sql = readFileSync("supabase/tutor/15_english_days.sql", "utf8");
+for (const part of [`learned then ${R.POINTS.learned} `, `reviewed then ${R.POINTS.reviewed} `, `cardinality(says), ${R.POINTS.sayMax})`, `active_seconds >= ${R.ATTEND_SECONDS} or learned then ${R.POINTS.attended} `]) assert.ok(sql.includes(part), part);
 
 console.log("어린이 영어 검사 통과");

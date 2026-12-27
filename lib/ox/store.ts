@@ -90,15 +90,20 @@ export function checkPin(email: string, pin: string, stored: string | null): boo
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** 아이 점수: 끝낸 도전에서 얻은 점수 합 − 쓴 쿠폰 */
-export async function loadBalance(gate: Gate, childId: string): Promise<{ earned: number; spent: number; balance: number }> {
-  const [rounds, coupons] = await Promise.all([
+/**
+ * 아이 점수: O,X 퀴즈에서 얻은 점수 + 어린이 영어 점수(english) − 쓴 쿠폰.
+ * 영어 점수를 읽지 못하면(표가 아직 없음 등) 0으로 본다.
+ */
+export async function loadBalance(gate: Gate, childId: string): Promise<{ earned: number; english: number; spent: number; balance: number }> {
+  const [rounds, coupons, days] = await Promise.all([
     gate.supabase.from("ox_rounds").select("added_points").eq("parent_email", gate.email).eq("child_id", childId).not("finished_at", "is", null),
     gate.supabase.from("ox_coupons").select("cost").eq("parent_email", gate.email).eq("child_id", childId),
+    gate.supabase.from("english_days").select("points").eq("parent_email", gate.email).eq("child_id", childId),
   ]);
-  const earned = ((rounds.data ?? []) as { added_points: number }[]).reduce((n, r) => n + r.added_points, 0);
+  const english = ((days.data ?? []) as { points: number }[]).reduce((n, r) => n + r.points, 0);
+  const earned = ((rounds.data ?? []) as { added_points: number }[]).reduce((n, r) => n + r.added_points, english);
   const spent = ((coupons.data ?? []) as { cost: number }[]).reduce((n, r) => n + r.cost, 0);
-  return { earned, spent, balance: earned - spent };
+  return { earned, english, spent, balance: earned - spent };
 }
 
 export async function loadHistory(gate: Gate, childId: string): Promise<Map<number, SeenInfo>> {

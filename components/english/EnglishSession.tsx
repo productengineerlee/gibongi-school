@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { EnglishWord } from "@/content/english/words";
+import { logLearned, logReviewed } from "@/lib/english/activity";
 import { dayNumber, planDay, sentenceWords, shuffle, type DayPlan } from "@/lib/english/plan";
 import { readEnglish, saveDone, saveFirst, saveMic, saveReview, useEnglish } from "@/lib/english/progress";
 import { sayEnglish, sayWord, stopEnglish } from "@/lib/english/speech";
@@ -11,6 +12,7 @@ import { canListen } from "@/lib/ox/listen";
 import { EnglishPic } from "./EnglishPic";
 import { CARD, ListenButtons, MAIN_BUTTON, StepBar, SUB_BUTTON } from "./EnglishParts";
 import { EnglishQuiz, KnowCheck } from "./EnglishQuiz";
+import { TodayPoints } from "./RewardPanel";
 import { SayIt } from "./SayIt";
 
 type Step = "start" | "mic" | "review" | "meet" | "cards" | "check" | "sentence" | "end";
@@ -42,12 +44,16 @@ export function EnglishSession() {
     setStep(next);
     window.scrollTo({ top: 0 });
   };
+  const finish = () => {
+    saveDone();
+    logLearned();
+    go("end");
+  };
   const toSentence = (newWords: EnglishWord[], reviewed: EnglishWord[]) => {
     const words = sentenceWords(newWords, reviewed, readEnglish());
     setSentences(words);
     if (words.length) return go("sentence");
-    saveDone();
-    go("end");
+    finish();
   };
   const toNew = (p: DayPlan) => (p.fresh.length ? go("meet") : toSentence([], p.review));
   const begin = () => {
@@ -113,7 +119,10 @@ export function EnglishSession() {
         title="복습"
         items={plan.review.map((word) => ({ word, kind: state.words[word.id]?.[0] % 2 ? "pic" : "sound" }))}
         onFirst={saveReview}
-        onDone={() => toNew(plan)}
+        onDone={() => {
+          logReviewed();
+          toNew(plan);
+        }}
       />
     );
   }
@@ -142,10 +151,7 @@ export function EnglishSession() {
         words={sentences}
         sentence
         mic={mic}
-        onDone={() => {
-          saveDone();
-          go("end");
-        }}
+        onDone={finish}
       />
     );
   }
@@ -160,6 +166,7 @@ export function EnglishSession() {
           {[plan.review.length && `복습 ${plan.review.length}개`, taught.length && `새 단어 ${taught.length}개`, known.length && `알고 있던 단어 ${known.length}개`].filter(Boolean).join(" · ")}
         </p>
       </div>
+      <TodayPoints />
       {met.length > 0 && (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {met.map((w) => (
