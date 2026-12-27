@@ -341,7 +341,7 @@ export const BANK_1: Record<string, Bank> = {
           wrong: `"${josa(a, "과", "와")} ${josa(n - a + 1, "으로", "로")} 갈랐어."`,
           check: `두 묶음을 다시 모아서 ${josa(n, "이", "가")} 되는지 세어 봐.`,
           revealRight: `${josa(a, "과", "와")} ${josa(n - a, "을", "를")} 모으면 ${n}. 자룡이 말이 맞아.`,
-          revealWrong: `${josa(a, "과", "와")} ${josa(n - a + 1, "을", "를")} 모으면 ${n + 1}이 돼. 갈라도 모두 ${n}개여야 하니까 ${josa(a, "과", "와")} ${n - a}야.`,
+          revealWrong: `${josa(a, "과", "와")} ${josa(n - a + 1, "을", "를")} 모으면 ${josa(n + 1, "이", "가")} 돼. 갈라도 모두 ${n}개여야 하니까 ${josa(a, "과", "와")} ${josa(n - a, "이야", "야")}.`,
         });
       },
     ],
@@ -1654,7 +1654,7 @@ export const BANK_1: Record<string, Bank> = {
             `묶음이 하나 줄고, 낱개는 가장 큰 한 자리 수가 돼.`,
             "묶음 수와 낱개 수를 차례로 써.",
           ],
-          reveal: `${n}에서 1 작은 수는 묶음 하나를 풀어서 ${n - 1}이야.`,
+          reveal: `${n}에서 1 작은 수는 묶음 하나를 풀어서 ${josa(n - 1, "이야", "야")}.`,
         };
       }
       const n = lv === 1 ? twoDigit(r, 11, 48).n : int(r, 1, 4) * 10 + 9;
@@ -1675,7 +1675,7 @@ export const BANK_1: Record<string, Bank> = {
           "낱개 자리가 9였다면, 다음은 묶음이 하나 늘고 낱개는 0이 돼.",
           "묶음 수와 낱개 수를 두 자리로 써.",
         ],
-        reveal: `${n}보다 1 큰 수는 ${n + 1}이야.`,
+        reveal: `${n}보다 1 큰 수는 ${josa(n + 1, "이야", "야")}.`,
       };
     },
     story: (r, lv): Draft => {
@@ -1729,7 +1729,7 @@ export const BANK_1: Record<string, Bank> = {
           wrong: `"${t}10이야."`,
           check: "낱개가 10이 되면 어떻게 되는지 생각해 봐.",
           revealRight: `낱개가 10이 되면 묶음이 하나 늘어. ${n} 다음은 ${n + 1}. 자룡이 말이 맞아.`,
-          revealWrong: `낱개 10개는 묶음 하나가 돼. ${n} 다음은 ${n + 1}이야.`,
+          revealWrong: `낱개 10개는 묶음 하나가 돼. ${n} 다음은 ${josa(n + 1, "이야", "야")}.`,
         });
       },
     ],

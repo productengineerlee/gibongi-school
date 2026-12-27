@@ -608,7 +608,7 @@ export const BANK_4A: Record<string, Bank> = {
           wrong: `"8 × ${b} = ${josa(6 * b, "이야", "야")}."`,
           check: "4 × 몇을 두 번 더해서 확인해 봐.",
           revealRight: `4 × ${b} = ${4 * b}, 두 번 더하면 ${8 * b}. 자룡이 말이 맞아.`,
-          revealWrong: `${josa(6 * b, "은", "는")} 6 × ${b}야. 8 × ${b} = ${josa(8 * b, "이야", "야")}.`,
+          revealWrong: `${josa(6 * b, "은", "는")} 6 × ${josa(b, "이야", "야")}. 8 × ${b} = ${josa(8 * b, "이야", "야")}.`,
         });
       },
     ],

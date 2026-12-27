@@ -90,7 +90,7 @@ export const CHALLENGES: Record<string, ChallengeGen[]> = {
         choices: null,
         answer: String(n - k),
         traps: {},
-        hints: ["괜찮아, 다시 생각해 보자. 지금 있는 것부터 세어 볼까?", `지금 있는 ${k}개 다음부터 ${n}이 될 때까지 손가락을 펴며 이어 세어 봐.`],
+        hints: ["괜찮아, 다시 생각해 보자. 지금 있는 것부터 세어 볼까?", `지금 있는 ${k}개 다음부터 ${josa(n, "이", "가")} 될 때까지 손가락을 펴며 이어 세어 봐.`],
         reveal: `${k}개에서 ${n}까지 이어 세면 ${n - k}개를 더 놓아야 해.`,
       };
     },
@@ -156,7 +156,7 @@ export const CHALLENGES: Record<string, ChallengeGen[]> = {
         answer: String(a + 2),
         traps: {},
         hints: ["괜찮아, 한 걸음씩 가 보자. 먼저 하나 더 큰 수를 떠올려 봐.", "하나 더 큰 수를 찾았으면, 거기서 한 번 더 다음 수로 가 봐."],
-        reveal: `${a}보다 하나 더 큰 수는 ${a + 1}, 그 다음 수는 ${a + 2}야.`,
+        reveal: `${a}보다 하나 더 큰 수는 ${a + 1}, 그 다음 수는 ${josa(a + 2, "이야", "야")}.`,
       };
     },
   ],
@@ -251,7 +251,7 @@ export const CHALLENGES: Record<string, ChallengeGen[]> = {
         answer: String(ans),
         traps: {},
         hints: ["괜찮아, 두 수씩 먼저 비교해 볼까?", `1부터 세어 갈 때 ${big ? "가장 나중에" : "가장 먼저"} 나오는 수를 찾아봐.`],
-        reveal: `1부터 세면 ${[...nums].sort((x, y) => x - y).join(", ")} 순서로 나와. 가장 ${big ? "큰" : "작은"} 수는 ${ans}야.`,
+        reveal: `1부터 세면 ${[...nums].sort((x, y) => x - y).join(", ")} 순서로 나와. 가장 ${big ? "큰" : "작은"} 수는 ${josa(ans, "이야", "야")}.`,
       };
     },
   ],
@@ -534,7 +534,7 @@ export const CHALLENGES: Record<string, ChallengeGen[]> = {
         answer: String(start - 3),
         traps: {},
         hints: ["괜찮아, 수가 하나씩 작아지고 있어. 마지막 수를 다시 볼까?", "낱개가 줄어들어. 묶음이 하나 줄었으니 낱개는 큰 수부터 하나씩 내려가."],
-        reveal: `${seq.join(", ")} 다음은 ${start - 3}이야. 1씩 작아져.`,
+        reveal: `${seq.join(", ")} 다음은 ${josa(start - 3, "이야", "야")}. 1씩 작아져.`,
       };
     },
   ],
@@ -698,7 +698,7 @@ export const CHALLENGES: Record<string, ChallengeGen[]> = {
         answer: String(10 - b),
         traps: { [String(10 - a)]: "2-4-1:a" },
         hints: ["괜찮아, 다시 생각해 보자. 이번에 10이 되어야 하는 수는 어느 쪽일까?", `${b}에 몇을 더하면 10이 되는지 생각해 봐.`],
-        reveal: `${b} + ${10 - b} = 10이니까 ${josa(a, "을", "를")} ${josa(10 - b, "과", "와")} ${a - (10 - b)}로 갈라. 10 + ${a - (10 - b)} = ${a + b}. 어느 쪽을 갈라도 답은 같아.`,
+        reveal: `${b} + ${10 - b} = 10이니까 ${josa(a, "을", "를")} ${josa(10 - b, "과", "와")} ${josa(a - (10 - b), "으로", "로")} 갈라. 10 + ${a - (10 - b)} = ${a + b}. 어느 쪽을 갈라도 답은 같아.`,
       };
     },
   ],

@@ -684,7 +684,7 @@ export const BANK_2_A: Record<string, Bank> = {
             `${a} 더하기 몇이 10이었는지 떠올려 봐.`,
             "짝꿍을 쓰는 방법을 골라.",
           ],
-          reveal: `10이 되는 짝꿍을 알면 10 ${MINUS} ${josa(a, "을", "를")} 바로 알 수 있어. ${josa(a, "과", "와")} ${10 - a}가 짝꿍이야.`,
+          reveal: `10이 되는 짝꿍을 알면 10 ${MINUS} ${josa(a, "을", "를")} 바로 알 수 있어. ${josa(a, "과", "와")} ${josa(10 - a, "이", "가")} 짝꿍이야.`,
         });
       },
       (r) => {
@@ -1146,7 +1146,7 @@ export const BANK_2_B: Record<string, Bank> = {
           scene: { kind: "number_sentence", text: `${a} + ${b}` },
           say: `${a} 더하기 ${josa(b, "을", "를")} 10을 만들어 더하려면 어떻게 할까?`,
           text: `${a} + ${b}, 10을 만들려면?`,
-          good: `${josa(b, "을", "를")} ${josa(need, "과", "와")} ${b - need}로 갈라요`,
+          good: `${josa(b, "을", "를")} ${josa(need, "과", "와")} ${josa(b - need, "으로", "로")} 갈라요`,
           bad: "1부터 모두 세요",
           trap: "2-4-1:b",
           hints: [
@@ -1155,7 +1155,7 @@ export const BANK_2_B: Record<string, Bank> = {
             `${josa(b, "을", "를")} 그 수와 남은 수로 가르면 10을 만들 수 있어.`,
             "10을 만드는 방법을 골라.",
           ],
-          reveal: `${a} + ${need} = 10이니까 ${josa(b, "을", "를")} ${josa(need, "과", "와")} ${b - need}로 갈라. 10 + ${b - need} = ${a + b}.`,
+          reveal: `${a} + ${need} = 10이니까 ${josa(b, "을", "를")} ${josa(need, "과", "와")} ${josa(b - need, "으로", "로")} 갈라. 10 + ${b - need} = ${a + b}.`,
         });
       },
       (r) => {
@@ -1165,11 +1165,11 @@ export const BANK_2_B: Record<string, Bank> = {
         return mistake(r, {
           scene: { kind: "number_sentence", text: `${a} + ${b}` },
           intro: `자룡이가 ${a} + ${josa(b, "을", "를")} 10을 만들어 풀었어.`,
-          right: `"${josa(b, "을", "를")} ${josa(need, "과", "와")} ${b - need}로 갈라서, 10 + ${b - need} = ${josa(a + b, "이야", "야")}."`,
-          wrong: `"${josa(b, "을", "를")} ${josa(need, "과", "와")} ${b - need - 1}로 갈라서, 10 + ${b - need - 1} = ${josa(a + b - 1, "이야", "야")}."`,
+          right: `"${josa(b, "을", "를")} ${josa(need, "과", "와")} ${josa(b - need, "으로", "로")} 갈라서, 10 + ${b - need} = ${josa(a + b, "이야", "야")}."`,
+          wrong: `"${josa(b, "을", "를")} ${josa(need, "과", "와")} ${josa(b - need - 1, "으로", "로")} 갈라서, 10 + ${b - need - 1} = ${josa(a + b - 1, "이야", "야")}."`,
           check: "가른 두 수를 다시 모으면 처음 수가 되는지 봐.",
           revealRight: `${need} + ${b - need} = ${b}. 바르게 갈랐어. 자룡이 말이 맞아.`,
-          revealWrong: `${josa(need, "과", "와")} ${josa(b - need - 1, "을", "를")} 모으면 ${josa(b - 1, "이", "가")} 돼. ${josa(b, "은", "는")} ${josa(need, "과", "와")} ${b - need}로 갈라야 해. 답은 ${a + b}.`,
+          revealWrong: `${josa(need, "과", "와")} ${josa(b - need - 1, "을", "를")} 모으면 ${josa(b - 1, "이", "가")} 돼. ${josa(b, "은", "는")} ${josa(need, "과", "와")} ${josa(b - need, "으로", "로")} 갈라야 해. 답은 ${a + b}.`,
         });
       },
     ],

@@ -9,6 +9,7 @@ const { MATH_UNITS } = await jiti.import("../content/math/curriculum.ts");
 const { seededRand } = await jiti.import("../lib/math/kit.ts");
 const { isRight, parseNum } = await jiti.import("../lib/math/check.ts");
 const { questionSpeech, toSpeech } = await jiti.import("../lib/math/say.ts");
+const { allChallengeTemplates, makeChallengeItem } = await jiti.import("../lib/tutor/challenge-items.ts");
 const { CARD_WORDS, WORDS } = await jiti.import("../content/math/words.ts");
 const { CATALOG_8 } = await jiti.import("../lib/hanja/catalog.ts");
 const only = process.argv.slice(2);
@@ -19,6 +20,18 @@ const note = (id, what, q) => {
   if (!bad.has(k)) bad.set(k, { n: 0, q });
   bad.get(k).n++;
 };
+
+// ── 수 뒤의 조사 ── ("7야", "3로"처럼 읽는 소리와 안 맞는 것. "2이므로"처럼 줄이지 않은 말은 맞는 표기라 보지 않는다)
+const JOSA = [["이라", "라"], ["이야", "야"], ["은", "는"], ["이", "가"], ["을", "를"], ["과", "와"], ["으로", "로"], ["이에요", "예요"]];
+const JOSA_SHORT = ["고", "니까"];
+const JOSA_RE = /(?<![\d.,/])(\d[\d,]*)(이라|라|이야|야|이에요|예요|으로|로|은|는|이|가|을|를|과|와|고|니까)(?=$|[\s.,!?"')]|서|는|도)/g;
+function badJosa(s) {
+  for (const [all, num, tail] of s.matchAll(JOSA_RE)) {
+    const batchim = /[013678]$/.test(num) && !(/로$/.test(tail) && /[178]$/.test(num));
+    if (JOSA_SHORT.includes(tail) ? batchim : JOSA.find((x) => x.includes(tail))[batchim ? 0 : 1] !== tail) return all;
+  }
+  return null;
+}
 
 // ── 식 계산 (분수, 소수, 괄호) ──
 const g = (a, b) => (b ? g(b, a % b) : a);
@@ -130,6 +143,7 @@ for (const u of MATH_UNITS) {
     }
     c.cards.forEach((x, i) => {
       for (const e of checkMath(x.body)) note(`${l.id} card${i}`, `식이 틀림`, e);
+      if (badJosa(x.body)) note(`${l.id} card${i}`, "수 뒤의 조사가 틀림", `[${badJosa(x.body)}] ${x.body}`);
       if (badFrac(x.body)) note(`${l.id} card${i}`, "분수 글이 이상함", x.body);
       if (TEXT_BAD.test(x.body)) note(`${l.id} card${i}`, "글이 이상함", x.body);
     });
@@ -161,6 +175,7 @@ for (const u of MATH_UNITS) {
         if (TEXT_BAD.test(low ? q.answer : all)) note(id, "글이 이상함", all);
         if (/"[^"]*(undefined|NaN)|null/.test(JSON.stringify(q.fig ?? ""))) note(id, "그림이 이상함", JSON.stringify(q.fig).slice(0, 200));
         if (badFrac(all)) note(id, "분수 글이 이상함", all);
+        if (badJosa(all)) note(id, "수 뒤의 조사가 틀림", `[${badJosa(all)}] ${all}`);
         // 1~2학년은 자룡이가 읽어 준다: 숫자나 기호가 남으면 기기 음성이 엉뚱하게 읽는다
         if (low) for (const x of [questionSpeech(q), toSpeech(q.hint), toSpeech(q.solve)]) if (/[^가-힣 .,!?]/.test(x)) note(id, "소리로 읽을 수 없는 글자가 있음", x);
         if (q.choices) {
@@ -185,6 +200,13 @@ for (const u of MATH_UNITS) {
     });
   }
 }
+// AI 튜터 도전 문제는 조사만 본다
+for (const t of allChallengeTemplates())
+  for (let seed = 1; seed <= RUNS; seed++) {
+    const q = makeChallengeItem(t, seed * 7919);
+    const all = [q.say, q.reveal, ...q.hints, ...(q.choices ?? [])].join("\n");
+    if (badJosa(all)) note(t, "수 뒤의 조사가 틀림", `[${badJosa(all)}] ${all}`);
+  }
 // 낱말 뜻 모음: 카드 하나에만 쓰이고, 한자 음을 이으면 낱말이 되고, 8급 한자는 한자 메뉴와 훈·음이 같은지
 const placed = Object.values(CARD_WORDS).flatMap((c) => Object.values(c).flat());
 for (const id of Object.keys(CARD_WORDS)) if (!MATH_UNITS.some((u) => u.lessons.some((l) => l.id === id))) note(id, "낱말 풀이의 차시가 없음", id);
