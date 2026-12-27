@@ -1,15 +1,14 @@
 import { OxGateNotice } from "@/components/ox/OxChrome";
-import { OxPinForm, OxSensitiveForm } from "@/components/ox/OxSettingsForms";
+import { OxSensitiveForm } from "@/components/ox/OxSettingsForms";
 import { OxShape } from "@/components/ox/OxShapes";
 import { Panel, TutorHeader, TutorPage } from "@/components/tutor/TutorChrome";
 import { oxQuestions } from "@/content/ox-quiz/questions";
-import { findReward } from "@/lib/ox/game";
-import { answersForRounds, listCoupons, loadBalance, loadSettings, questionById, recentRounds } from "@/lib/ox/store";
+import { answersForRounds, loadBalance, loadSettings, questionById, recentRounds } from "@/lib/ox/store";
 import { getParent, listChildren } from "@/lib/tutor/server";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-/** O,X 퀴즈 부모 화면: 아이가 말한 이유, 점수와 쿠폰 기록, PIN, 무서운 주제 문제 켜기 */
+/** O,X 퀴즈 부모 화면: 아이가 말한 이유, 점수 기록, 무서운 주제 문제 켜기 */
 export default async function OxParentPage() {
   const gate = await getParent();
   if (!gate.ok) return <OxGateNotice reason={gate.reason} redirect="/ox/parent" />;
@@ -19,9 +18,9 @@ export default async function OxParentPage() {
 
   const perChild = await Promise.all(
     children.map(async (c) => {
-      const [bal, coupons, rounds] = await Promise.all([loadBalance(gate, c.id), listCoupons(gate, c.id), recentRounds(gate, c.id, 15)]);
+      const [bal, rounds] = await Promise.all([loadBalance(gate, c.id), recentRounds(gate, c.id, 15)]);
       const answers = await answersForRounds(gate, rounds.map((r) => r.id));
-      return { child: c, bal, coupons, rounds, answers };
+      return { child: c, bal, rounds, answers };
     }),
   );
   const sensitive = oxQuestions.filter((q) => q.sensitive).map((q) => `${q.id}. ${q.statement}`);
@@ -30,30 +29,15 @@ export default async function OxParentPage() {
     <TutorPage>
       <TutorHeader eyebrow="O,X 퀴즈" title="부모님 화면" back={{ href: "/ox", label: "O,X 퀴즈" }} lede="아이가 말하거나 고른 이유를 문제별로 볼 수 있어요. 이유는 AI가 채점하지 않아요." />
 
-      <Panel title="쿠폰 PIN">
-        <OxPinForm hasPin={settings.hasPin} />
-      </Panel>
       <Panel title="낼 문제">
         <OxSensitiveForm on={settings.showSensitive} titles={sensitive} />
       </Panel>
 
-      {perChild.map(({ child, bal, coupons, rounds, answers }) => (
+      {perChild.map(({ child, bal, rounds, answers }) => (
         <Panel key={child.id} title={`${child.nickname} · 지금 ${bal.balance}점`}>
           <p className="text-sm text-[var(--ink-soft)]">
-            모은 점수 {bal.earned}점 (O,X 퀴즈 {bal.earned - bal.english}점 + 영어 {bal.english}점) · 쓴 쿠폰 {bal.spent}점
+            모은 점수 {bal.earned}점 (O,X 퀴즈 {bal.earned - bal.english}점 + 영어 {bal.english}점){bal.spent > 0 && ` · 예전에 쓴 쿠폰 ${bal.spent}점`}
           </p>
-          {coupons.length > 0 && (
-            <div>
-              <p className="text-sm font-semibold text-[var(--ink)]">쓴 쿠폰</p>
-              <ul className="mt-1 text-sm text-[var(--ink-soft)]">
-                {coupons.map((c, i) => (
-                  <li key={i}>
-                    {fmt(c.used_at)} · {findReward(c.reward)?.label ?? c.reward} (−{c.cost}점)
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
           {rounds.length === 0 ? (
             <p className="text-sm text-[var(--ink-faint)]">아직 끝낸 도전이 없어요.</p>
           ) : (

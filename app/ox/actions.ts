@@ -2,19 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { markAttendFor } from "@/lib/attend/server";
-import { checkPassword } from "@/lib/supabase/password";
 import { getChild, getParent, isUuid } from "@/lib/tutor/server";
-import { addedPoints, findReward, newlyReached, OX_SIZES, pickQuestions, roundScore, type OxChoice } from "@/lib/ox/game";
+import { addedPoints, OX_SIZES, pickQuestions, roundScore, type OxChoice } from "@/lib/ox/game";
 import {
   answerToChoice,
-  checkPin,
   clientQuestion,
   closeRound,
   createRound,
   getRound,
-  hashPin,
   insertAnswer,
-  insertCoupon,
   loadBalance,
   loadHistory,
   loadSettings,
@@ -26,7 +22,7 @@ import {
 } from "@/lib/ox/store";
 
 /**
- * O,X 퀴즈 서버 액션. 채점·점수·쿠폰은 모두 여기서 정한다. 화면은 정답을 미리 받지 않는다.
+ * O,X 퀴즈 서버 액션. 채점과 점수는 모두 여기서 정한다. 화면은 정답을 미리 받지 않는다.
  * 아이가 말한 이유는 AI에 보내지 않고 글자로만 저장한다.
  * 놀이 중에는 revalidatePath를 하지 않는다 (화면이 다시 그려져 결과가 사라지지 않게). 페이지는 열 때마다 새로 읽는다.
  */
@@ -110,7 +106,6 @@ export type OxFinish =
       score: number;
       added: number;
       balance: number;
-      reached: { key: string; label: string; cost: number }[];
       wrong: number;
     }
   | Fail;
@@ -144,61 +139,11 @@ export async function finishOxRound(roundId: string): Promise<OxFinish> {
     score,
     added: closedNow ? added : round.added_points,
     balance,
-    reached: closedNow ? newlyReached(before, balance).map((r) => ({ key: r.key, label: r.label, cost: r.cost })) : [],
     wrong: total - correct,
   };
 }
 
-export type OxCouponResult = { ok: true; balance: number; label: string } | Fail;
-
-/** 쿠폰 쓰기: 부모님 PIN이 맞고 점수가 충분하면 점수를 깎고 기록한다 */
-export async function spendOxCoupon(childId: string, rewardKey: string, pin: string): Promise<OxCouponResult> {
-  const gate = await getParent();
-  if (!gate.ok) return fail("로그인이 필요해요.");
-  const child = isUuid(childId) ? await getChild(gate, childId) : null;
-  if (!child) return fail("아이를 찾지 못했어요.");
-  const reward = findReward(rewardKey);
-  if (!reward) return fail("보상을 찾지 못했어요.");
-
-  const { settings, pinHash } = await loadSettings(gate);
-  if (!settings.hasPin) return fail("부모님 화면에서 PIN을 먼저 정해 주세요.");
-  if (!checkPin(gate.email, pin.trim(), pinHash)) return fail("PIN이 맞지 않아요.");
-
-  const { balance } = await loadBalance(gate, child.id);
-  if (balance < reward.cost) return fail(`점수가 ${reward.cost - balance}점 모자라요.`);
-  if (!(await insertCoupon(gate, child.id, reward.key, reward.cost))) return fail("쿠폰을 쓰지 못했어요. 잠시 뒤에 다시 해 주세요.");
-  return { ok: true, balance: balance - reward.cost, label: reward.label };
-}
-
 export type OxFormState = { error: string | null; saved?: boolean };
-
-/**
- * 부모 화면: 쿠폰 PIN 정하기 (숫자 4자리).
- * 처음에는 계정 비밀번호, 바꿀 때는 지금 PIN이나 계정 비밀번호가 맞아야 한다 (아이가 로그인된 기기에서 정하지 못하게).
- */
-export async function setOxPin(_prev: OxFormState, form: FormData): Promise<OxFormState> {
-  const gate = await getParent();
-  if (!gate.ok) return { error: "로그인이 필요해요." };
-  const pin = String(form.get("pin") ?? "").trim();
-  const again = String(form.get("pin2") ?? "").trim();
-  if (!/^\d{4}$/.test(pin)) return { error: "PIN은 숫자 4자리로 정해 주세요." };
-  if (pin !== again) return { error: "두 번 적은 PIN이 서로 달라요." };
-
-  const { pinHash, tableMissing } = await loadSettings(gate);
-  // 읽지 못했을 때 PIN이 없는 것으로 보고 바꾸지 않게 멈춘다.
-  if (tableMissing) return { error: "지금은 PIN을 확인하지 못했어요. 잠시 뒤에 다시 해 주세요." };
-  const password = String(form.get("password") ?? "");
-  if (password) {
-    const check = await checkPassword(gate.email, password);
-    if (check === "wrong") return { error: "계정 비밀번호가 맞지 않아요." };
-    if (check === "limited") return { error: "너무 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요." };
-    if (check !== "ok") return { error: "비밀번호를 확인하지 못했어요. 잠시 뒤에 다시 해 주세요." };
-  } else if (!pinHash) return { error: "계정 비밀번호를 넣어 주세요." };
-  else if (!checkPin(gate.email, String(form.get("current") ?? "").trim(), pinHash)) return { error: "지금 PIN이 맞지 않아요." };
-  if (!(await saveSettings(gate, { pin_hash: hashPin(gate.email, pin) }))) return { error: "저장하지 못했어요. SQL 13을 실행했는지 확인해 주세요." };
-  revalidatePath("/ox", "layout");
-  return { error: null, saved: true };
-}
 
 /** 부모 화면: 무서운 주제 문제(귀신·죽음 등) 보이기 */
 export async function setOxSensitive(_prev: OxFormState, form: FormData): Promise<OxFormState> {

@@ -6,12 +6,10 @@ import { ENGLISH_WORDS, type EnglishWord } from "@/content/english/words";
 import { MASTERED, type WordState } from "@/lib/english/plan";
 import { attended, pointsOf, weekStart, type EnglishDay } from "@/lib/english/rewards";
 import type { TalkDay } from "@/lib/english/store";
-import { findReward } from "@/lib/ox/game";
 import { WeekStamps } from "./EnglishRewards";
 
 const SOFT = "break-keep text-sm leading-relaxed text-[var(--ink-soft)]";
 const dayLabel = (day: number) => new Date(day * 86_400_000).toLocaleDateString("ko-KR", { timeZone: "UTC", month: "numeric", day: "numeric", weekday: "short" });
-const usedLabel = (iso: string) => new Date(iso).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" });
 
 export type EnglishReportData = {
   nickname: string;
@@ -21,7 +19,6 @@ export type EnglishReportData = {
   /** 단어 진도. null이면 불러오지 못함 */
   learned: { words: Record<string, WordState>; reads: Record<string, WordState> } | null;
   points: { balance: number; earned: number; english: number; spent: number };
-  coupons: { reward: string; cost: number; used_at: string }[];
   /** 이번 주 AI 영어 친구 대화. missing: 표가 아직 없음, null: 불러오지 못함 */
   talks: TalkDay[] | "missing" | null;
   /** 부모가 아직 확인하지 않은 걱정되는 이야기 수 (AI 튜터와 함께) */
@@ -29,7 +26,7 @@ export type EnglishReportData = {
 };
 
 /** 부모 화면: 아이 한 명의 영어 출석, 단어, 점수 */
-export function EnglishReport({ nickname, today, days, learned, points, coupons, talks, flags }: EnglishReportData) {
+export function EnglishReport({ nickname, today, days, learned, points, talks, flags }: EnglishReportData) {
   const start = weekStart(today);
   const list = Array.isArray(days) ? days : [];
   const week = list.filter((d) => d.day >= start);
@@ -110,22 +107,10 @@ export function EnglishReport({ nickname, today, days, learned, points, coupons,
         </p>
       )}
 
-      <h3 className="font-bold text-[var(--ink)]">점수와 쿠폰 · 지금 {points.balance}점</h3>
+      <h3 className="font-bold text-[var(--ink)]">점수 · 지금 {points.balance}점</h3>
       <p className={SOFT}>
-        모은 점수 {points.earned}점 (O,X 퀴즈 {points.earned - points.english}점 + 영어 {points.english}점) · 쓴 쿠폰 {points.spent}점
+        모은 점수 {points.earned}점 (O,X 퀴즈 {points.earned - points.english}점 + 영어 {points.english}점){points.spent > 0 && ` · 예전에 쓴 쿠폰 ${points.spent}점`}
       </p>
-      {coupons.length > 0 && (
-        <ul className={SOFT}>
-          {coupons.slice(0, 10).map((c, i) => (
-            <li key={i}>
-              {usedLabel(c.used_at)} · {findReward(c.reward)?.label ?? c.reward} (−{c.cost}점)
-            </li>
-          ))}
-        </ul>
-      )}
-      <Link href="/ox/parent" className="w-fit text-sm font-semibold text-[var(--composite)] hover:underline">
-        쿠폰 PIN 정하기 →
-      </Link>
     </Panel>
   );
 }

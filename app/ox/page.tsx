@@ -16,7 +16,7 @@ export default async function OxPickPage() {
 
   return (
     <TutorPage>
-      <TutorHeader eyebrow="O,X 퀴즈" title={children.length ? "누가 O,X 퀴즈에 도전할까?" : "O,X 퀴즈 도전"} lede="맞다(O), 틀리다(X), 맞을 수도 틀릴 수도(세모)! 답을 고르고 이유를 말하면 점수를 모아 보상을 받아요. 초등영어에서 받은 점수도 함께 쌓여요." />
+      <TutorHeader eyebrow="O,X 퀴즈" title={children.length ? "누가 O,X 퀴즈에 도전할까?" : "O,X 퀴즈 도전"} lede="맞다(O), 틀리다(X), 맞을 수도 틀릴 수도(세모)! 답을 고르고 이유를 말하면 점수가 쌓여요. 초등영어에서 받은 점수도 함께 쌓여요." />
       {children.length > 0 ? (
         <div className="grid gap-3 sm:grid-cols-2">
           {children.map((c, i) => (
@@ -43,7 +43,7 @@ export default async function OxPickPage() {
       )}
       <p className="text-sm text-[var(--ink-faint)]">
         <Link href="/ox/parent" className="text-[var(--composite)] hover:underline">
-          부모님 화면 (아이가 말한 이유·쿠폰·PIN·문제 설정)
+          부모님 화면 (아이가 말한 이유·점수·문제 설정)
         </Link>
       </p>
     </TutorPage>

@@ -1,4 +1,3 @@
-import { scryptSync, timingSafeEqual } from "node:crypto";
 import { oxQuestions, type OxAnswer, type OxQuestion } from "@/content/ox-quiz/questions";
 import { oxReasons, OX_REASON_UNSURE } from "@/content/ox-quiz/reasons";
 import type { getParent } from "@/lib/tutor/server";
@@ -14,7 +13,7 @@ export type Gate = Extract<Awaited<ReturnType<typeof getParent>>, { ok: true }>;
 /** 화면에 보내는 문제 (정답·해설 없음) */
 export type OxClientQuestion = { id: number; statement: string; image: string | null; reasons: string[] };
 
-export type OxSettings = { hasPin: boolean; showSensitive: boolean };
+export type OxSettings = { showSensitive: boolean };
 
 export type OxRoundRow = {
   id: string;
@@ -64,34 +63,23 @@ export function questionPool(showSensitive: boolean): number[] {
   return oxQuestions.filter((q) => showSensitive || !q.sensitive).map((q) => q.id);
 }
 
-export async function loadSettings(gate: Gate): Promise<{ settings: OxSettings; pinHash: string | null; tableMissing: boolean }> {
-  const { data, error } = await gate.supabase.from("ox_settings").select("pin_hash, show_sensitive").eq("parent_email", gate.email).maybeSingle();
-  if (error) return { settings: { hasPin: false, showSensitive: false }, pinHash: null, tableMissing: true };
-  const row = data as { pin_hash: string | null; show_sensitive: boolean } | null;
-  return { settings: { hasPin: Boolean(row?.pin_hash), showSensitive: row?.show_sensitive ?? false }, pinHash: row?.pin_hash ?? null, tableMissing: false };
+export async function loadSettings(gate: Gate): Promise<{ settings: OxSettings; tableMissing: boolean }> {
+  const { data, error } = await gate.supabase.from("ox_settings").select("show_sensitive").eq("parent_email", gate.email).maybeSingle();
+  if (error) return { settings: { showSensitive: false }, tableMissing: true };
+  const row = data as { show_sensitive: boolean } | null;
+  return { settings: { showSensitive: row?.show_sensitive ?? false }, tableMissing: false };
 }
 
-export async function saveSettings(gate: Gate, patch: { pin_hash?: string; show_sensitive?: boolean }): Promise<boolean> {
+export async function saveSettings(gate: Gate, patch: { show_sensitive: boolean }): Promise<boolean> {
   const { error } = await gate.supabase
     .from("ox_settings")
     .upsert({ parent_email: gate.email, ...patch, updated_at: new Date().toISOString() }, { onConflict: "parent_email" });
   return !error;
 }
 
-/** PIN은 해시만 저장한다 (부모 이메일을 소금으로) */
-export function hashPin(email: string, pin: string): string {
-  return scryptSync(pin, `ox:${email}`, 32).toString("hex");
-}
-
-export function checkPin(email: string, pin: string, stored: string | null): boolean {
-  if (!stored || !/^\d{4}$/.test(pin)) return false;
-  const a = Buffer.from(hashPin(email, pin), "hex");
-  const b = Buffer.from(stored, "hex");
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 /**
- * 아이 점수: O,X 퀴즈에서 얻은 점수 + 초등영어 점수(english) − 쓴 쿠폰.
+ * 아이 점수: O,X 퀴즈에서 얻은 점수 + 초등영어 점수(english) − 예전에 쓴 쿠폰.
+ * 쿠폰·보상·PIN 기능은 없앴다 (나중에 다시 설계). 이미 쓴 쿠폰만큼은 계속 빼서 점수가 갑자기 늘지 않게 한다.
  * 영어 점수를 읽지 못하면(표가 아직 없음 등) 0으로 본다.
  */
 export async function loadBalance(gate: Gate, childId: string): Promise<{ earned: number; english: number; spent: number; balance: number }> {
@@ -156,24 +144,6 @@ export async function closeRound(gate: Gate, roundId: string, result: { correct:
     .is("finished_at", null)
     .select("id");
   return Boolean(data && data.length);
-}
-
-export async function insertCoupon(gate: Gate, childId: string, reward: string, cost: number): Promise<boolean> {
-  const { error } = await gate.supabase.from("ox_coupons").insert({ parent_email: gate.email, child_id: childId, reward, cost });
-  return !error;
-}
-
-export type OxCouponRow = { reward: string; cost: number; used_at: string };
-
-export async function listCoupons(gate: Gate, childId: string): Promise<OxCouponRow[]> {
-  const { data } = await gate.supabase
-    .from("ox_coupons")
-    .select("reward, cost, used_at")
-    .eq("parent_email", gate.email)
-    .eq("child_id", childId)
-    .order("used_at", { ascending: false })
-    .limit(50);
-  return (data ?? []) as OxCouponRow[];
 }
 
 export async function recentRounds(gate: Gate, childId: string, limit = 20): Promise<OxRoundRow[]> {

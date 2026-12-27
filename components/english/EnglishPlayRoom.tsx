@@ -45,7 +45,7 @@ export function EnglishPlayRoom() {
           </button>
         );
       })}
-      <p className="break-keep text-sm text-[var(--ink-soft)]">별은 이 기기에만 저장돼요. 쿠폰 점수와는 달라요.</p>
+      <p className="break-keep text-sm text-[var(--ink-soft)]">별은 이 기기에만 저장돼요. 영어 점수와는 달라요.</p>
     </div>
   );
 }

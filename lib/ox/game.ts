@@ -1,5 +1,5 @@
 /**
- * O,X 퀴즈 규칙: 도전 크기와 보너스, 점수 계산, 보상, 문제 고르기.
+ * O,X 퀴즈 규칙: 도전 크기와 보너스, 점수 계산, 문제 고르기.
  * 화면과 서버가 함께 쓴다. 정답은 여기 없다 (content/ox-quiz/questions.ts는 서버에서만 읽는다).
  */
 
@@ -11,14 +11,6 @@ export const OX_SIZES = [
   { size: 20, mult: 1.2 },
   { size: 30, mult: 1.5 },
 ] as const;
-
-export const OX_REWARDS = [
-  { key: "pogo10", cost: 300, label: "포켓몬고 10분 게임하기" },
-  { key: "movie", cost: 500, label: "포켓몬 영화 1편 보기" },
-  { key: "wish", cost: 1000, label: "소원 1개 들어주기" },
-] as const;
-
-export type OxRewardKey = (typeof OX_REWARDS)[number]["key"];
 
 export function sizeMult(size: number): number {
   return OX_SIZES.find((s) => s.size === size)?.mult ?? 1;
@@ -37,20 +29,6 @@ export function roundScore(correct: number, total: number): number {
 /** 누적에 더할 점수: 100점 환산 점수 × 도전 크기 보너스 (10문제 ×1, 20문제 ×1.2, 30문제 ×1.5) */
 export function addedPoints(score: number, size: number): number {
   return Math.round(score * sizeMult(size));
-}
-
-export function findReward(key: string) {
-  return OX_REWARDS.find((r) => r.key === key) ?? null;
-}
-
-/** 보상 지도에서 다음 목표 (가장 싼 것부터, 아직 점수가 모자란 첫 보상) */
-export function nextReward(balance: number) {
-  return OX_REWARDS.find((r) => r.cost > balance) ?? null;
-}
-
-/** 점수가 before에서 after로 오르며 새로 쓸 수 있게 된 보상 */
-export function newlyReached(before: number, after: number) {
-  return OX_REWARDS.filter((r) => before < r.cost && after >= r.cost);
 }
 
 export type SeenInfo = { seen: boolean; everCorrect: boolean };

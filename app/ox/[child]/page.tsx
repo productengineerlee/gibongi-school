@@ -12,8 +12,8 @@ export default async function OxPlayPage({ params }: { params: Promise<{ child: 
   if (!gate.ok) return <OxGateNotice reason={gate.reason} redirect={`/ox/${childId}`} />;
   const child = await getChild(gate, childId);
   if (!child) notFound();
-  const { settings, tableMissing } = await loadSettings(gate);
+  const { tableMissing } = await loadSettings(gate);
   if (tableMissing) return <OxGateNotice reason="table_missing" redirect={`/ox/${childId}`} />;
   const { balance } = await loadBalance(gate, child.id);
-  return <OxGame childId={child.id} name={callName(child.nickname)} initialBalance={balance} hasPin={settings.hasPin} />;
+  return <OxGame childId={child.id} name={callName(child.nickname)} initialBalance={balance} />;
 }

@@ -5,7 +5,7 @@ import { dayNumber, type WordState } from "@/lib/english/plan";
 import { weekStart } from "@/lib/english/rewards";
 import { loadDays, loadTalks } from "@/lib/english/store";
 import { validItem } from "@/lib/learn/items";
-import { listCoupons, loadBalance } from "@/lib/ox/store";
+import { loadBalance } from "@/lib/ox/store";
 import { unseenFlagCounts } from "@/lib/tutor/lesson-store";
 import { getParent, listChildren, type ParentGate } from "@/lib/tutor/server";
 
@@ -32,8 +32,8 @@ export default async function EnglishParentPage() {
   const reports = gate.ok
     ? await Promise.all(
         children.map(async (c) => {
-          const [days, learned, points, coupons, talks] = await Promise.all([loadDays(gate, c.id, weekStart(today) - 7), loadWords(gate, c.id), loadBalance(gate, c.id), listCoupons(gate, c.id), loadTalks(gate, c.id, weekStart(today))]);
-          return { id: c.id, nickname: c.nickname, days, learned, points, coupons, talks, flags: flags.get(c.id) ?? 0 };
+          const [days, learned, points, talks] = await Promise.all([loadDays(gate, c.id, weekStart(today) - 7), loadWords(gate, c.id), loadBalance(gate, c.id), loadTalks(gate, c.id, weekStart(today))]);
+          return { id: c.id, nickname: c.nickname, days, learned, points, talks, flags: flags.get(c.id) ?? 0 };
         }),
       )
     : [];
