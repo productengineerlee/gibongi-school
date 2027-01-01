@@ -19,7 +19,7 @@ export default function Home() {
           <h1 className="text-[clamp(28px,5.4vw,50px)] font-bold leading-[1.3] tracking-tight">
             <span className="block">춘천의 일터에서 생긴</span> <span className="block">노동 문제, 함께 풀어 갑니다</span>
           </h1>
-          <p className="max-w-[38em] text-lg text-soft">{OFFICE.tagline}, 공인노무사 {OFFICE.person}입니다. 법과 행정의 원칙을 지키면서 현장에 맞는 답을 찾겠습니다.</p>
+          <p className="max-w-[38em] text-lg text-soft">{OFFICE.tagline}, 고용노동부 출신 공인노무사 {OFFICE.person}입니다. 법과 행정의 원칙을 지키면서 현장에 맞는 답을 찾겠습니다.</p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           {DOORS.map((d) => (
