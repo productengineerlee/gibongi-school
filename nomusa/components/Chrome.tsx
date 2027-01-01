@@ -6,6 +6,7 @@ import photo from "@/public/yu-jeongmin.jpg";
 const NAV = [
   ["/for/worker", "분야별 안내"],
   ["/stories", "노동법 이야기"],
+  ["/cases", "판례·행정해석"],
   ["/prepare", "상담 준비"],
   ["/about", "소개"],
 ] as const;
@@ -20,9 +21,9 @@ export function Header() {
           <Image src={photo} alt="" sizes="44px" preload className="size-11 rounded-full" />
           {OFFICE.name}
         </Link>
-        <nav aria-label="주 메뉴" className="-mx-1.5 flex text-base">
+        <nav aria-label="주 메뉴" className="-mx-1.5 flex flex-wrap text-base">
           {NAV.map(([href, label]) => (
-            <Link key={href} href={href} className="whitespace-nowrap px-1.5 py-2.5 text-soft hover:text-lake hover:underline sm:px-3">
+            <Link key={href} href={href} className="whitespace-nowrap px-1.5 py-2 text-soft hover:text-lake hover:underline sm:px-2.5">
               {label}
             </Link>
           ))}

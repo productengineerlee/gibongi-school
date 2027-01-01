@@ -8,10 +8,11 @@
 - 사무소 정보와 시안 표시(`DRAFT`): `lib/office.ts`
 - 분야별 안내 글과 법령 확인일: `lib/areas.ts`
 - 노동법 이야기 글: `lib/stories.ts` (새 글은 맨 위에)
+- 판례·행정해석 글: `lib/cases.ts` (새 글은 맨 위에. 원문을 읽고 새로 쓴다. 노무사가 확인하면 `reviewed: true`, 의견은 `comment`에)
 - 상담 준비에 적은 내용은 저장하거나 보내지 않는다.
 
 ## 공개하기 전에
-1. 노무사가 `lib/areas.ts`와 `lib/stories.ts`의 내용과 기한을 확인한다.
+1. 노무사가 `lib/areas.ts`, `lib/stories.ts`, `lib/cases.ts`의 내용과 기한을 확인한다.
 2. `lib/office.ts`의 `DRAFT`를 `false`로 바꾼다 (위쪽 띠가 사라지고 검색이 허용된다).
 
 ## 따로 떼어 낼 때
