@@ -1,5 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Gaegu:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
+/* 따로 떼어 낼 독립 앱의 클래스는 읽지 않는다 */
+@source not "../nomusa";
 
 /* 상단 메뉴와 모든 화면의 너비 (max-w-page) */
 @theme {

@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "nomusa",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "nomusa", "run", "dev", "--", "-p", "3100"],
+      "port": 3100
     }
   ]
 }

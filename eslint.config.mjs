@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 따로 떼어 낼 독립 앱
+    "nomusa/**",
   ]),
 ]);
 
