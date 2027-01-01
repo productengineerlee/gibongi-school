@@ -1,10 +1,14 @@
 import Link from "next/link";
-import { AREAS, WHO, type Who } from "@/lib/areas";
+import { StoryList } from "@/components/StoryList";
+import { AREAS } from "@/lib/areas";
 import { OFFICE, TEL_HREF } from "@/lib/office";
+import { STORIES } from "@/lib/stories";
 
-const DOORS: [Who, string][] = [
-  ["worker", "임금, 해고, 괴롭힘, 산재로 어려움을 겪고 있습니다"],
-  ["employer", "직원 관리와 노동 분쟁을 미리 챙기고 싶습니다"],
+/** 사무소가 주력으로 다루는 세 가지 */
+const DOORS = [
+  { href: "/for/employer", title: "사업주입니다", text: "사업주와 인사 담당자가 실무에서 바로 챙겨야 할 노무 관리 기준" },
+  { href: "/for/worker", title: "근로자입니다", text: "억울한 일을 겪었을 때 먼저 확인해야 할 권리와 절차" },
+  { href: "/stories", title: "노동법 이야기", text: "변화하는 노동법과 행정 해석을 쉽게 풀어낸 이야기" },
 ];
 
 export default function Home() {
@@ -17,11 +21,11 @@ export default function Home() {
           </h1>
           <p className="max-w-[38em] text-lg text-soft">{OFFICE.tagline}, 공인노무사 {OFFICE.person}입니다. 법과 행정의 원칙을 지키면서 현장에 맞는 답을 찾겠습니다.</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {DOORS.map(([who, text]) => (
-            <Link key={who} href={`/for/${who}`} className="group flex flex-col gap-2 rounded-lg bg-lake p-6 text-white hover:bg-lake-deep sm:p-8">
-              <span className="text-2xl font-bold group-hover:underline">{WHO[who].label}입니다</span>
-              <span className="text-white/85">{text}</span>
+        <div className="grid gap-4 md:grid-cols-3">
+          {DOORS.map((d) => (
+            <Link key={d.href} href={d.href} className="group flex flex-col gap-2 rounded-lg bg-lake p-6 text-white hover:bg-lake-deep">
+              <span className="text-2xl font-bold group-hover:underline">{d.title}</span>
+              <span className="text-white/90">{d.text}</span>
             </Link>
           ))}
         </div>
@@ -50,6 +54,16 @@ export default function Home() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+          <h2 className="text-2xl font-bold">요즘 바뀌는 노동법</h2>
+          <Link href="/stories" className="py-1 text-lake underline">
+            이야기 모두 보기
+          </Link>
+        </div>
+        <StoryList stories={STORIES.slice(0, 3)} as="h3" />
       </section>
 
       <section className="flex flex-col items-start gap-4 rounded-lg bg-mist p-6 sm:p-8">
