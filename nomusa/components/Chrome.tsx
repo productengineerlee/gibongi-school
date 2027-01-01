@@ -6,10 +6,11 @@ import photo from "@/public/yu-jeongmin.jpg";
 const NAV = [
   ["/for/worker", "분야별 안내"],
   ["/stories", "노동법 이야기"],
-  ["/cases", "판례·행정해석"],
   ["/prepare", "상담 준비"],
+  // 아직 저장하는 곳이 없는 시안이라 공개할 때는 보이지 않는다.
+  ...(DRAFT ? [["/consult", "비밀 상담"]] : []),
   ["/about", "소개"],
-] as const;
+];
 
 export function Header() {
   return (
@@ -21,9 +22,9 @@ export function Header() {
           <Image src={photo} alt="" sizes="44px" preload className="size-11 rounded-full" />
           {OFFICE.name}
         </Link>
-        <nav aria-label="주 메뉴" className="-mx-1.5 flex flex-wrap text-base">
+        <nav aria-label="주 메뉴" className="-mx-1 flex flex-wrap text-[15px] sm:text-base">
           {NAV.map(([href, label]) => (
-            <Link key={href} href={href} className="whitespace-nowrap px-1.5 py-2 text-soft hover:text-lake hover:underline sm:px-2.5">
+            <Link key={href} href={href} className="whitespace-nowrap px-1 py-2.5 text-soft hover:text-lake hover:underline sm:px-2.5">
               {label}
             </Link>
           ))}
