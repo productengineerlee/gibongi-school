@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { GRADE8 } from "@/lib/hanja/grade8";
+import { GRADES, type UnitKind } from "@/lib/hanja/grade8";
 import { extraLevel } from "@/lib/hanja/levels";
 import type { Progress } from "@/lib/hanja/store";
 
-/** 비고: 8급 / 아빠 추천 */
-export function UnitBadge({ kind }: { kind: "grade8" | "dad" }) {
-  return kind === "grade8" ? (
-    <span className="rounded-full bg-[#E3F4EA] px-2 py-0.5 text-[11px] font-bold text-[#1F6B48]">8급</span>
+/** 비고: 8급 / 7급Ⅱ / 아빠 추천 */
+export function UnitBadge({ kind }: { kind: UnitKind }) {
+  const grade = GRADES.find((g) => g.kind === kind);
+  return grade ? (
+    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${kind === "grade8" ? "bg-[#E3F4EA] text-[#1F6B48]" : "bg-[#E4E0FA] text-[#4B3A9B]"}`}>{grade.name}</span>
   ) : (
     <span className="rounded-full bg-[#FFE9D6] px-2 py-0.5 text-[11px] font-bold text-[#A0521A]">⭐ 아빠 추천</span>
   );
@@ -18,16 +19,22 @@ export function LevelTag({ char, className = "" }: { char: string; className?: s
   return level ? <span className={`whitespace-nowrap rounded-full bg-[#E4E0FA] px-1.5 py-0.5 font-sans text-[10px] font-bold leading-none text-[#4B3A9B] ${className}`}>{level}</span> : null;
 }
 
-/** 8급 50자 진도. 50자를 모두 퀴즈에서 한 번에 맞히면 "8급 급수 가능". */
-export function GradeProgress({ progress, link = true }: { progress: Progress; link?: boolean }) {
-  const total = GRADE8.size;
-  const learned = progress.learned.filter((c) => GRADE8.has(c)).length;
-  const known = progress.known.filter((c) => GRADE8.has(c)).length;
+/** 지금 배우는 급수: 아직 다 따라 쓰지 않은 첫 급수. 모두 마쳤으면 마지막 급수. */
+export const currentGrade = (progress: Progress): UnitKind => (GRADES.find((g) => [...g.chars].some((c) => !progress.learned.includes(c))) ?? GRADES[GRADES.length - 1]).kind;
+
+/** 급수별 50자 진도. 모두 퀴즈에서 한 번에 맞히면 "급수 가능". */
+export function GradeProgress({ kind, progress, link = true }: { kind: UnitKind; progress: Progress; link?: boolean }) {
+  const grade = GRADES.find((g) => g.kind === kind);
+  if (!grade) return null;
+  const { name, chars } = grade;
+  const total = chars.size;
+  const learned = progress.learned.filter((c) => chars.has(c)).length;
+  const known = progress.known.filter((c) => chars.has(c)).length;
   const ok = known >= total;
   return (
     <section className={`flex flex-col gap-2 rounded-2xl border-2 p-4 ${ok ? "border-[#E2B53A] bg-[#FFF5D6]" : "border-[var(--border)] bg-[var(--surface)]"}`}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className={`font-bold ${ok ? "text-[#5B4A1A]" : "text-[var(--ink)]"}`}>{ok ? "🏅 8급 급수 가능!" : "8급 50자 모험"}</h2>
+        <h2 className={`font-bold ${ok ? "text-[#5B4A1A]" : "text-[var(--ink)]"}`}>{ok ? `🏅 ${name} 급수 가능!` : `${name} ${total}자 모험`}</h2>
         {link && (
           <Link href="/hanja/map" className="text-sm font-bold text-[#2F8F64]">
             학습 지도 ›
@@ -36,7 +43,7 @@ export function GradeProgress({ progress, link = true }: { progress: Progress; l
       </div>
       <Bar label="따라 쓰기" value={learned} total={total} color="#2F8F64" />
       <Bar label="퀴즈로 확인" value={known} total={total} color="#E2B53A" />
-      {!ok && <p className="text-xs text-[var(--ink-faint)]">50자를 모두 퀴즈에서 한 번에 맞히면 &lsquo;8급 급수 가능&rsquo; 배지를 받아요.</p>}
+      {!ok && <p className="text-xs text-[var(--ink-faint)]">{total}자를 모두 퀴즈에서 한 번에 맞히면 &lsquo;{name} 급수 가능&rsquo; 배지를 받아요.</p>}
     </section>
   );
 }

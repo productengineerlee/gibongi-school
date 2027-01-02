@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { RULES, type Unit } from "@/lib/hanja/grade8";
+import { Fragment } from "react";
+import { GRADE7B_UNITS, GRADES, RULES, type Unit } from "@/lib/hanja/grade8";
 import { nextChars, usePath, type LearningPath } from "@/lib/hanja/path";
 import { studyQuery } from "@/lib/hanja/sets";
 import { useMounted, useProgress, type Progress } from "@/lib/hanja/store";
 import { GradeProgress, LevelTag, UnitBadge } from "./Badges";
 import { Loading } from "./Tutor";
 
-/** 학습 지도: 필순 7원칙(선택) · 8급 묶음(사이사이 아빠 추천) 순서로 보여 준다. */
+/** 학습 지도: 필순 7원칙(선택) · 8급 묶음 · 7급Ⅱ 묶음(사이사이 아빠 추천) 순서로 보여 준다. */
 export function HanjaMap() {
   const mounted = useMounted();
   const { path, ready } = usePath();
@@ -26,7 +27,7 @@ function MapView({ path, progress }: { path: LearningPath; progress: Progress })
         <p className="text-sm text-[var(--ink-soft)]">위에서부터 차례로 배워요. 비슷한 것끼리 한 묶음이라 함께 익히면 쉬워요.</p>
       </div>
 
-      <GradeProgress progress={progress} link={false} />
+      <GradeProgress kind="grade8" progress={progress} link={false} />
 
       <div className="flex flex-wrap gap-3 text-xs text-[var(--ink-soft)]">
         <Legend cls="border-[#2F8F64] bg-[#2F8F64] text-white" text="퀴즈로 확인" />
@@ -60,7 +61,14 @@ function MapView({ path, progress }: { path: LearningPath; progress: Progress })
           </div>
         </li>
         {path.units.map((u) => (
-          <UnitRow key={u.id} unit={u} path={path} progress={progress} next={next} />
+          <Fragment key={u.id}>
+            {u.id === GRADE7B_UNITS[0].id && (
+              <li className="mt-5">
+                <GradeProgress kind="grade7b" progress={progress} link={false} />
+              </li>
+            )}
+            <UnitRow unit={u} path={path} progress={progress} next={next} />
+          </Fragment>
         ))}
       </ol>
     </div>
@@ -72,6 +80,8 @@ function UnitRow({ unit, path, progress, next }: { unit: Unit; path: LearningPat
   const learned = chars.filter((c) => progress.learned.includes(c)).length;
   const current = !!next && chars.includes(next);
   const q = studyQuery(unit.chars);
+  /** 묶음과 같은 급수는 글자마다 또 적지 않는다 */
+  const own = GRADES.find((g) => g.kind === unit.kind)?.chars;
   return (
     <li
       className={`flex flex-col gap-3 rounded-2xl border-2 p-4 ${current ? "border-[#E2B53A] bg-[#E2B53A]/10" : "border-[var(--border)] bg-[var(--surface)]"}`}
@@ -105,7 +115,7 @@ function UnitRow({ unit, path, progress, next }: { unit: Unit; path: LearningPat
               }`}
             >
               {c}
-              <LevelTag char={c} className="absolute -bottom-2 left-1/2 -translate-x-1/2" />
+              {!own?.has(c) && <LevelTag char={c} className="absolute -bottom-2 left-1/2 -translate-x-1/2" />}
             </span>
           );
         })}

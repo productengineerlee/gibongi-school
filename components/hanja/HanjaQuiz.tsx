@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { CATALOG_8 } from "@/lib/hanja/catalog";
+import { HANJA_7B } from "@/lib/hanja/grade7";
 import { HANJA, label, type Hanja, type HanjaBasic } from "@/lib/hanja/data";
 import { seedOf, useStudySet, type StudySet } from "@/lib/hanja/sets";
 import { average, seededRandom, shuffle, strokePoints, strokeScore } from "@/lib/hanja/scoring";
@@ -21,11 +22,12 @@ type Stage =
   | { type: "char"; h: Hanja; options: HanjaBasic[] }
   | { type: "match"; items: Hanja[]; right: Hanja[] };
 
-/** 오답 보기 후보: 기본 한자 + 8급 50자 (글자 중복 없이) */
+/** 오답 보기 후보: 기본 한자 + 8급 50자 (글자 중복 없이). 7급Ⅱ 글자를 물을 때는 7급Ⅱ도 섞는다. */
 const POOL: HanjaBasic[] = [...new Map([...HANJA, ...CATALOG_8].map((x) => [x.char, x])).values()];
+const SEVEN_B = new Set(HANJA_7B.map((h) => h.char));
 
 function distractors(h: Hanja, rand: () => number): HanjaBasic[] {
-  const others = POOL.filter((x) => x.char !== h.char && label(x) !== label(h));
+  const others = (SEVEN_B.has(h.char) ? [...POOL, ...HANJA_7B] : POOL).filter((x) => x.char !== h.char && label(x) !== label(h));
   return shuffle([h, ...shuffle(others, rand).slice(0, 3)], rand);
 }
 

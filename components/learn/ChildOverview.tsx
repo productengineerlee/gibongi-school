@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { loadOverview } from "@/lib/learn/overview-store";
 
 type Overview = Awaited<ReturnType<typeof loadOverview>>;
@@ -118,8 +118,14 @@ export function ChildOverview({ data }: { data: Overview }) {
             </Card>
 
             <Card title="초등한자" value={`배운 한자 ${learn.hanja.learned}자`}>
-              <Bar label="8급 따라 쓰기" done={learn.hanja.grade8Learned} total={learn.hanja.grade8Total} />
-              <Bar label="8급 퀴즈로 확인" done={learn.hanja.grade8Known} total={learn.hanja.grade8Total} />
+              {learn.hanja.grades
+                .filter((g, i) => i === 0 || g.learned + g.known > 0)
+                .map((g) => (
+                  <Fragment key={g.name}>
+                    <Bar label={`${g.name} 따라 쓰기`} done={g.learned} total={g.total} />
+                    <Bar label={`${g.name} 퀴즈로 확인`} done={g.known} total={g.total} />
+                  </Fragment>
+                ))}
               {learn.hanja.missed.length > 0 && <p className={SOFT}>퀴즈에서 틀려 다시 볼 한자: {learn.hanja.missed.join(" ")}</p>}
               {learn.hanja.quizzes.length > 0 && (
                 <More label="최근 퀴즈 점수">

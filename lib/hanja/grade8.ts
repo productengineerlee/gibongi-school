@@ -1,5 +1,6 @@
 import { CATALOG_8 } from "./catalog";
 import { HANJA, type Hanja, type HanjaBasic, type HanjaWord } from "./data";
+import { HANJA_7B } from "./grade7";
 
 /** 한국어문회 8급 배정한자 50자에 없는 글자(필순 예시, 長과 짝인 短)의 훈·음 */
 export const EXTRA: HanjaBasic[] = [
@@ -67,9 +68,11 @@ const MORE: Record<string, { story: string; words: HanjaWord[] }> = {
 
 const BASIC = new Map([...CATALOG_8, ...EXTRA].map((h) => [h.char, h]));
 
-/** 한 글자의 학습 정보. 기본 12자는 원래 내용을, 나머지는 8급 표와 위 설명을 쓴다. */
+const SEVEN_B = new Map(HANJA_7B.map((h) => [h.char, h]));
+
+/** 한 글자의 학습 정보. 기본 12자와 7급Ⅱ는 그 표의 내용을, 나머지는 8급 표와 위 설명을 쓴다. */
 export function hanjaOf(char: string): Hanja | null {
-  const built = HANJA.find((h) => h.char === char);
+  const built = HANJA.find((h) => h.char === char) ?? SEVEN_B.get(char);
   if (built) return built;
   const b = BASIC.get(char);
   if (!b) return null;
@@ -83,13 +86,21 @@ export function hanjaList(chars: string): Hanja[] {
 
 export const GRADE8 = new Set(CATALOG_8.map((h) => h.char));
 
+export type UnitKind = "grade8" | "grade7b" | "dad";
+
+/** 배우는 급수. 앞에서부터 차례로 나온다. */
+export const GRADES: { kind: UnitKind; name: string; chars: Set<string> }[] = [
+  { kind: "grade8", name: "8급", chars: GRADE8 },
+  { kind: "grade7b", name: "7급Ⅱ", chars: new Set(SEVEN_B.keys()) },
+];
+
 /** 학습 지도의 한 칸 */
 export type Unit = {
   id: string;
   title: string;
   emoji: string;
   chars: string;
-  kind: "grade8" | "dad";
+  kind: UnitKind;
 };
 
 /**
@@ -109,6 +120,21 @@ export const GRADE8_UNITS: Unit[] = [
   { id: "people", title: "사람", emoji: "🧑", chars: "人女王軍", kind: "grade8" },
   { id: "count", title: "수와 단위", emoji: "🧮", chars: "萬寸年", kind: "grade8" },
   { id: "nature", title: "문밖 풍경", emoji: "🌳", chars: "門外靑山白", kind: "grade8" },
+];
+
+/** 7급Ⅱ 50자. 8급을 마친 뒤에 이어진다. id를 바꾸거나 지우지 않는 것은 8급과 같다. */
+export const GRADE7B_UNITS: Unit[] = [
+  { id: "pos", title: "위치", emoji: "📍", chars: "上下左右前後內", kind: "grade7b" },
+  { id: "body", title: "몸", emoji: "💪", chars: "手足力立", kind: "grade7b" },
+  { id: "name", title: "식구와 이름", emoji: "🏷️", chars: "男子孝姓名", kind: "grade7b" },
+  { id: "time", title: "시간", emoji: "⏰", chars: "時間午每世", kind: "grade7b" },
+  { id: "town", title: "우리 동네", emoji: "🏘️", chars: "家市場道方", kind: "grade7b" },
+  { id: "sky", title: "강과 하늘", emoji: "🌊", chars: "江海空氣", kind: "grade7b" },
+  { id: "ride", title: "탈것", emoji: "🚗", chars: "自動車電", kind: "grade7b" },
+  { id: "work", title: "일과 물건", emoji: "🛠️", chars: "工事農物", kind: "grade7b" },
+  { id: "talk", title: "말과 글", emoji: "💬", chars: "話記答漢", kind: "grade7b" },
+  { id: "right", title: "바른 마음", emoji: "💛", chars: "正直不", kind: "grade7b" },
+  { id: "living", title: "편안한 생활", emoji: "🍚", chars: "安全平食活", kind: "grade7b" },
 ];
 
 /** 필순 7원칙. 학습 지도 맨 앞의 필수 단계. */
