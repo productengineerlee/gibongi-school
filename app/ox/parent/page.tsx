@@ -27,7 +27,7 @@ export default async function OxParentPage() {
 
   return (
     <TutorPage>
-      <TutorHeader eyebrow="O,X 퀴즈" title="부모님 화면" back={{ href: "/ox", label: "O,X 퀴즈" }} lede="아이가 말하거나 고른 이유를 문제별로 볼 수 있어요. 이유는 AI가 채점하지 않아요." />
+      <TutorHeader eyebrow="퀴즈" title="부모님 화면" back={{ href: "/ox", label: "퀴즈" }} lede="아이가 말하거나 고른 이유를 문제별로 볼 수 있어요. 이유는 AI가 채점하지 않아요." />
 
       <Panel title="낼 문제">
         <OxSensitiveForm on={settings.showSensitive} titles={sensitive} />
@@ -58,6 +58,8 @@ export default async function OxParentPage() {
                             </span>
                             <span className="flex flex-col">
                               <span className="text-[var(--ink)]">
+                                {q?.subject && `[${q.subject}] `}
+                                {q?.big && `${q.big} · `}
                                 {q?.statement ?? `문제 ${a.question_id}`}{" "}
                                 <span className={a.correct ? "font-semibold text-[var(--prime)]" : "font-semibold text-[var(--redpen)]"}>{a.correct ? "맞음" : `틀림 (정답 ${q?.answer ?? "?"})`}</span>
                               </span>

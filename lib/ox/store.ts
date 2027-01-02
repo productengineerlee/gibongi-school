@@ -1,7 +1,8 @@
 import { oxQuestions, type OxAnswer, type OxQuestion } from "@/content/ox-quiz/questions";
+import { subjectQuestions } from "@/content/ox-quiz/subjects";
 import { oxReasons, OX_REASON_UNSURE } from "@/content/ox-quiz/reasons";
 import type { getParent } from "@/lib/tutor/server";
-import type { OxChoice, OxRecord, SeenInfo } from "./game";
+import type { OxChoice, OxRecord, PoolItem, SeenInfo } from "./game";
 
 /**
  * O,X 퀴즈 서버 저장소. 모든 표는 RLS로 부모 이메일에 묶여 있고, 코드에서도 이메일로 한 번 더 거른다.
@@ -11,7 +12,7 @@ import type { OxChoice, OxRecord, SeenInfo } from "./game";
 export type Gate = Extract<Awaited<ReturnType<typeof getParent>>, { ok: true }>;
 
 /** 화면에 보내는 문제 (정답·해설 없음) */
-export type OxClientQuestion = { id: number; statement: string; image: string | null; caution: string | null; reasons: string[] };
+export type OxClientQuestion = { id: number; statement: string; image: string | null; caution: string | null; subject: string | null; big: string | null; reasons: string[] };
 
 export type OxSettings = { showSensitive: boolean };
 
@@ -40,8 +41,11 @@ export type OxAnswerRow = {
 const ROUND_COLUMNS = "id, child_id, size, mode, question_ids, correct, score, started_at, finished_at";
 const ANSWER_COLUMNS = "round_id, question_id, choice, correct, reason_text, reason_kind, created_at";
 
+/** 상식 문제와 과목 문제 */
+const QUESTIONS: OxQuestion[] = [...oxQuestions, ...subjectQuestions];
+
 export function questionById(id: number): OxQuestion | null {
-  return oxQuestions.find((q) => q.id === id) ?? null;
+  return QUESTIONS.find((q) => q.id === id) ?? null;
 }
 
 export function answerToChoice(a: OxAnswer): OxChoice {
@@ -49,17 +53,17 @@ export function answerToChoice(a: OxAnswer): OxChoice {
 }
 
 export function clientQuestion(q: OxQuestion, rand: () => number = Math.random): OxClientQuestion {
-  const base = [...(oxReasons[q.id] ?? [])];
+  const base = [...(q.reasons ?? oxReasons[q.id] ?? [])];
   for (let i = base.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [base[i], base[j]] = [base[j], base[i]];
   }
-  return { id: q.id, statement: q.statement, image: q.image ?? null, caution: q.caution ?? null, reasons: [...base, OX_REASON_UNSURE] };
+  return { id: q.id, statement: q.statement, image: q.image ?? null, caution: q.caution ?? null, subject: q.subject ?? null, big: q.big ?? null, reasons: [...base, OX_REASON_UNSURE] };
 }
 
-/** 이 부모 설정에서 낼 수 있는 문제 번호 */
-export function questionPool(showSensitive: boolean): number[] {
-  return oxQuestions.filter((q) => showSensitive || !q.sensitive).map((q) => q.id);
+/** 이 부모 설정에서 낼 수 있는 문제 */
+export function questionPool(showSensitive: boolean): PoolItem[] {
+  return QUESTIONS.filter((q) => showSensitive || !q.sensitive).map((q) => ({ id: q.id, subject: q.subject ?? null }));
 }
 
 export async function loadSettings(gate: Gate): Promise<{ settings: OxSettings; tableMissing: boolean }> {

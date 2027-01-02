@@ -6,6 +6,8 @@
  */
 export type OxAnswer = "O" | "X" | "△";
 
+export type QuizSubject = "속담" | "한자" | "영어" | "국어" | "과학";
+
 export type OxQuestion = {
   id: number;
   statement: string;
@@ -18,6 +20,12 @@ export type OxQuestion = {
   image?: string;
   /** 따라 하면 위험한 문제에 그림 아래 보여 줄 말 (답을 알려 주지 않게 쓴다) */
   caution?: string;
+  /** 과목 문제(subjects.ts)에만 있다. 없으면 상식 문제 */
+  subject?: QuizSubject;
+  /** 그림 대신 크게 보여 줄 글자 */
+  big?: string;
+  /** 과목 문제의 이유 보기 4개. 상식 문제의 보기는 reasons.ts에 있다 */
+  reasons?: [string, string, string, string];
 };
 
 const W = (page: string) => `https://en.wikipedia.org/wiki/${page}`;

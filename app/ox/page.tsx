@@ -25,7 +25,7 @@ export default async function OxPage() {
 
   return (
     <TutorPage>
-      <TutorHeader eyebrow="O,X 퀴즈" title="O,X 퀴즈 도전" lede="맞다(O), 틀리다(X), 맞을 수도 틀릴 수도(세모)! 답을 고르고 이유를 말해요." />
+      <TutorHeader eyebrow="퀴즈" title="퀴즈 도전" lede="맞다(O), 틀리다(X), 맞을 수도 틀릴 수도(세모)! 답을 고르고 이유를 말해요." />
       <Panel>
         <p className="text-sm leading-relaxed text-[var(--ink-soft)]">아이 프로필이 아직 없어요. AI 튜터 화면에서 별명과 학년으로 아이 프로필을 먼저 만들어 주세요.</p>
         <Link href="/tutor" className="w-fit rounded-lg bg-[var(--prime)] px-4 py-2.5 text-sm font-semibold text-[var(--surface)]">

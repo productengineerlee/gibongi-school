@@ -99,7 +99,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href={`/tutor/parent/week/${child.id}`} className={PARENT_LINK}>AI 튜터 주간 보고서</Link>
             <Link href={`/tutor/parent/progress/${child.id}`} className={PARENT_LINK}>AI 튜터 진도 지도</Link>
-            <Link href="/ox/parent" className={PARENT_LINK}>O,X퀴즈 답과 이유</Link>
+            <Link href="/ox/parent" className={PARENT_LINK}>퀴즈 답과 이유</Link>
             <Link href="/english/parent" className={PARENT_LINK}>영어 출석과 자주 틀리는 단어</Link>
           </div>
         )}

@@ -201,7 +201,7 @@ function BigButton({ children, onClick, disabled, quiet }: { children: React.Rea
 function StartView({ name, records, busy, picker, onBegin }: { name: string; records: OxRecord[]; busy: boolean; picker: ReactNode; onBegin: (size: number) => void }) {
   return (
     <div className="flex flex-col gap-8 pt-6">
-      <TutorHeader eyebrow="O,X 퀴즈" title={`${name}, 몇 문제에 도전할까?`} lede="맞다(O), 틀리다(X), 맞을 수도 틀릴 수도(세모)! 답을 고르고 이유를 말해요." />
+      <TutorHeader eyebrow="퀴즈" title={`${name}, 몇 문제에 도전할까?`} lede="맞다(O), 틀리다(X), 맞을 수도 틀릴 수도(세모)! 답을 고르고 이유를 말해요." />
       {picker}
       <div className="grid grid-cols-3 gap-3">
         {OX_SIZES.map((size) => (
@@ -252,12 +252,17 @@ function Progress({ number, answered, total, correct, stars, retry }: { number: 
 function QuestionCard({ q, number }: { q: OxClientQuestion; number: number }) {
   return (
     <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow)]">
+      {q.subject && <p className="mb-3 w-fit rounded-full bg-[var(--prime-tint)] px-3 py-1 text-sm font-semibold text-[var(--prime)]">{q.subject}</p>}
       {q.image ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={q.image} alt="" width={960} height={640} className="mx-auto h-auto w-full max-w-[480px] rounded-2xl" />
       ) : (
         <div className="flex h-36 items-center justify-center rounded-2xl bg-[rgba(232,147,12,0.12)]">
-          <span className="font-display text-5xl font-bold text-[#c27a06]">Q{number}</span>
+          {q.big ? (
+            <span className={`break-keep px-3 text-center font-display font-bold leading-tight text-[var(--ink)] ${q.big.length <= 2 ? "text-8xl" : q.big.length <= 8 ? "text-5xl" : "text-4xl"}`}>{q.big}</span>
+          ) : (
+            <span className="font-display text-5xl font-bold text-[#c27a06]">Q{number}</span>
+          )}
         </div>
       )}
       {q.caution && <p className="mt-3 text-center text-sm font-bold text-[#b45309]">⚠️ {q.caution}</p>}

@@ -5,6 +5,7 @@
 import { makeVoices } from "./sunhi-voice-kit.mjs";
 
 const { oxQuestions } = await import("@/content/ox-quiz/questions");
+const { subjectQuestions } = await import("@/content/ox-quiz/subjects");
 const { oxReasons, OX_REASON_UNSURE } = await import("@/content/ox-quiz/reasons");
 const { OX_SIZES, roundScore } = await import("@/lib/ox/game");
 const V = await import("@/lib/ox/voiceLines");
@@ -12,6 +13,10 @@ const V = await import("@/lib/ox/voiceLines");
 /** 글자와 다르게 읽어야 하는 곳: [글, 읽을 말] */
 const SAY = [
   ["'", ""],
+  ['"', ""],
+  ["ㄱ", "기역"],
+  ["ㄴ", "니은"],
+  ["e, y, e", "이, 와이, 이"],
   ["(음력 7월 15일)에", " 음력 칠월 십오일에"],
   ["O형", "오형"],
   ["A형", "에이형"],
@@ -48,6 +53,7 @@ const lines = [
     V.RETRY_END,
     ...oxQuestions.map((q) => q.statement),
     ...oxQuestions.map((q) => q.explain),
+    ...subjectQuestions.flatMap((q) => [q.statement, q.explain, ...q.reasons]),
     OX_REASON_UNSURE,
     ...Object.values(oxReasons).flat(),
     ...OX_SIZES.flatMap((size) => upTo(size).map((n) => V.scoreLine(roundScore(n, size)))),
@@ -58,5 +64,7 @@ const lines = [
 
 await makeVoices("public/ox-quiz/voice", lines, (line) => {
   const counted = line.replace(/^(\d+)(문제 중에,|개 맞혔어\.)$/, (_, n, rest) => `${count(Number(n))} ${rest}`);
-  return SAY.reduce((s, [from, to]) => s.replaceAll(from, to), counted);
+  // 괄호 안의 한자는 앞에 훈과 음이 있으므로 읽지 않는다. [가치]처럼 소리를 적은 괄호는 벗긴다
+  const plain = counted.replace(/\([一-龥]\)/g, "").replace(/[[\]]/g, "");
+  return SAY.reduce((s, [from, to]) => s.replaceAll(from, to), plain);
 });

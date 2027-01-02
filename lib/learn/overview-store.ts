@@ -63,7 +63,7 @@ export async function loadOverview(gate: Gate, child: Child) {
     const day = kstDay(new Date(r.started_at));
     oxDays.set(day, [...(oxDays.get(day) ?? []), r.mode === "retry" ? `다시 풀기 ${r.correct ?? 0}/${r.question_ids.length} 맞힘` : `${r.question_ids.length}문제 ${r.score ?? 0}점`]);
   }
-  for (const [day, list] of oxDays) entries.push({ day, subject: "O,X퀴즈", text: list.join(", ") });
+  for (const [day, list] of oxDays) entries.push({ day, subject: "퀴즈", text: list.join(", ") });
 
   const days = [...new Set(entries.map((e) => e.day))]
     .sort()

@@ -55,7 +55,7 @@ export function ChildOverview({ data }: { data: Overview }) {
           <p className={SOFT}>{tutor.summary ?? "이번 주에는 아직 수업 기록이 없어요."}</p>
         </Card>
 
-        <Card title="O,X퀴즈" value={ox.length ? `최근 ${ox[0].score}점` : undefined}>
+        <Card title="퀴즈" value={ox.length ? `최근 ${ox[0].score}점` : undefined}>
           <OxRecords records={ox} />
         </Card>
 
