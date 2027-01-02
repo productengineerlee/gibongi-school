@@ -14,7 +14,7 @@ registerHooks({
   },
 });
 const { plain34, UNITS_34, WORDS_34 } = await import("../content/korean/words34.ts");
-const { makeQuestion34, mateOf, NEW_PER_DAY_34, planDay34, redoWords34, reviewKind34 } = await import("../lib/korean/plan34.ts");
+const { makeQuestion34, mateOf, nextReading34, NEW_PER_DAY_34, planDay34, redoWords34, reviewKind34 } = await import("../lib/korean/plan34.ts");
 const { REVIEW_MAX } = await import("../lib/korean/plan.ts");
 const { afterFirst, afterReview, MASTERED } = await import("../lib/review.ts");
 const { validItem } = await import("../lib/learn/items.ts");
@@ -84,7 +84,7 @@ for (const w of WORDS_34) for (const kind of ["guess", "use"]) {
 
 // 3. 날짜 흐름: 날마다 하면 첫날 새 낱말 4개, 다음 날 그 낱말의 복습이 나온다
 function run(right, days) {
-  const s = { words: {}, today: null };
+  const s = { words: {}, reads: {}, today: null };
   const log = [];
   for (let day = 20000; day < 20000 + days; day++) {
     const p = planDay34(s, day);
@@ -95,6 +95,10 @@ function run(right, days) {
       s.words[w.id] = afterReview(s.words[w.id], right(), day);
     }
     for (const w of p.fresh) s.words[w.id] = afterFirst(false, right(), day);
+    const story = nextReading34(s, day);
+    must(story?.id === ((day - 20000) % 20) + 1, `${day}: 읽을 글 차례가 달라요: ${story?.id}`);
+    s.reads[story.id] = [day, 4];
+    must(validItem(`kor/read34/${story.id}`, s.reads[story.id]) && nextReading34(s, day) === null, `${day}: 글 기록이 달라요`);
     s.today = [day, p.fresh.length, 1];
     for (const [id, v] of Object.entries(s.words)) must(validItem(`kor/word34/${id}`, v), `저장할 수 없는 기록: ${id} ${v}`);
     must(validItem("kor/today34", s.today), `저장할 수 없는 기록: today34 ${s.today}`);

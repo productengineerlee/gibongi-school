@@ -24,12 +24,13 @@ function read(): string {
 export type KoreanRecord = KoreanState & { band: Band; g34: State34 };
 
 function parse(raw: string): KoreanRecord {
-  const s: KoreanRecord = { band: 1, g34: { words: {}, today: null }, words: {}, reads: {}, base: {}, writes: {}, start: null, today: null };
+  const s: KoreanRecord = { band: 1, g34: { words: {}, reads: {}, today: null }, words: {}, reads: {}, base: {}, writes: {}, start: null, today: null };
   for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, unknown>)) {
     if (!validItem(`kor/${k}`, v)) continue;
     if (k === "today") s.today = v as TodayState;
     else if (k === "band") s.band = v as Band;
     else if (k === "today34") s.g34.today = v as TodayState;
+    else if (k.startsWith("read34/")) s.g34.reads[k.slice("read34/".length)] = v as ReadState;
     else if (k.startsWith("word34/")) s.g34.words[k.slice("word34/".length)] = v as WordState;
     else if (k === "start") s.start = v as StartState;
     else if (k.startsWith("base/")) s.base[k.slice("base/".length)] = v as BaseState;
@@ -120,12 +121,17 @@ export function saveBand(band: Band) {
 
 /** 3·4학년 낱말의 첫 답을 기록한다. 처음 만난 낱말이면 오늘 배운 수도 센다. */
 export function saveWord34(word: Word34, ok: boolean) {
-  const { words, today } = readKorean().g34;
+  const g34 = readKorean().g34;
   const day = dayNumber();
-  const old = words[word.id];
+  const old = g34.words[word.id];
   if (old) return write({ [`word34/${word.id}`]: afterReview(old, ok, day) });
-  const [, taught, done] = todayOf34({ words, today }, day);
+  const [, taught, done] = todayOf34(g34, day);
   write({ [`word34/${word.id}`]: afterFirst(false, ok, day), today34: [day, taught + 1, done] });
+}
+
+/** 3·4학년 글을 다 읽고 문제를 푼 기록. 점수는 가장 잘한 것을 남긴다. */
+export function saveReading34(id: number, score: number) {
+  write({ [`read34/${id}`]: [dayNumber(), Math.max(score, readKorean().g34.reads[id]?.[1] ?? 0)] });
 }
 
 export function saveDone34() {
