@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Jaryong, type Mood } from "./Jaryong";
-import { speak, stopSpeaking, warmUpVoices } from "@/lib/hanja/speech";
+import { speakWithFiles, stopSpeaking, warmUpVoices } from "@/lib/hanja/speech";
 
 /**
  * 튜터의 말풍선/표정/목소리를 함께 다룬다.
@@ -25,7 +25,7 @@ export function useTutor(initial: string, opts: { auto?: boolean } = {}) {
     if (nextMood !== "idle") moodTimer.current = window.setTimeout(() => setMood("idle"), 2200);
     if (opts.voice === false) return;
     spoken.current++;
-    speak(text, {
+    speakWithFiles(text, {
       onStart: () => setTalking(true),
       onEnd: () => {
         setTalking(false);
@@ -53,7 +53,7 @@ export function useTutor(initial: string, opts: { auto?: boolean } = {}) {
   useEffect(() => {
     if (!auto) return;
     const run = () =>
-      speak(messageRef.current, {
+      speakWithFiles(messageRef.current, {
         onStart: () => setTalking(true),
         onEnd: () => setTalking(false),
       });

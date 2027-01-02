@@ -7,7 +7,7 @@ import { HANJA, label, type Hanja, type HanjaBasic } from "@/lib/hanja/data";
 import { seedOf, useStudySet, type StudySet } from "@/lib/hanja/sets";
 import { average, seededRandom, shuffle, strokePoints, strokeScore } from "@/lib/hanja/scoring";
 import { CHEERS, cheer } from "@/lib/hanja/cheers";
-import { QUIZ_LINES, charLine, strokeLine } from "@/lib/hanja/lines";
+import { QUIZ_LINES, charLine, nameLine, scoreLine, strokeLine } from "@/lib/hanja/lines";
 import { callName, preloadVoiceFiles } from "@/lib/hanja/speech";
 import { AttendNudge } from "@/components/attend/AttendNudge";
 import { markAttend } from "@/lib/attend/store";
@@ -111,9 +111,9 @@ function Quiz({ source, name, homeHref }: { source: StudySet; name: string; home
   const stages = useMemo(() => buildStages(set, seed + attempt * 104729 + 1), [set, seed, attempt]);
   const [step, setStep] = useState(-1);
   const [result, setResult] = useState<Result>(EMPTY);
-  const { message, mood, say } = useTutor(`${callName(name)}, 준비됐어? 시작을 누르면 퀴즈를 낼게!`, { auto: true });
+  const { message, mood, say } = useTutor(`${callName(name)}, 준비됐어? ${QUIZ_LINES.begin}`, { auto: true });
   useEffect(
-    () => preloadVoiceFiles([...Object.values(CHEERS).flat(), ...Object.values(QUIZ_LINES), ...set.flatMap((h) => [strokeLine(label(h)), charLine(label(h))])]),
+    () => preloadVoiceFiles([...Object.values(CHEERS).flat(), ...Object.values(QUIZ_LINES), ...set.flatMap((h) => [strokeLine(label(h)), charLine(label(h)), nameLine(label(h))])]),
     [set],
   );
 
@@ -145,8 +145,8 @@ function Quiz({ source, name, homeHref }: { source: StudySet; name: string; home
       chars: set.map((h) => h.char).join(""),
       strokeScore: strokeTotal, quizScore: quizTotal, total });
     markAttend();
-    const closing = total >= 90 ? "최고야! 한자 박사님이네!" : total >= 70 ? "정말 잘했어!" : "괜찮아, 다시 하면 더 잘할 수 있어!";
-    say(`${callName(name)}, 오늘 점수는 ${total}점이야! ${closing}`, total >= 70 ? "happy" : "idle");
+    const closing = total >= 90 ? QUIZ_LINES.closingTop : total >= 70 ? QUIZ_LINES.closingGood : QUIZ_LINES.closingTry;
+    say(`${callName(name)}, 수고했어! ${QUIZ_LINES.total} ${scoreLine(total)} ${closing}`, total >= 70 ? "happy" : "idle");
   }
 
   if (step < 0) {
@@ -315,9 +315,9 @@ function StrokeQuestion({ h, say, onDone }: { h: Hanja; say: Say; onDone: (score
         onComplete={() => {
           const s = strokeScore(mistakes.current);
           setScore(s);
-          if (s === 100) say(`완벽해! ${h.char}, 100점!`, "happy");
-          else if (s >= 50) say(`잘했어! ${h.char}, ${s}점이야!`, "happy");
-          else say(`끝까지 썼구나! ${h.char}, ${s}점이야. 다음엔 더 잘할 수 있어!`);
+          if (s === 100) say(`${QUIZ_LINES.perfect} ${nameLine(label(h))} ${scoreLine(s)}`, "happy");
+          else if (s >= 50) say(`${QUIZ_LINES.good} ${nameLine(label(h))} ${scoreLine(s)}`, "happy");
+          else say(`${QUIZ_LINES.finished} ${nameLine(label(h))} ${scoreLine(s)} ${QUIZ_LINES.nextTime}`);
         }}
       />
       <div className="flex flex-wrap justify-center gap-1.5" aria-label="획별 점수">

@@ -6,13 +6,13 @@ import { AttendNudge } from "@/components/attend/AttendNudge";
 import { markAttend } from "@/lib/attend/store";
 import { label, type Hanja } from "@/lib/hanja/data";
 import { studyQuery, useStudySet } from "@/lib/hanja/sets";
-import { callName, countWord, josa, strokeWord } from "@/lib/hanja/speech";
+import { LEARN_LINES, LEARN_OOPS, introLine, leftLine, nameLine, repeatLine, repsDoneLine, ruleLine, startLine } from "@/lib/hanja/lines";
+import { callName, preloadVoiceFiles, strokeWord } from "@/lib/hanja/speech";
 import { REP_OPTIONS, markLearned, useChildName, useMounted, useProgress, useReps } from "@/lib/hanja/store";
 import { LevelTag } from "./Badges";
 import { StrokeBoard, type BoardMode, type Guide } from "./StrokeBoard";
 import { Loading, TutorBubble, useTutor } from "./Tutor";
 
-const OOPS = ["앗, 아쉬워! 다시 써 볼까?", "괜찮아, 반짝이는 획을 보고 다시 해 보자!", "순서가 달라! 한 번 더!"];
 const NICE = ["좋아!", "멋져!", "바로 그거야!", "잘하고 있어!"];
 /** 판을 살짝 흔든다. 다시 그리지 않도록 클래스만 바꾼다. */
 function shakeIt(el: HTMLElement | null) {
@@ -46,7 +46,7 @@ function LearnLoader({ charsParam, startParam, name }: Params & { name: string }
       name={name}
       learnedBefore={s.set.map((h) => progress.learned.includes(h.char))}
       onLearned={(i) => markLearned(s.set[i].char)}
-      finish={{ href: `/hanja/quiz${studyQuery(s.chars)}`, label: "퀴즈 풀러 가기", say: "오늘의 한자를 다 배웠어! 이제 퀴즈로 실력을 보여줘!" }}
+      finish={{ href: `/hanja/quiz${studyQuery(s.chars)}`, label: "퀴즈 풀러 가기", say: LEARN_LINES.finish }}
     />
   );
 }
@@ -66,9 +66,7 @@ function AllDone() {
 export type RuleNote = { title: string; hint: string };
 
 function intro(h: Hanja, rule?: RuleNote, n?: number) {
-  const l = label(h);
-  if (rule) return `필순 원칙 ${n}! ${rule.title}. '${l}'${josa(l, "으로", "로")} 익혀 보자. 획순을 잘 봐!`;
-  return `이 한자는 '${l}'${josa(l, "이야", "야")}. 획순을 잘 봐!`;
+  return rule && n ? ruleLine(n, rule.title, label(h)) : introLine(label(h));
 }
 
 /** 학습지처럼: 앞쪽 40%는 진한 글씨, 다음 30%는 흐린 글씨, 나머지는 안 보고 쓰기 */
@@ -117,6 +115,11 @@ export function Learn({
   const isLearned = (i: number) => results[i].length >= reps || learnedBefore[i];
   const { message, mood, say } = useTutor(intro(set[start], rules?.[start], start + 1), { auto: true });
   const h = set[index];
+  useEffect(() => {
+    if (!h) return;
+    const l = label(h);
+    preloadVoiceFiles([nameLine(l), repeatLine(l), startLine(reps), LEARN_LINES.faint, LEARN_LINES.none, repsDoneLine(reps), ...LEARN_OOPS, ...Array.from({ length: reps - 1 }, (_, i) => leftLine(i + 1, reps))]);
+  }, [h, reps]);
   const doneCount = h ? results[index].length : 0;
   const done = doneCount >= reps;
   const guide = guideFor(Math.min(doneCount, reps - 1), reps);
@@ -138,14 +141,14 @@ export function Learn({
     setResults((prev) => prev.map((r, i) => (i === index ? [...r, mistakes] : r)));
     if (count >= reps) {
       onLearned(index);
-      say(`${callName(name)}, 잘했어! '${h.char}'${josa(label(h), "을", "를")} ${countWord(reps)} 번 다 썼어!`, "happy");
+      say(`${callName(name)}, 잘했어! ${nameLine(label(h))} ${repsDoneLine(reps)}`, "happy");
       return;
     }
     const nextGuide = guideFor(count, reps);
     if (nextGuide !== guideFor(count - 1, reps)) {
-      say(`${label(h)}! ` + (nextGuide === "faint" ? "좋아! 이제 글씨가 더 흐려져. 잘 보고 써 봐!" : "이제 안 보고 써 볼까? 틀리면 힌트가 나와!"), "happy");
+      say(`${nameLine(label(h))} ${nextGuide === "faint" ? LEARN_LINES.faint : LEARN_LINES.none}`, "happy");
     } else {
-      say(`${label(h)}! ${countWord(count)} 번 완성, ${countWord(reps - count)} 번 남았어.`, "happy");
+      say(`${nameLine(label(h))} ${leftLine(count, reps)}`, "happy");
     }
     restartTimer.current = window.setTimeout(() => setRunId((r) => r + 1), 900);
   }
@@ -241,7 +244,7 @@ export function Learn({
               }}
               onMistake={() => {
                 shakeIt(shakeRef.current);
-                say(pick(OOPS), "oops");
+                say(pick(LEARN_OOPS), "oops");
               }}
               onComplete={completeRep}
             />
@@ -258,7 +261,7 @@ export function Learn({
                   setMode("trace");
                   setRunId((r) => r + 1);
                   const l = label(h);
-                  say(done ? `${l}! 또 써 볼까? 마음껏 연습해!` : `${l}! 따라 말해 봐, ${l}! 이제 순서대로 따라 써 보자. ${countWord(reps)} 번 쓰면 완성이야.`);
+                  say(done ? `${nameLine(l)} ${LEARN_LINES.more}` : `${repeatLine(l)} ${startLine(reps)}`);
                 }}
                 className="rounded-2xl bg-[#2F8F64] py-3.5 text-lg font-bold text-white"
               >

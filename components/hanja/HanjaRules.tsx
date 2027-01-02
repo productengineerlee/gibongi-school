@@ -1,6 +1,7 @@
 "use client";
 
 import { RULES, hanjaOf } from "@/lib/hanja/grade8";
+import { LEARN_LINES } from "@/lib/hanja/lines";
 import type { Hanja } from "@/lib/hanja/data";
 import { markRule, useChildName, useMounted, useProgress } from "@/lib/hanja/store";
 import { Learn } from "./HanjaLearn";
@@ -31,7 +32,7 @@ export function HanjaRules({ startParam }: { startParam: number | null }) {
         rules={RULES}
         learnedBefore={RULES.map((_, i) => progress.rules.includes(i))}
         onLearned={markRule}
-        finish={{ href: "/hanja", label: "한자 배우러 가기", say: "필순 7원칙을 모두 익혔어! 이제 한자를 배우러 가자!" }}
+        finish={{ href: "/hanja", label: "한자 배우러 가기", say: LEARN_LINES.finishRules }}
       />
     </div>
   );

@@ -7,12 +7,12 @@ import { RULES } from "@/lib/hanja/grade8";
 import { levelOf } from "@/lib/hanja/levels";
 import { nextChars, reviewChars, rulesDone, unitOf, usePath, type LearningPath } from "@/lib/hanja/path";
 import { studyQuery } from "@/lib/hanja/sets";
+import { HOME_LINES, todayLine } from "@/lib/hanja/lines";
 import { callName } from "@/lib/hanja/speech";
 import { DAILY_OPTIONS, parseRecords, useChildName, useDaily, useMounted, useProgress, useRecordsRaw, type Progress } from "@/lib/hanja/store";
 import { useSyncStatus } from "@/lib/learn/sync";
 import { GradeProgress, UnitBadge } from "./Badges";
 import { Loading, TutorBubble, useTutor } from "./Tutor";
-import { VoicePicker } from "./VoicePicker";
 
 export function HanjaHome() {
   const mounted = useMounted();
@@ -45,7 +45,7 @@ function HomeLoader({ name, onRename }: { name: string; onRename: () => void }) 
 function NameForm({ onSave }: { onSave: (n: string) => void }) {
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
-  const { message, mood, say } = useTutor("안녕! 나는 한자 수호룡 자룡이야. 네 이름은 뭐야?", { auto: true });
+  const { message, mood, say } = useTutor(HOME_LINES.askName, { auto: true });
 
   return (
     <div className="flex flex-col gap-6">
@@ -137,8 +137,8 @@ function Home({ name, path, progress, onRename }: { name: string; path: Learning
   const q = studyQuery(chars);
   const units = [...new Map(today.map((c) => unitOf(path, c)).filter((u) => !!u).map((u) => [u.id, u])).values()];
   const greeting = set.length
-      ? `${callName(name)}, 안녕? 오늘은 ${units.map((u) => u.title).join(", ")} 한자를 배워 볼까?`
-      : `${callName(name)}, 안녕? 학습 지도의 한자를 모두 배웠어! 정말 대단해!`;
+      ? `${callName(name)}, 안녕? ${todayLine(units.map((u) => u.title))}`
+      : `${callName(name)}, 안녕? ${HOME_LINES.allDone}`;
   const { message, mood, say } = useTutor(greeting, { auto: true });
   const records = parseRecords(useRecordsRaw()).filter((r) => r.chars);
 
@@ -147,9 +147,6 @@ function Home({ name, path, progress, onRename }: { name: string; path: Learning
       <div className="flex flex-col gap-1">
         <TutorBubble message={message} mood={mood} gems={Math.min(4, records.filter((r) => r.total >= 80).length)} onTap={() => say(greeting)} size={130} />
         <p className="pl-2 text-xs text-[var(--ink-faint)]">자룡이를 누르면 말해요 · 퀴즈에서 80점을 넘을 때마다 고리의 보석이 하나씩 빛나요</p>
-        <div className="pt-2">
-          <VoicePicker say={say} />
-        </div>
       </div>
 
       <section className="flex flex-col gap-3">
