@@ -1,0 +1,82 @@
+"use client";
+
+import Link from "next/link";
+import { CARD, MAIN_BUTTON, SUB_BUTTON } from "@/components/english/EnglishParts";
+import { KOREAN_STEPS, KOREAN_WORDS } from "@/content/korean/words";
+import { dayNumber } from "@/lib/day";
+import { DICTATION, planDay } from "@/lib/korean/plan";
+import { useKorean } from "@/lib/korean/progress";
+import { sayWordAndSentence } from "@/lib/korean/voice";
+import { MASTERED } from "@/lib/review";
+
+/** 초등국어 홈: 오늘의 공부와 단계별 낱말 */
+export function KoreanHome() {
+  const s = useKorean();
+  const p = planDay(s, dayNumber());
+  const states = Object.values(s.words);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section className={`flex flex-col gap-3 ${CARD}`}>
+        <h2 className="font-display text-xl font-bold text-[var(--ink)]">오늘의 공부</h2>
+        {p.done ? (
+          <>
+            <p className="break-keep text-[17px] text-[var(--ink)]">오늘 할 것을 다 했어요! 🏆 내일 또 만나요.</p>
+            <Link href="/korean/today" className={`text-center ${SUB_BUTTON}`}>🔄 오늘 배운 것 다시 하기</Link>
+          </>
+        ) : (
+          <>
+            <p className="break-keep text-[17px] text-[var(--ink-soft)]">
+              {[p.review.length && `복습 ${p.review.length}개`, p.fresh.length && `새 낱말 ${p.fresh.length}개`, `받아쓰기 ${DICTATION}문장`].filter(Boolean).join(" · ")}
+            </p>
+            <Link href="/korean/today" className={`text-center ${MAIN_BUTTON}`}>
+              {p.started ? "이어서 하기" : "시작하기"}
+            </Link>
+          </>
+        )}
+      </section>
+
+      <section className={`flex flex-col gap-4 ${CARD}`}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl font-bold text-[var(--ink)]">낱말장</h2>
+          <span className="text-sm text-[var(--ink-soft)]">
+            배운 낱말 <b className="text-[var(--ink)]">{states.length}</b> / {KOREAN_WORDS.length} · 익힌 낱말 <b className="text-[var(--prime)]">{states.filter((w) => w[0] === MASTERED).length}</b>
+          </span>
+        </div>
+        <div className="flex flex-col gap-2">
+          {KOREAN_STEPS.map((step) => {
+            const learned = step.words.filter((w) => s.words[w.id]);
+            return (
+              <details key={step.step} className="rounded-2xl bg-[var(--surface-soft)] px-4">
+                <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 break-keep font-bold text-[var(--ink)]">
+                  <span>
+                    {step.step}. {step.title}
+                  </span>
+                  <span className="shrink-0 text-sm font-normal text-[var(--ink-soft)]">
+                    {learned.length === step.words.length ? "✅ " : ""}
+                    {learned.length} / {step.words.length}
+                  </span>
+                </summary>
+                {learned.length === 0 ? (
+                  <p className="pb-4 text-sm text-[var(--ink-soft)]">아직 배운 낱말이 없어요.</p>
+                ) : (
+                  <ul className="flex flex-col gap-2 pb-4">
+                    {learned.map((w) => (
+                      <li key={w.id}>
+                        <button type="button" onClick={() => sayWordAndSentence(w)} className="w-full break-keep rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left hover:border-[var(--prime)]">
+                          <span className="text-lg font-bold text-[var(--ink)]">🔊 {w.word}</span>
+                          <span className="block text-sm text-[var(--ink-soft)]">{w.meaning}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </details>
+            );
+          })}
+        </div>
+        <p className="break-keep text-sm leading-relaxed text-[var(--ink-soft)]">배운 낱말은 1일, 3일, 7일, 14일 뒤에 다시 나와요. 끝까지 맞히면 익힌 낱말이 돼요.</p>
+      </section>
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
 import { READ_WORDS } from "@/content/english/phonics";
 import { ENGLISH_TOPICS, ENGLISH_WORDS } from "@/content/english/words";
+import { KOREAN_STEPS, KOREAN_WORDS } from "@/content/korean/words";
 import { GRADES, MATH_UNITS } from "@/content/math/curriculum";
 import { SOKDAM_TOPICS } from "@/content/sokdam";
 import { MASTERED } from "@/lib/english/plan";
@@ -71,12 +72,20 @@ export function summarizeLearning(rows: ProgressRow[], dayOf: (d: Date) => strin
     }),
   };
 
-  return { math, hanja, sokdam, english, days: dayEntries(rows, dayOf) };
+  const korBox = (id: string) => (values.get(`kor/word/${id}`) as number[] | undefined)?.[0] ?? 0;
+  const korean = {
+    met: KOREAN_WORDS.filter((w) => korBox(w.id) > 0).length,
+    mastered: KOREAN_WORDS.filter((w) => korBox(w.id) === MASTERED).length,
+    total: KOREAN_WORDS.length,
+    steps: KOREAN_STEPS.map((s) => ({ id: s.step, title: `${s.step}단계 ${s.title}`, done: s.words.filter((w) => korBox(w.id) > 0).length, total: s.words.length })),
+  };
+
+  return { math, hanja, sokdam, english, korean, days: dayEntries(rows, dayOf) };
 }
 
 /** 항목이 마지막으로 바뀐 날로 묶는다 (항목마다 날짜가 하나만 남아서, 다시 한 날은 빠질 수 있다) */
 function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string): DayEntry[] {
-  type Day = { lessons: string[]; tests: string[]; hanja: string[]; quizzes: number[]; sokdam: number; words: number };
+  type Day = { lessons: string[]; tests: string[]; hanja: string[]; quizzes: number[]; sokdam: number; words: number; korean: number };
   const days = new Map<string, Day>();
   const lessonTitle = new Map(MATH_UNITS.flatMap((u) => u.lessons.map((l) => [l.id, l.title] as const)));
   const unitTitle = new Map(MATH_UNITS.map((u) => [u.id, u.title]));
@@ -85,7 +94,7 @@ function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string): DayEntry[]
     const at = new Date(r.changed_at);
     if (!(at.getTime() >= KNOWN_SINCE)) continue;
     const key = dayOf(at);
-    const d = days.get(key) ?? { lessons: [], tests: [], hanja: [], quizzes: [], sokdam: 0, words: 0 };
+    const d = days.get(key) ?? { lessons: [], tests: [], hanja: [], quizzes: [], sokdam: 0, words: 0, korean: 0 };
     const star = "⭐".repeat(Number(r.value) || 0);
     if (r.item.startsWith("math/")) {
       const id = r.item.slice(5);
@@ -95,6 +104,7 @@ function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string): DayEntry[]
     else if (r.item.startsWith("hanja/record/")) d.quizzes.push(Math.round((r.value as HanjaRecord).total));
     else if (r.item.startsWith("sokdam/") && r.value === 1) d.sokdam++;
     else if (/^eng\/(word|read)\//.test(r.item)) d.words++;
+    else if (r.item.startsWith("kor/word/")) d.korean++;
     else continue;
     days.set(key, d);
   }
@@ -106,6 +116,7 @@ function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string): DayEntry[]
     const hanja = [d.hanja.length && `${d.hanja.join(" ")} 따라 쓰기`, d.quizzes.length && `퀴즈 ${d.quizzes.map((q) => `${q}점`).join(", ")}`].filter(Boolean);
     if (hanja.length) out.push({ day, subject: "한자", text: hanja.join(" · ") });
     if (d.sokdam) out.push({ day, subject: "속담", text: `${d.sokdam}개 배움` });
+    if (d.korean) out.push({ day, subject: "초등국어", text: `낱말 ${d.korean}개 배우거나 복습` });
     if (d.words) out.push({ day, subject: "영어", text: `단어 ${d.words}개 배우거나 복습` });
   }
   return out;

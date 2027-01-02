@@ -1,0 +1,76 @@
+"use client";
+
+import { useMemo, useSyncExternalStore } from "react";
+import type { KoreanWord } from "@/content/korean/words";
+import { dayNumber } from "@/lib/day";
+import { validItem } from "@/lib/learn/items";
+import { childItems, putItems, subscribeLearn } from "@/lib/learn/local";
+import { afterFirst, afterReview, type WordState } from "@/lib/review";
+import { KOREAN_KEY, readKoreanGuest } from "./local";
+import { todayOf, type KoreanState, type TodayState } from "./plan";
+
+/** 초등국어 진도: 아이를 골랐으면 계정과 연동되는 곳(lib/learn)에, 아니면 이 기기에만 저장한다. */
+const EVENT = "korean-progress";
+
+function read(): string {
+  const mine = childItems("kor/");
+  return JSON.stringify(mine ? Object.fromEntries(mine.map(([k, v]) => [k, v])) : readKoreanGuest());
+}
+
+function parse(raw: string): KoreanState {
+  const s: KoreanState = { words: {}, today: null };
+  for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, unknown>)) {
+    if (!validItem(`kor/${k}`, v)) continue;
+    if (k === "today") s.today = v as TodayState;
+    else s.words[k.slice("word/".length)] = v as WordState;
+  }
+  return s;
+}
+
+function write(changes: Record<string, unknown>) {
+  if (putItems(Object.fromEntries(Object.entries(changes).map(([k, v]) => [`kor/${k}`, v])))) return;
+  try {
+    window.localStorage.setItem(KOREAN_KEY, JSON.stringify({ ...readKoreanGuest(), ...changes }));
+  } catch {
+    // 저장소를 못 쓰면(사생활 보호 모드 등) 기록 없이 넘어간다.
+  }
+  window.dispatchEvent(new Event(EVENT));
+}
+
+function subscribe(cb: () => void) {
+  const off = subscribeLearn(cb);
+  window.addEventListener(EVENT, cb);
+  return () => {
+    off();
+    window.removeEventListener(EVENT, cb);
+  };
+}
+
+/** 지금 진도. 서버 렌더와 첫 화면에서는 빈 기록이다. */
+export function useKorean(): KoreanState {
+  const raw = useSyncExternalStore(subscribe, read, () => "{}");
+  return useMemo(() => parse(raw), [raw]);
+}
+
+/** 지금 저장된 진도 (버튼을 누를 때 읽는다) */
+export const readKorean = () => parse(read());
+
+/** 복습 문제의 첫 답을 기록한다. */
+export function saveReview(word: KoreanWord, ok: boolean) {
+  const old = readKorean().words[word.id];
+  if (old) write({ [`word/${word.id}`]: afterReview(old, ok, dayNumber()) });
+}
+
+/** 새로 배운 낱말의 첫 답을 기록한다. */
+export function saveFirst(word: KoreanWord, ok: boolean) {
+  const s = readKorean();
+  if (s.words[word.id]) return;
+  const day = dayNumber();
+  const [, taught, done] = todayOf(s, day);
+  write({ [`word/${word.id}`]: afterFirst(false, ok, day), today: [day, taught + 1, done] });
+}
+
+export function saveDone() {
+  const day = dayNumber();
+  write({ today: [day, todayOf(readKorean(), day)[1], 1] });
+}
