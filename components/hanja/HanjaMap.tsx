@@ -12,7 +12,7 @@ import { Loading } from "./Tutor";
 /** 급수가 바뀌는 묶음 앞에는 그 급수의 진도를 보여 준다. (8급 진도는 맨 위에 있다) */
 const GRADE_START = new Map<string, UnitKind>(LATER_UNITS.map(([u]) => [u.id, u.kind]));
 
-/** 학습 지도: 필순 7원칙(선택) · 8급 묶음 · 7급Ⅱ 묶음 · 7급 묶음 · 6급Ⅱ 묶음(사이사이 아빠 추천) 순서로 보여 준다. 급수를 고르면 그 급수만 보여 준다. */
+/** 학습 지도: 필순 7원칙(선택) · 8급 묶음 · 그 뒤 급수 묶음(사이사이 아빠 추천) 순서로 보여 준다. 급수를 고르면 그 급수만 보여 준다. */
 export function HanjaMap() {
   const mounted = useMounted();
   const { path, ready } = usePath();

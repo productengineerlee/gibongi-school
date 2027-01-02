@@ -25,7 +25,7 @@ const CHOICES = [{ kind: "all", name: "차례로" }, ...GRADES] as { kind: Grade
 export function GradePicker() {
   const [grade, setGrade] = useGrade();
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="공부할 급수">
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="공부할 급수">
       <span className="text-sm font-bold text-[var(--ink-soft)]">급수</span>
       {CHOICES.map((c) => (
         <button
@@ -33,7 +33,7 @@ export function GradePicker() {
           type="button"
           onClick={() => setGrade(c.kind)}
           aria-pressed={grade === c.kind}
-          className={`rounded-full border-2 px-3.5 py-1.5 text-sm font-bold ${grade === c.kind ? "border-[#E2B53A] bg-[#FFF5D6] text-[#5B4A1A]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-soft)]"}`}
+          className={`rounded-full border-2 px-2.5 py-1.5 text-sm font-bold ${grade === c.kind ? "border-[#E2B53A] bg-[#FFF5D6] text-[#5B4A1A]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-soft)]"}`}
         >
           {c.name}
         </button>
