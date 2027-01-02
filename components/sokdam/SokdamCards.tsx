@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AttendNudge } from "@/components/attend/AttendNudge";
-import { blankWord, findTopic, idiomLabel, itemsByIds, plainText, type Sokdam } from "@/content/sokdam";
+import { blankWord, findTopic, idiomLabel, itemsByIds, type Sokdam } from "@/content/sokdam";
 import { findHanja } from "@/content/sokdam/hanja";
 import { markAttend } from "@/lib/attend/store";
-import { josa, speak, stopSpeaking } from "@/lib/hanja/speech";
+import { josa } from "@/lib/hanja/speech";
 import { isTopicLearned, learnedCount, markLearned, useLearned } from "@/lib/sokdam/progress";
+import { prepareLines, sayLines, stopLines } from "@/lib/sokdam/speech";
+import { meaningLine, proverbLine } from "@/lib/sokdam/voiceLines";
 import { SokdamArt, SokdamArtPreload } from "./SokdamArt";
 import { ProverbLine, SpeakButton } from "./SokdamParts";
 
@@ -62,7 +64,7 @@ export function SokdamCards({ topicId, ids, review }: { topicId: string; ids: st
   const item = items[index];
   const isLast = index === items.length - 1;
   const go = (to: number) => {
-    stopSpeaking();
+    stopLines();
     setIndex(to);
   };
 
@@ -90,7 +92,7 @@ export function SokdamCards({ topicId, ids, review }: { topicId: string; ids: st
           <button
             type="button"
             onClick={() => {
-              stopSpeaking();
+              stopLines();
               markLearned(item.id);
               markAttend();
               setFinished(true);
@@ -119,6 +121,10 @@ export function SokdamCards({ topicId, ids, review }: { topicId: string; ids: st
 /** 카드 순서: 그림 → 속담(정답 낱말 표시) → 뜻 → 이럴 때 써요 → 초성으로 확인 → 더 알아보기 */
 function Card({ item, checked, onCheck }: { item: Sokdam; checked: boolean; onCheck: () => void }) {
   const [deepOpen, setDeepOpen] = useState(false);
+  useEffect(() => {
+    prepareLines([proverbLine(item), meaningLine(item)]);
+    return stopLines;
+  }, [item]);
   const hanja = item.hanja ? findHanja(item.hanja) : undefined;
   const hasDeep = !!(item.idiom || hanja || item.english);
 
@@ -131,7 +137,7 @@ function Card({ item, checked, onCheck }: { item: Sokdam; checked: boolean; onCh
       <div className="flex flex-col gap-3">
         <ProverbLine text={item.text} reveal />
         <div className="flex flex-wrap gap-2">
-          <SpeakButton onClick={() => speak(plainText(item))} />
+          <SpeakButton onClick={() => sayLines(proverbLine(item))} />
         </div>
       </div>
 
@@ -140,7 +146,7 @@ function Card({ item, checked, onCheck }: { item: Sokdam; checked: boolean; onCh
             <p className="mt-1 text-[17px] leading-relaxed text-[var(--ink)]">{item.meaning}</p>
             {item.word && <p className="mt-2 text-sm text-[var(--ink-soft)]">📖 {item.word}</p>}
             <div className="mt-2">
-              <SpeakButton onClick={() => speak(item.meaning)} label="🔊 뜻 듣기" />
+              <SpeakButton onClick={() => sayLines(meaningLine(item))} label="🔊 뜻 듣기" />
             </div>
           </section>
 
@@ -160,7 +166,7 @@ function Card({ item, checked, onCheck }: { item: Sokdam; checked: boolean; onCh
                 type="button"
                 onClick={() => {
                   onCheck();
-                  speak(plainText(item));
+                  sayLines(proverbLine(item));
                 }}
                 className="w-fit rounded-lg bg-[#E0483F] px-4 py-2 text-sm font-semibold text-white"
               >

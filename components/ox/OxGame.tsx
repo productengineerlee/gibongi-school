@@ -5,7 +5,8 @@ import { AttendNudge } from "@/components/attend/AttendNudge";
 import { answerOx, finishOxRound, startOxRound, type OxFinish, type OxReveal } from "@/app/ox/actions";
 import { multLabel, OX_SIZES, type OxChoice } from "@/lib/ox/game";
 import { canListen, listen } from "@/lib/ox/listen";
-import { speak, stopSpeaking } from "@/lib/hanja/speech";
+import { oxVoice } from "@/lib/ox/speech";
+import { ANSWER_IS, ASK_WHY, correctLine, RETRY_END, RIGHT, ROUND_END, scoreLine, totalLine } from "@/lib/ox/voiceLines";
 import type { OxClientQuestion } from "@/lib/ox/store";
 import { OX_COLOR, OxShape } from "./OxShapes";
 
@@ -13,8 +14,6 @@ type Phase = "start" | "q" | "why" | "pick" | "reveal" | "end";
 type Round = { roundId: string; mode: "normal" | "retry"; questions: OxClientQuestion[] };
 type Done = Extract<OxFinish, { ok: true }>;
 type Revealed = Extract<OxReveal, { ok: true }>;
-
-const CHOICE_WORD: Record<OxChoice, string> = { O: "오", X: "엑스", T: "세모" };
 
 /** O,X 퀴즈 놀이: 시작 → (답 고르기 → 이유 말하기/고르기 → 정답 확인) × n → 결과 */
 export function OxGame({ childId, name, initialBalance }: { childId: string; name: string; initialBalance: number }) {
@@ -33,14 +32,22 @@ export function OxGame({ childId, name, initialBalance }: { childId: string; nam
   const q = round?.questions[idx] ?? null;
   const total = round?.questions.length ?? 0;
 
-  useEffect(() => () => stopSpeaking(), []);
+  useEffect(() => () => oxVoice.stop(), []);
 
   // 새 문제가 나오면 소리로 읽어 준다
   useEffect(() => {
-    if (phase === "q" && q) speak(q.statement);
+    if (phase === "q" && q) oxVoice.say(q.statement);
   }, [phase, q]);
 
+  // 답을 고르는 동안 다음에 읽을 말을 받아 둔다
+  const upcoming = round?.questions[idx + 1];
+  useEffect(() => {
+    if (q) oxVoice.prepare([RIGHT, ...Object.values(ANSWER_IS), ASK_WHY, ...q.reasons]);
+    if (upcoming) oxVoice.prepare([upcoming.statement]);
+  }, [q, upcoming]);
+
   async function begin(size: number, retryOf?: string) {
+    oxVoice.unlock();
     setBusy(true);
     setError(null);
     const r = await startOxRound(childId, size, retryOf);
@@ -70,11 +77,11 @@ export function OxGame({ childId, name, initialBalance }: { childId: string; nam
       combo: r.correct ? s.combo + 1 : 0,
     }));
     setPhase("reveal");
-    speak(`${r.correct ? "정답이야!" : `정답은 ${CHOICE_WORD[r.answer]}야.`} ${r.explain}`);
+    oxVoice.say(r.correct ? RIGHT : ANSWER_IS[r.answer], r.explain);
   }
 
   async function next() {
-    stopSpeaking();
+    oxVoice.stop();
     if (!round) return;
     if (idx + 1 < total) {
       setIdx(idx + 1);
@@ -92,11 +99,12 @@ export function OxGame({ childId, name, initialBalance }: { childId: string; nam
     setDone(r);
     setBalance(r.balance);
     setPhase("end");
-    speak(r.mode === "retry" ? `다시 풀기 끝! ${r.total}문제 중에 ${r.correct}개 맞혔어.` : `도전 끝! ${r.score}점이야.`);
+    if (r.mode === "retry") oxVoice.say(RETRY_END, totalLine(r.total), correctLine(r.correct));
+    else oxVoice.say(ROUND_END, scoreLine(r.score));
   }
 
   function home() {
-    stopSpeaking();
+    oxVoice.stop();
     setPhase("start");
     setRound(null);
     setError(null);
@@ -120,7 +128,7 @@ export function OxGame({ childId, name, initialBalance }: { childId: string; nam
               <BigButton
                 onClick={() => {
                   if (!choice) return setError("먼저 O, X, 세모 중 하나를 골라 줘");
-                  stopSpeaking();
+                  oxVoice.stop();
                   setPhase(canListen() ? "why" : "pick");
                 }}
               >
@@ -238,14 +246,15 @@ function QuestionCard({ q, number }: { q: OxClientQuestion; number: number }) {
     <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow)]">
       {q.image ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={q.image} alt="" className="mx-auto w-full max-w-[480px] rounded-2xl" />
+        <img src={q.image} alt="" width={960} height={640} className="mx-auto h-auto w-full max-w-[480px] rounded-2xl" />
       ) : (
         <div className="flex h-36 items-center justify-center rounded-2xl bg-[rgba(232,147,12,0.12)]">
           <span className="font-display text-5xl font-bold text-[#c27a06]">Q{number}</span>
         </div>
       )}
+      {q.caution && <p className="mt-3 text-center text-sm font-bold text-[#b45309]">⚠️ {q.caution}</p>}
       <p className="mt-4 font-display text-[21px] font-bold leading-snug text-[var(--ink)]">{q.statement}</p>
-      <button type="button" onClick={() => speak(q.statement)} className="mt-2 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--ink-soft)]">
+      <button type="button" onClick={() => oxVoice.say(q.statement)} className="mt-2 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--ink-soft)]">
         🔊 다시 듣기
       </button>
     </div>
@@ -298,11 +307,11 @@ function WhyView({
 
   useEffect(() => () => stopRef.current?.(), []);
   useEffect(() => {
-    speak("왜 그렇게 생각했어? 버튼을 누르고 말해 줘.");
+    oxVoice.say(ASK_WHY);
   }, []);
 
   function start() {
-    stopSpeaking();
+    oxVoice.stop();
     setMsg(null);
     setLive("");
     setListening(true);
@@ -364,7 +373,7 @@ function PickView({ reasons, value, onPick, onCheck, busy }: { reasons: string[]
         <button
           key={t}
           type="button"
-          onClick={() => (onPick(t), speak(t))}
+          onClick={() => (onPick(t), oxVoice.say(t))}
           aria-pressed={value === t}
           className={`rounded-xl border px-4 py-3 text-left text-[15px] transition ${
             value === t ? "border-[var(--prime)] bg-[var(--prime-tint)] font-semibold text-[var(--ink)]" : "border-[var(--border)] text-[var(--ink)]"
@@ -400,7 +409,7 @@ function RevealView({ revealed, combo, gotStar, last, busy, onNext }: { revealed
       </div>
       <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)]">
         <p className="text-[16px] leading-relaxed text-[var(--ink)]">{revealed.explain}</p>
-        <button type="button" onClick={() => speak(revealed.explain)} className="mt-3 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--ink-soft)]">
+        <button type="button" onClick={() => oxVoice.say(revealed.explain)} className="mt-3 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--ink-soft)]">
           🔊 해설 듣기
         </button>
         <p className="mt-3 text-xs text-[var(--ink-faint)]">

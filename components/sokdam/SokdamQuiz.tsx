@@ -1,17 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AttendNudge } from "@/components/attend/AttendNudge";
 import { findTopic, plainText, type Sokdam } from "@/content/sokdam";
 import { markAttend } from "@/lib/attend/store";
-import { speak, stopSpeaking } from "@/lib/hanja/speech";
 import { MIX_UNLOCK, learnedTopics, useLearned } from "@/lib/sokdam/progress";
 import { makeMatchRounds, makeQuiz, type QuizMode, type QuizQuestion } from "@/lib/sokdam/quiz";
+import { prepareLines, sayLines, stopLines } from "@/lib/sokdam/speech";
+import { ASK, RIGHT, WRONG, blankLine, exampleLine, hanjaLine, idiomAsk, idiomLine, meaningLine, proverbLine } from "@/lib/sokdam/voiceLines";
 import { SokdamMatch } from "./SokdamMatch";
 import { ProverbLine, SpeakButton } from "./SokdamParts";
 
 const COUNTS = [3, 5, 10] as const;
+
+/** 문제를 읽는 말. 영어·한자 문제는 읽어 주지 않는다. */
+function questionLines(q: QuizQuestion): string[] {
+  if (q.kind === "blank") return [blankLine(q.item), ASK.blank];
+  if (q.kind === "meaning") return [proverbLine(q.item), ASK.meaning];
+  if (q.kind === "situation") return [exampleLine(q.item), ASK.situation];
+  if (q.kind === "idiom") return [idiomLine(q.item), idiomAsk(q.item)];
+  return [];
+}
+
+/** 고른 뒤에 읽는 말. 틀리면 정답(속담·뜻·한자)까지 들려준다. */
+function answerLines(q: QuizQuestion, ok: boolean): string[] {
+  const proverb = proverbLine(q.item);
+  if (ok) return [RIGHT, proverb];
+  if (q.kind === "meaning") return [WRONG, proverb, meaningLine(q.item)];
+  if (q.kind === "hanja") return [WRONG, hanjaLine(q.answer), proverb];
+  return [WRONG, proverb];
+}
 
 type Answer = { item: Sokdam; ok: boolean };
 
@@ -35,6 +54,12 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
   const [round, setRound] = useState(0);
   const [finished, setFinished] = useState(false);
 
+  const current = questions?.[index];
+  useEffect(() => {
+    if (current) prepareLines([...questionLines(current), ...answerLines(current, true), ...answerLines(current, false)]);
+  }, [current]);
+  useEffect(() => stopLines, []);
+
   if (!topic && learned.length < MIX_UNLOCK) {
     return (
       <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow)]">
@@ -47,7 +72,7 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
   }
 
   const start = (count: number) => {
-    stopSpeaking();
+    stopLines();
     if (mode === "match") {
       setRounds(makeMatchRounds(pool, count));
       setQuestions([]);
@@ -162,7 +187,7 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
           items={items}
           last={round + 1 >= rounds.length}
           onDone={(r) => {
-            stopSpeaking();
+            stopLines();
             setAnswers((a) => [...a, ...r]);
             if (round + 1 >= rounds.length) {
               markAttend();
@@ -184,10 +209,10 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
     setPicked(c);
     setAnswers((a) => [...a, { item: q.item, ok: c === q.answer }]);
     const ok = c === q.answer;
-    speak(ok ? `정답이야! ${plainText(q.item)}` : `아쉬워. 정답은 ${q.answer}. ${plainText(q.item)}`);
+    sayLines(...answerLines(q, ok));
   };
   const next = () => {
-    stopSpeaking();
+    stopLines();
     setPicked(null);
     if (index + 1 >= questions.length) markAttend();
     setIndex((i) => i + 1);
@@ -219,7 +244,7 @@ export function SokdamQuiz({ topicId }: { topicId?: string }) {
         )}
         {q.kind !== "english" && q.kind !== "hanja" && (
           <div>
-            <SpeakButton onClick={() => speak(`${q.body.replace(/\[[^\]]+\]/g, "무엇")}. ${q.ask}`)} label="🔊 문제 듣기" />
+            <SpeakButton onClick={() => sayLines(...questionLines(q))} label="🔊 문제 듣기" />
           </div>
         )}
       </div>

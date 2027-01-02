@@ -20,18 +20,20 @@ const AT_ONCE = 4;
 
 const STYLE = `초등학교 1~2학년이 보는 한국 그림책의 삽화 한 장.
 그림체: 따뜻한 수채화와 색연필 느낌, 부드러운 윤곽선, 밝고 포근한 색, 단순한 배경.
-함께 보낸 그림은 그림체와 인물 견본이다. 그림체와 색감만 똑같이 맞추고 견본의 장면은 따라 그리지 않는다.
+첫 번째 그림은 그림체와 인물 견본이다. 그림체와 색감만 똑같이 맞추고 견본의 장면은 따라 그리지 않는다.
 작은 휴대폰 화면에서도 한눈에 알아보도록 중심 장면을 크게 그리고, 얼굴과 중요한 물건이 가장자리에서 잘리지 않게 한다.
 사람은 손가락이 다섯 개씩이다. 집 안, 마루, 이불 위에서는 신발을 벗고 있다. 옛날 장면은 한국의 옛 마을과 한복으로 그린다.
 글자, 숫자, 말풍선, 화살표, 테두리는 넣지 않는다.`;
-const HERO = "주인공 아이: 견본 왼쪽 아이. 여덟 살쯤 된 한국 아이, 짧은 갈색 머리, 노란 티셔츠와 파란 바지(추운 날이나 비 오는 날에는 그 위에 알맞은 겉옷).";
-const PAL = "친구: 견본 오른쪽 아이. 검은 단발머리, 흰 블라우스에 초록 원피스.";
+const HERO = "주인공 아이: 첫 번째 견본의 왼쪽 아이. 여덟 살쯤 된 한국 아이, 짧은 갈색 머리, 노란 티셔츠와 파란 바지(추운 날이나 비 오는 날에는 그 위에 알맞은 겉옷).";
+const LOOKS = ["긴 검은 생머리에 앞머리와 노란 꽃 머리핀, 분홍 카디건과 하얀 원피스", "물결치는 긴 갈색 머리를 반만 묶고 하늘색 큰 리본, 하늘색 원피스와 하얀 블라우스", "양 갈래로 땋은 긴 머리에 빨간 방울, 초록 멜빵 치마와 하얀 블라우스", "높이 하나로 묶은 긴 머리에 보라색 머리끈, 연보라 티셔츠와 청치마"];
+const girl = (n) => `여자아이: 두 번째 견본의 아이. 여덟 살쯤 된 한국 아이, 작고 갸름한 달걀형 얼굴과 크고 맑은 까만 눈. ${LOOKS[n - 1]}. 얼굴형, 머리 모양, 옷을 견본과 똑같이 그린다(추운 날에는 그 위에 알맞은 겉옷). 견본의 자세와 배경은 따라 그리지 않는다.`;
+const lookOf = (scene) => Number(scene.match(/\[여(\d)\]/)?.[1] ?? 0);
 
 const scenes = new Map(
   readFileSync("scripts/sokdam-scenes.txt", "utf8").split(/\r?\n/).filter((l) => l && !l.startsWith("#")).map((l) => l.split(" | ")),
 );
 const prompt = (scene) =>
-  [STYLE, scene.includes("[아이]") && HERO, scene.includes("[친구]") && PAL, `장면: ${scene.replaceAll("[아이]", "주인공 아이").replaceAll("[친구]", "친구")}`].filter(Boolean).join("\n");
+  [STYLE, scene.includes("[아이]") && HERO, lookOf(scene) && girl(lookOf(scene)), `장면: ${scene.replaceAll("[아이]", "주인공 아이").replace(/\[여\d\]/g, "여자아이")}`].filter(Boolean).join("\n");
 
 const names = process.argv.slice(2);
 const unknown = names.filter((n) => !scenes.has(n));
@@ -58,7 +60,9 @@ async function draw(name) {
     form.set("prompt", prompt(scenes.get(name)));
     form.set("size", "1536x1024");
     form.set("quality", "medium");
-    form.set("image", new Blob([ref], { type: "image/png" }), "style.png");
+    form.append("image[]", new Blob([ref], { type: "image/png" }), "style.png");
+    const look = lookOf(scenes.get(name));
+    if (look) form.append("image[]", new Blob([await sharp(`scripts/ox-girls/${look}.webp`).png().toBuffer()], { type: "image/png" }), "girl.png");
     let res;
     let body;
     try {
