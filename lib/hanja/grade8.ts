@@ -1,6 +1,6 @@
 import { CATALOG_8 } from "./catalog";
 import { HANJA, type Hanja, type HanjaBasic, type HanjaWord } from "./data";
-import { HANJA_6B } from "./grade6";
+import { HANJA_6, HANJA_6B } from "./grade6";
 import { HANJA_7, HANJA_7B } from "./grade7";
 
 /** 급수 표에 없는 글자(필순 예시 犬)의 훈·음 */
@@ -64,11 +64,11 @@ const MORE: Record<string, { story: string; words: HanjaWord[] }> = {
 const BASIC = new Map([...CATALOG_8, ...EXTRA].map((h) => [h.char, h]));
 
 /** 8급 다음 급수의 글자 표. 배우는 순서대로 */
-export const LATER_HANJA = [HANJA_7B, HANJA_7, HANJA_6B];
+export const LATER_HANJA = [HANJA_7B, HANJA_7, HANJA_6B, HANJA_6];
 
 const LATER = new Map(LATER_HANJA.flat().map((h) => [h.char, h]));
 
-/** 한 글자의 학습 정보. 기본 12자와 그 뒤 급수(7급Ⅱ, 7급, 6급Ⅱ)는 그 표의 내용을, 나머지는 8급 표와 위 설명을 쓴다. */
+/** 한 글자의 학습 정보. 기본 12자와 그 뒤 급수(7급Ⅱ~6급)는 그 표의 내용을, 나머지는 8급 표와 위 설명을 쓴다. */
 export function hanjaOf(char: string): Hanja | null {
   const built = HANJA.find((h) => h.char === char) ?? LATER.get(char);
   if (built) return built;
@@ -84,7 +84,7 @@ export function hanjaList(chars: string): Hanja[] {
 
 export const GRADE8 = new Set(CATALOG_8.map((h) => h.char));
 
-export type UnitKind = "grade8" | "grade7b" | "grade7" | "grade6b" | "dad";
+export type UnitKind = "grade8" | "grade7b" | "grade7" | "grade6b" | "grade6" | "dad";
 
 /** 배우는 급수. 앞에서부터 차례로 나온다. */
 export const GRADES: { kind: UnitKind; name: string; chars: Set<string> }[] = [
@@ -92,6 +92,7 @@ export const GRADES: { kind: UnitKind; name: string; chars: Set<string> }[] = [
   { kind: "grade7b", name: "7급Ⅱ", chars: new Set(HANJA_7B.map((h) => h.char)) },
   { kind: "grade7", name: "7급", chars: new Set(HANJA_7.map((h) => h.char)) },
   { kind: "grade6b", name: "6급Ⅱ", chars: new Set(HANJA_6B.map((h) => h.char)) },
+  { kind: "grade6", name: "6급", chars: new Set(HANJA_6.map((h) => h.char)) },
 ];
 
 /** 공부할 급수. all이면 8급부터 차례로 모두 */
@@ -174,8 +175,27 @@ export const GRADE6B_UNITS: Unit[] = [
   { id: "drawing", title: "그림과 쓰임", emoji: "🖍️", chars: "圖線用利理", kind: "grade6b" },
 ];
 
+/** 6급 75자. 6급Ⅱ를 마친 뒤에 이어진다. id를 바꾸거나 지우지 않는 것은 8급과 같다. */
+export const GRADE6_UNITS: Unit[] = [
+  { id: "daytime", title: "낮과 밤", emoji: "🌙", chars: "朝晝夜陽溫", kind: "grade6" },
+  { id: "color", title: "색과 그림", emoji: "🖌️", chars: "黃綠銀畫美", kind: "grade6" },
+  { id: "woods", title: "나무와 성씨", emoji: "🌲", chars: "樹根本李朴", kind: "grade6" },
+  { id: "field", title: "들과 바다", emoji: "🏞️", chars: "野石洋油米", kind: "grade6" },
+  { id: "road", title: "길과 빠르기", emoji: "🛣️", chars: "路行速近遠通", kind: "grade6" },
+  { id: "region", title: "서울과 고을", emoji: "🗺️", chars: "京郡區園在", kind: "grade6" },
+  { id: "kin", title: "가까운 사람", emoji: "🤝", chars: "親孫族者愛", kind: "grade6" },
+  { id: "hospital", title: "병원", emoji: "🏥", chars: "醫病死苦頭目", kind: "grade6" },
+  { id: "clothes", title: "옷과 예절", emoji: "👘", chars: "衣服禮式", kind: "grade6" },
+  { id: "speech", title: "말과 가르침", emoji: "🗣️", chars: "言訓章號習", kind: "grade6" },
+  { id: "order", title: "차례와 등급", emoji: "🔖", chars: "番級例度席", kind: "grade6" },
+  { id: "victory", title: "힘과 승부", emoji: "🏆", chars: "強勝失特英", kind: "grade6" },
+  { id: "meeting", title: "만나고 헤어지기", emoji: "👋", chars: "交合別待開", kind: "grade6" },
+  { id: "old", title: "크고 오랜 것", emoji: "🏛️", chars: "太多古永", kind: "grade6" },
+  { id: "reason", title: "까닭과 느낌", emoji: "💭", chars: "由使定向感", kind: "grade6" },
+];
+
 /** 8급 다음 급수의 묶음. 배우는 순서대로. 급수를 더할 때는 GRADES, LATER_HANJA와 함께 여기에 더한다. */
-export const LATER_UNITS = [GRADE7B_UNITS, GRADE7_UNITS, GRADE6B_UNITS];
+export const LATER_UNITS = [GRADE7B_UNITS, GRADE7_UNITS, GRADE6B_UNITS, GRADE6_UNITS];
 
 /** 필순 7원칙. 학습 지도 맨 앞의 필수 단계. */
 export const RULES = [

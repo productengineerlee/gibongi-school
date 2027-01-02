@@ -42,7 +42,7 @@ export function clearPicksCache() {
 }
 
 export type LearningPath = {
-  /** 필순 7원칙 다음에 오는 묶음들 (8급 → 7급Ⅱ → 7급 → 6급Ⅱ, 사이사이 아빠 추천), 배우는 순서대로 */
+  /** 필순 7원칙 다음에 오는 묶음들 (8급 → 7급Ⅱ → 7급 → 6급Ⅱ → 6급, 사이사이 아빠 추천), 배우는 순서대로 */
   units: Unit[];
   /** 글자의 학습 정보 (아빠 추천의 설명이 기본 설명보다 앞선다) */
   lookup: (char: string) => Hanja | null;
