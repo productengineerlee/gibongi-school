@@ -2,19 +2,14 @@
 
 import { VOICE_FILES } from "./voiceFiles";
 
+export { josa } from "./lines";
+
 /** 이름 뒤에 부르는 말: 받침이 있으면 "아", 없으면 "야" (로하야, 지민아) */
 export function callName(name: string) {
   const last = name.trim().slice(-1);
   const code = last.charCodeAt(0) - 0xac00;
   if (code < 0 || code > 11171) return `${name}야`;
   return `${name}${code % 28 === 0 ? "야" : "아"}`;
-}
-
-/** 받침에 따라 은/는, 이/가 같은 조사를 고른다. */
-export function josa(word: string, withBatchim: string, withoutBatchim: string) {
-  const code = word.trim().slice(-1).charCodeAt(0) - 0xac00;
-  if (code < 0 || code > 11171) return withoutBatchim;
-  return code % 28 === 0 ? withoutBatchim : withBatchim;
 }
 
 const ONES = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉"];
@@ -66,15 +61,16 @@ const PITCH = 1.05;
 const CALL = /^(.{1,14}[아야], (?:안녕|준비됐어)\?) (.+)$/;
 const CALL_RATE = 1.05;
 
-/** 미리 만든 음성 파일(칭찬·격려). 바로 나오도록 퀴즈를 열 때 받아 둔다. */
+/** 미리 만든 음성 파일(칭찬·문제). 바로 나오도록 퀴즈를 열 때 그 퀴즈에서 쓸 것만 받아 둔다. */
 const clips = new Map<string, string>();
 let player: HTMLAudioElement | null = null;
 /** 마지막으로 시작한 말의 번호. 앞선 말이 뒤늦게 끼어들지 않게 한다. */
 let turn = 0;
 
-export function preloadVoiceFiles() {
-  for (const [text, file] of Object.entries(VOICE_FILES)) {
-    if (clips.has(text)) continue;
+export function preloadVoiceFiles(texts: string[]) {
+  for (const text of texts) {
+    const file = VOICE_FILES[text];
+    if (!file || clips.has(text)) continue;
     clips.set(text, `/hanja/voice/${file}`);
     fetch(`/hanja/voice/${file}`)
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error("no voice file"))))

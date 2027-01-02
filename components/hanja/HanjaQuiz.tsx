@@ -6,8 +6,9 @@ import { CATALOG_8 } from "@/lib/hanja/catalog";
 import { HANJA, label, type Hanja, type HanjaBasic } from "@/lib/hanja/data";
 import { seedOf, useStudySet, type StudySet } from "@/lib/hanja/sets";
 import { average, seededRandom, shuffle, strokePoints, strokeScore } from "@/lib/hanja/scoring";
-import { cheer } from "@/lib/hanja/cheers";
-import { callName, josa, preloadVoiceFiles } from "@/lib/hanja/speech";
+import { CHEERS, cheer } from "@/lib/hanja/cheers";
+import { QUIZ_LINES, charLine, strokeLine } from "@/lib/hanja/lines";
+import { callName, preloadVoiceFiles } from "@/lib/hanja/speech";
 import { AttendNudge } from "@/components/attend/AttendNudge";
 import { markAttend } from "@/lib/attend/store";
 import { dateKey, markQuiz, saveRecord, useChildName, useMounted } from "@/lib/hanja/store";
@@ -62,13 +63,13 @@ function buildStages(set: Hanja[], seed: number): Stage[] {
 function prompt(s: Stage) {
   switch (s.type) {
     case "stroke":
-      return `'${label(s.h)}'${josa(label(s.h), "을", "를")} 순서대로 써 봐! 글자는 숨겨 뒀어.`;
+      return strokeLine(label(s.h));
     case "meaning":
-      return "이 한자의 뜻과 소리는 뭘까?";
+      return QUIZ_LINES.meaning;
     case "char":
-      return `'${label(s.h)}'${josa(label(s.h), "은", "는")} 어떤 한자일까?`;
+      return charLine(label(s.h));
     case "match":
-      return "한자와 뜻을 짝지어 줘! 한자를 먼저 누르고, 뜻을 눌러.";
+      return QUIZ_LINES.match;
   }
 }
 
@@ -111,7 +112,10 @@ function Quiz({ source, name, homeHref }: { source: StudySet; name: string; home
   const [step, setStep] = useState(-1);
   const [result, setResult] = useState<Result>(EMPTY);
   const { message, mood, say } = useTutor(`${callName(name)}, 준비됐어? 시작을 누르면 퀴즈를 낼게!`, { auto: true });
-  useEffect(() => preloadVoiceFiles(), []);
+  useEffect(
+    () => preloadVoiceFiles([...Object.values(CHEERS).flat(), ...Object.values(QUIZ_LINES), ...set.flatMap((h) => [strokeLine(label(h)), charLine(label(h))])]),
+    [set],
+  );
 
   function begin() {
     setResult(EMPTY);
@@ -194,7 +198,7 @@ function Quiz({ source, name, homeHref }: { source: StudySet; name: string; home
             onClick={() => {
               setAttempt((a) => a + 1);
               setStep(-1);
-              say("좋아, 다시 도전해 보자!");
+              say(QUIZ_LINES.retry);
             }}
             className="rounded-2xl border-2 border-[#2F8F64] py-4 text-lg font-bold text-[#2F8F64]"
           >
@@ -301,7 +305,7 @@ function StrokeQuestion({ h, say, onDone }: { h: Hanja; say: Say; onDone: (score
         mode="test"
         onMistake={(n, m) => {
           record(n, m);
-          say(m >= 2 ? "반짝이는 곳을 보고 써 봐!" : cheer("stroke"), "oops");
+          say(m >= 2 ? QUIZ_LINES.strokeHint : cheer("stroke"), "oops");
         }}
         onCorrect={(n, m) => {
           record(n, m);
