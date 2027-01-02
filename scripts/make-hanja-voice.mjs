@@ -59,6 +59,10 @@ const texts = [
 const APART = ["바깥 외", "아비 부"];
 /** 글자와 다르게 읽어야 하는 곳 */
 function spoken(text) {
+  // 그대로 읽히면 말이 빠지거나 사이가 너무 벌어지는 것들
+  if (text === "문 문!") return "문! 문!";
+  if (text === "다섯 오! 따라 말해 봐, 다섯 오!") return "다섯 오. 따라 말해 봐, 다섯 오.";
+  if (text.startsWith("필순 원칙 7!")) return text.replace("필순 원칙 7!", "필순 원칙 칠.");
   const score = text.match(/^(\d+)점이야!$/);
   if (score) return `${{ 0: "영", 100: "백" }[score[1]] ?? L.strokeWord(Number(score[1]))} 점이야!`;
   let t = APART.reduce((s, n) => s.replaceAll(`'${n}'`, n.replace(" ", ", ")).replaceAll(`${n}!`, `${n.replace(" ", ", ")}!`), text);
