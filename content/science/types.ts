@@ -28,10 +28,12 @@ export type ScienceLesson = {
   guess: { scene: string; ask: string; choices: string[] };
   before: Ask;
   /** 해 보기 화면의 이름 (components/science/ScienceLessonView.tsx의 LABS) */
-  lab: "cup";
+  lab: "forms" | "freeze" | "dry" | "cup" | "still";
   labTitle: string;
+  /** 해 보기에서 무엇을 하면 되는지 */
+  labGuide: string;
   after: Ask;
-  card: { body: string[]; word: { name: string; parts: [root: string, gloss: string][]; mean: string } };
+  card: { body: string[]; /** 낱말 풀이. 한자말이 아니면 parts는 빈다 */ word: { name: string; parts: [root: string, gloss: string][]; mean: string } };
   quizzes: [ScienceQuiz, ScienceQuiz, ScienceQuiz];
   home: { title: string; need: string; steps: string[] };
   /** 사실의 근거 */

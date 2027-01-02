@@ -22,16 +22,15 @@ export function ScienceHome() {
         <section key={u.id} className={`flex flex-col gap-3 ${CARD}`}>
           <h2 className="font-display text-xl font-bold text-[var(--ink)]">{u.emoji} {u.title}</h2>
           <ul className="flex flex-col gap-2">
-            {u.lessons.map((l) => (
+            {u.lessons.map((l, i) => (
               <li key={l.id}>
                 <Link href={`/science/${l.id}`} className="flex min-h-14 items-center justify-between gap-3 break-keep rounded-2xl bg-[var(--surface-soft)] px-4 py-3 hover:outline-2 hover:outline-[var(--prime)]">
-                  <span className="text-lg font-bold text-[var(--ink)]">{l.emoji} {l.title}</span>
+                  <span className="text-lg font-bold text-[var(--ink)]">{l.emoji} {i + 1}. {l.title}</span>
                   <span className="shrink-0 text-sm text-[var(--ink-soft)]">{s.lessons[l.id] ? "✅ 해 봤어요" : "시작하기"}</span>
                 </Link>
               </li>
             ))}
           </ul>
-          <p className="text-sm text-[var(--ink-soft)]">다른 차시는 만들고 있어요.</p>
         </section>
       ))}
 

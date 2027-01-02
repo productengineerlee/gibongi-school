@@ -6,16 +6,21 @@ import { AttendNudge } from "@/components/attend/AttendNudge";
 import { CARD, MAIN_BUTTON, StepBar, SUB_BUTTON } from "@/components/english/EnglishParts";
 import { Rich } from "@/components/math/Rich";
 import type { ScienceLesson } from "@/content/science/types";
+import { nextScience } from "@/content/science";
 import { markAttend } from "@/lib/attend/store";
 import { canListen } from "@/lib/ox/listen";
 import { saveLesson, saveMic, saveThink, useScience } from "@/lib/science/progress";
 import type { Thought } from "@/lib/science/think";
 import { CupLab } from "./CupLab";
+import { DryLab } from "./DryLab";
+import { FormsLab } from "./FormsLab";
+import { FreezeLab } from "./FreezeLab";
 import { HomeTry, MicAsk, TwoThoughts } from "./ScienceParts";
 import { ScienceQuizView } from "./ScienceQuizView";
+import { StillLab } from "./StillLab";
 import { ThinkStep } from "./ThinkStep";
 
-const LABS = { cup: CupLab };
+const LABS = { forms: FormsLab, freeze: FreezeLab, dry: DryLab, cup: CupLab, still: StillLab };
 const STEPS = ["예상하기", "처음 생각", "해 보기", "나중 생각", "견주기", "정리", "확인 문제"] as const;
 type Step = (typeof STEPS)[number] | "마이크" | "끝";
 
@@ -30,6 +35,7 @@ export function ScienceLessonView({ lesson }: { lesson: ScienceLesson }) {
   const [changed, setChanged] = useState<boolean | null>(null);
   const [score, setScore] = useState(0);
   const Lab = LABS[lesson.lab];
+  const following = nextScience(lesson.id);
 
   const go = (next: Step) => {
     setStep(next);
@@ -78,7 +84,8 @@ export function ScienceLessonView({ lesson }: { lesson: ScienceLesson }) {
         <AttendNudge />
         <HomeTry home={lesson.home} />
         <button type="button" onClick={again} className={SUB_BUTTON}>🔄 한 번 더 하기</button>
-        <Link href="/science" className={`text-center ${MAIN_BUTTON}`}>과학 홈으로</Link>
+        {following && <Link href={`/science/${following.id}`} className={`break-keep text-center ${MAIN_BUTTON}`}>다음 차시: {following.title}</Link>}
+        <Link href="/science" className={`text-center ${following ? SUB_BUTTON : MAIN_BUTTON}`}>과학 홈으로</Link>
       </div>
     );
   }
@@ -121,7 +128,7 @@ export function ScienceLessonView({ lesson }: { lesson: ScienceLesson }) {
       {step === "해 보기" && (
         <div className={`flex flex-col gap-4 ${CARD}`}>
           <h2 className="font-display break-keep text-2xl font-bold text-[var(--ink)]">🖐️ {lesson.labTitle}</h2>
-          <p className="break-keep text-[17px] leading-relaxed text-[var(--ink-soft)]">시간을 10분까지 움직이며 컵 바깥쪽을 잘 봐요. 두 가지를 모두 해 봐요.</p>
+          <p className="break-keep text-[17px] leading-relaxed text-[var(--ink-soft)]">{lesson.labGuide}</p>
           <Lab onSeen={() => setSeen(true)} />
           <button type="button" disabled={!seen} onClick={() => go("나중 생각")} className={MAIN_BUTTON}>다 봤어요</button>
         </div>
@@ -171,7 +178,7 @@ export function ScienceLessonView({ lesson }: { lesson: ScienceLesson }) {
           ))}
           <aside aria-label="낱말 풀이" className="flex flex-col gap-3 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg)] p-4">
             <h3 className="text-sm font-bold text-[var(--ink-soft)]">🔎 낱말 풀이 · {lesson.card.word.name}</h3>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 empty:hidden">
               {lesson.card.word.parts.map(([root, gloss]) => (
                 <span key={root} className="flex flex-col items-center rounded-xl border border-[var(--border)] px-3 py-1.5">
                   <span className="font-display text-2xl leading-tight text-[var(--ink)]">{root}</span>

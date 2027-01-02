@@ -173,7 +173,7 @@ export const subjects: Subject[] = [
     name: "초등과학",
     tagline: "먼저 예상하고, 화면에서 해 보고, 본 것을 근거로 내 생각을 말한다. 3·4학년 한 차시 10분.",
     courses: [
-      { slug: "water", title: "물의 상태 변화", description: "컵에 맺힌 물방울 첫 차시. 생각 말하기와 생각 공책.", placeholder: false, chapters: [] },
+      { slug: "water", title: "물의 상태 변화", description: "얼음, 물, 수증기를 다루는 다섯 차시. 생각 말하기와 생각 공책.", placeholder: false, chapters: [] },
     ],
   },
   {

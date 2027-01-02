@@ -19,7 +19,7 @@ for (const l of SCIENCE_LESSONS) {
   for (const a of [l.before, l.after]) {
     if (new Set([...a.picks, UNSURE]).size !== 5) bad("겹치는 보기");
     for (const p of a.picks) {
-      if (tidy(p) !== p || [...p].length > 65) bad(`보기 길이나 모양: ${p}`);
+      if (tidy(p) !== p || [...p].length > 62) bad(`보기 길이나 모양: ${p}`);
       if (/[.?!]$/.test(p)) bad(`보기 끝의 부호: ${p}`);
     }
   }
