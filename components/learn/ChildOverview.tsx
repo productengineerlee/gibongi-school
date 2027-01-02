@@ -115,6 +115,21 @@ export function ChildOverview({ data }: { data: Overview }) {
               ))}
             </Card>
 
+            <Card title="초등과학" value={`해 본 차시 ${learn.science.done}/${learn.science.total}`}>
+              {learn.science.done === 0 && learn.science.notes.length === 0 && <p className={SOFT}>아직 해 본 차시가 없어요.</p>}
+              {learn.science.notes.length > 0 && (
+                <More label={`생각 공책 ${learn.science.notes.length}개 보기`}>
+                  {learn.science.notes.slice(0, 30).map((n) => (
+                    <div key={n.key} className="break-keep break-words">
+                      <p className={SOFT}>{dayLabel(n.day)} · {n.title}</p>
+                      <p className="text-[var(--ink)]"><b>처음</b> {n.before.text}</p>
+                      <p className="text-[var(--ink)]"><b>나중</b> {n.after.text}</p>
+                    </div>
+                  ))}
+                </More>
+              )}
+            </Card>
+
             <Card title="초등한자" value={`배운 한자 ${learn.hanja.learned}자`}>
               {learn.hanja.grades
                 .filter((g) => g.started)
@@ -170,7 +185,7 @@ export function ChildOverview({ data }: { data: Overview }) {
 
       {!learn && (
         <p role="status" className="break-keep rounded-2xl border border-[var(--redpen)] p-4 text-sm text-[var(--ink)]">
-          초등국어·수학·한자·속담·영어 기록을 지금은 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
+          초등국어·수학·과학·한자·속담·영어 기록을 지금은 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
         </p>
       )}
 

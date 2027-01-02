@@ -27,10 +27,14 @@
  *   kor/sent34/1                       3·4학년 문장 공부 차시. [마지막으로 한 날, 한 번에 맞힌 문제 0~7]
  *   kor/para34/20449                   3·4학년 문단 쓰기. [글감, 0 지움·쉼·1 화면에 씀·2 공책에 씀, 중심 문장, 뒷받침 문장, 뒷받침 문장]
  *   kor/today34                        3·4학년의 오늘. 값은 kor/today와 같다
+ *   sci/lesson/4-10-4                  초등과학 차시(학년군-단원-차시). [마지막으로 한 날, 한 번에 맞힌 문제 0~3]
+ *   sci/think/4-10-4/20820             생각 말하기. [처음 방법, 처음 생각, 나중 방법, 나중 생각]. 방법은 0 지움·1 말하거나 씀·2 고름 (lib/science/think.ts)
+ *   sci/mic                            1 부모가 마이크를 켬, 0 끔
  *   attend/20449                       그날 출석: 1 도장을 찍을 수 있음, 2 찍음 (lib/attend/rules.ts)
  */
 
 import { validLine, validPara } from "@/lib/korean/line";
+import { validThink } from "@/lib/science/think";
 
 /** 기기가 보내는 변경 하나 */
 export type Change = { item: string; v: unknown; t: number };
@@ -91,6 +95,9 @@ export function validItem(item: string, v: unknown): boolean {
   if (/^kor\/para34\/\d{5}$/.test(item)) return Array.isArray(v) && v.length === 5 && int(v[0], 1, 99) && int(v[1], 0, 2) && validPara(v.slice(2), v[1] === 1);
   if (item === "kor/band") return v === 1 || v === 3;
   if (item === "kor/today" || item === "kor/today34") return ints(v, 99999, 100, 1);
+  if (/^sci\/lesson\/[46]-\d{1,2}-\d{1,2}$/.test(item)) return ints(v, 99999, 3);
+  if (/^sci\/think\/[46]-\d{1,2}-\d{1,2}\/\d{5}$/.test(item)) return validThink(v);
+  if (item === "sci/mic") return int(v, 0, 1);
   if (/^attend\/\d{5}$/.test(item)) return int(v, 1, 2);
   return false;
 }

@@ -168,6 +168,15 @@ export const subjects: Subject[] = [
     ],
   },
   {
+    // /science 는 전용 라우트(app/science)가 있어 [subject] 페이지 대신 그쪽이 열린다.
+    slug: "science",
+    name: "초등과학",
+    tagline: "먼저 예상하고, 화면에서 해 보고, 본 것을 근거로 내 생각을 말한다. 3·4학년 한 차시 10분.",
+    courses: [
+      { slug: "water", title: "물의 상태 변화", description: "컵에 맺힌 물방울 첫 차시. 생각 말하기와 생각 공책.", placeholder: false, chapters: [] },
+    ],
+  },
+  {
     // /english 는 전용 라우트(app/english)가 있어 [subject] 페이지 대신 그쪽이 열린다.
     slug: "english",
     name: "초등영어",
