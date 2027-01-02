@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Sokdam } from "@/content/sokdam";
-import { speak } from "@/lib/hanja/speech";
+import { prepareLines, sayLines } from "@/lib/sokdam/speech";
+import { MATCH_ALL, MATCH_SOME, leftLine, rightLine } from "@/lib/sokdam/voiceLines";
 
 type Side = "L" | "R";
 type Pt = { x: number; y: number };
@@ -35,6 +36,10 @@ export function SokdamMatch({ items, onDone, last }: { items: Sokdam[]; onDone: 
   const [checked, setChecked] = useState(false);
   const [pts, setPts] = useState<{ L: Pt[]; R: Pt[] }>({ L: [], R: [] });
   const boxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    prepareLines(items.flatMap((s) => [leftLine(s.halves[0]), rightLine(s.halves[1])]));
+  }, [items]);
 
   // 점 위치를 재 둔다 (처음, 화면 크기가 바뀔 때)
   useEffect(() => {
@@ -69,7 +74,7 @@ export function SokdamMatch({ items, onDone, last }: { items: Sokdam[]; onDone: 
       return next;
     });
     setPicked(null);
-    speak(`${items[l].halves[0]} ${rights[r]}`);
+    sayLines(leftLine(items[l].halves[0]), rightLine(rights[r]));
   };
 
   const unlink = (side: Side, idx: number) => {
@@ -189,7 +194,7 @@ export function SokdamMatch({ items, onDone, last }: { items: Sokdam[]; onDone: 
           onClick={() => {
             setChecked(true);
             const n = results().filter((x) => x.ok).length;
-            speak(n === items.length ? "모두 맞았어! 정말 잘했어." : `${items.length}개 중에 ${n}개 맞았어. 초록 점선이 정답이야.`);
+            sayLines(n === items.length ? MATCH_ALL : MATCH_SOME[n]);
           }}
           className="rounded-xl bg-[var(--prime)] py-3.5 font-semibold text-[var(--surface)] disabled:opacity-40"
         >

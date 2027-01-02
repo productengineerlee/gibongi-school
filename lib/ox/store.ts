@@ -11,7 +11,7 @@ import type { OxChoice, SeenInfo } from "./game";
 export type Gate = Extract<Awaited<ReturnType<typeof getParent>>, { ok: true }>;
 
 /** 화면에 보내는 문제 (정답·해설 없음) */
-export type OxClientQuestion = { id: number; statement: string; image: string | null; reasons: string[] };
+export type OxClientQuestion = { id: number; statement: string; image: string | null; caution: string | null; reasons: string[] };
 
 export type OxSettings = { showSensitive: boolean };
 
@@ -55,7 +55,7 @@ export function clientQuestion(q: OxQuestion, rand: () => number = Math.random):
     const j = Math.floor(rand() * (i + 1));
     [base[i], base[j]] = [base[j], base[i]];
   }
-  return { id: q.id, statement: q.statement, image: q.image ?? null, reasons: [...base, OX_REASON_UNSURE] };
+  return { id: q.id, statement: q.statement, image: q.image ?? null, caution: q.caution ?? null, reasons: [...base, OX_REASON_UNSURE] };
 }
 
 /** 이 부모 설정에서 낼 수 있는 문제 번호 */
