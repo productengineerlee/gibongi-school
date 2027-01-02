@@ -3,6 +3,7 @@ import { ENGLISH_TOPICS, ENGLISH_WORDS } from "@/content/english/words";
 import { BASE_LESSONS } from "@/content/korean/base";
 import { READINGS } from "@/content/korean/readings";
 import { READINGS_34 } from "@/content/korean/readings34";
+import { SENTENCES_34 } from "@/content/korean/sentences34";
 import { KOREAN_STEPS, KOREAN_WORDS } from "@/content/korean/words";
 import { WORDS_34 } from "@/content/korean/words34";
 import { GRADES, MATH_UNITS } from "@/content/math/curriculum";
@@ -90,8 +91,8 @@ export function summarizeLearning(rows: ProgressRow[], dayOf: (d: Date) => strin
     met: KOREAN_WORDS.filter((w) => korBox(w.id) > 0).length,
     mastered: KOREAN_WORDS.filter((w) => korBox(w.id) === MASTERED).length,
     total: KOREAN_WORDS.length,
-    /** 3·4학년 낱말과 글 */
-    g34: { met: WORDS_34.filter((w) => values.has(`kor/word34/${w.id}`)).length, total: WORDS_34.length, reads: READINGS_34.filter((r) => values.has(`kor/read34/${r.id}`)).length, readsTotal: READINGS_34.length },
+    /** 3·4학년 낱말, 글, 문장 공부 */
+    g34: { met: WORDS_34.filter((w) => values.has(`kor/word34/${w.id}`)).length, total: WORDS_34.length, reads: READINGS_34.filter((r) => values.has(`kor/read34/${r.id}`)).length, readsTotal: READINGS_34.length, sents: SENTENCES_34.filter((l) => values.has(`kor/sent34/${l.no}`)).length, sentsTotal: SENTENCES_34.length },
     reads: READINGS.filter((r) => values.has(`kor/read/${r.id}`)).length,
     readsTotal: READINGS.length,
     steps: KOREAN_STEPS.map((s) => ({ id: s.step, title: `${s.step}단계 ${s.title}`, done: s.words.filter((w) => korBox(w.id) > 0).length, total: s.words.length })),
@@ -102,8 +103,8 @@ export function summarizeLearning(rows: ProgressRow[], dayOf: (d: Date) => strin
 
 /** 항목이 마지막으로 바뀐 날로 묶는다 (항목마다 날짜가 하나만 남아서, 다시 한 날은 빠질 수 있다) */
 function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string, wrote: string[]): DayEntry[] {
-  type Day = { lessons: string[]; tests: string[]; hanja: string[]; quizzes: number[]; sokdam: number; words: number; korean: number; bases: string[]; reads: string[] };
-  const blank = (): Day => ({ lessons: [], tests: [], hanja: [], quizzes: [], sokdam: 0, words: 0, korean: 0, bases: [], reads: [] });
+  type Day = { lessons: string[]; tests: string[]; hanja: string[]; quizzes: number[]; sokdam: number; words: number; korean: number; bases: string[]; reads: string[]; sents: string[] };
+  const blank = (): Day => ({ lessons: [], tests: [], hanja: [], quizzes: [], sokdam: 0, words: 0, korean: 0, bases: [], reads: [], sents: [] });
   const days = new Map<string, Day>();
   const lessonTitle = new Map(MATH_UNITS.flatMap((u) => u.lessons.map((l) => [l.id, l.title] as const)));
   const unitTitle = new Map(MATH_UNITS.map((u) => [u.id, u.title]));
@@ -126,6 +127,7 @@ function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string, wrote: stri
     else if (r.item.startsWith("kor/base/")) d.bases.push(`${r.item.slice(9)}차시`);
     else if (r.item.startsWith("kor/read/")) d.reads.push(READINGS.find((x) => `${x.id}` === r.item.slice(9))?.title ?? "짧은 글");
     else if (r.item.startsWith("kor/read34/")) d.reads.push(READINGS_34.find((x) => `${x.id}` === r.item.slice(11))?.title ?? "글");
+    else if (r.item.startsWith("kor/sent34/")) d.sents.push(SENTENCES_34.find((x) => `${x.no}` === r.item.slice(11))?.title ?? "문장");
     else continue;
     days.set(key, d);
   }
@@ -140,7 +142,7 @@ function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string, wrote: stri
     const hanja = [d.hanja.length && `${d.hanja.join(" ")} 따라 쓰기`, d.quizzes.length && `퀴즈 ${d.quizzes.map((q) => `${q}점`).join(", ")}`].filter(Boolean);
     if (hanja.length) out.push({ day, subject: "한자", text: hanja.join(" · ") });
     if (d.sokdam) out.push({ day, subject: "속담", text: `${d.sokdam}개 배움` });
-    const korean = [d.bases.length && `한글 기초 ${d.bases.join(", ")}`, d.korean && `낱말 ${d.korean}개 배우거나 복습`, d.reads.length && `글 읽기: ${d.reads.join(", ")}`, wrote.includes(day) && "한 줄 쓰기"].filter(Boolean);
+    const korean = [d.bases.length && `한글 기초 ${d.bases.join(", ")}`, d.korean && `낱말 ${d.korean}개 배우거나 복습`, d.reads.length && `글 읽기: ${d.reads.join(", ")}`, d.sents.length && `문장 공부: ${d.sents.join(", ")}`, wrote.includes(day) && "한 줄 쓰기"].filter(Boolean);
     if (korean.length) out.push({ day, subject: "초등국어", text: korean.join(" · ") });
     if (d.words) out.push({ day, subject: "영어", text: `단어 ${d.words}개 배우거나 복습` });
   }

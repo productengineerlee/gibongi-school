@@ -4,28 +4,28 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AttendNudge } from "@/components/attend/AttendNudge";
 import { CARD, MAIN_BUTTON, SUB_BUTTON } from "@/components/english/EnglishParts";
-import type { Reading34 } from "@/content/korean/readings34";
 import { plain34, type Word34 } from "@/content/korean/words34";
 import { markAttend } from "@/lib/attend/store";
 import { dayNumber } from "@/lib/day";
-import { nextReading34, planDay34, redoWords34, reviewKind34, type Plan34 } from "@/lib/korean/plan34";
+import { nextStudy34, planDay34, redoWords34, reviewKind34, studyName34, type Plan34, type Study34 } from "@/lib/korean/plan34";
 import { readKorean, saveDone34, saveWord34, useKorean } from "@/lib/korean/progress";
 import { preloadTexts, sayKorean, stopKorean } from "@/lib/korean/voice";
 import { useSyncStatus } from "@/lib/learn/sync";
 import { shuffle } from "@/lib/review";
 import { ReadingView34 } from "./ReadingView34";
 import { Quiz34, type Item34 } from "./Quiz34";
+import { SentenceView34 } from "./SentenceView34";
 
 /** 계정 기록을 기다리는 최대 시간. 인터넷이 느려도 시작할 수 있게 한다. */
 const SYNC_WAIT_MS = 4000;
 
-type Step = "start" | "review" | "guess" | "use" | "read" | "again" | "end";
+type Step = "start" | "review" | "guess" | "use" | "study" | "again" | "end";
 
 const toUse = (words: Word34[]): Item34[] => shuffle(words).map((word) => ({ word, kind: "use" }));
 
 /**
- * 3·4학년 오늘의 공부: 복습 → 새 낱말 뜻 짐작하고 확인하기 → 다른 문장에 넣기 → 글 한 편 → 출석 도장.
- * 그날 홈에서 글을 이미 읽었으면 글은 건너뛴다. 새 낱말도 복습도 글도 없는 날과 다시 하기는 배운 낱말을 연습한다. 연습은 복습 날짜를 바꾸지 않는다.
+ * 3·4학년 오늘의 공부: 복습 → 새 낱말 뜻 짐작하고 확인하기 → 다른 문장에 넣기 → 글 읽기나 문장 공부 하나 → 출석 도장.
+ * 그날 홈에서 글이나 문장 공부를 이미 했으면 그것은 건너뛴다. 새 낱말도 복습도 오늘의 공부도 없는 날과 다시 하기는 배운 낱말을 연습한다. 연습은 복습 날짜를 바꾸지 않는다.
  * 답할 때마다 저장되어 중간에 멈춰도 이어진다.
  */
 export function Session34() {
@@ -35,7 +35,7 @@ export function Session34() {
   const [step, setStep] = useState<Step>("start");
   const [plan, setPlan] = useState<Plan34 | null>(null);
   const [items, setItems] = useState<Item34[]>([]);
-  const [reading, setReading] = useState<Reading34 | null>(null);
+  const [study, setStudy] = useState<Study34 | null>(null);
   const [round, setRound] = useState(0);
   const [redo, setRedo] = useState(false);
 
@@ -58,13 +58,13 @@ export function Session34() {
     markAttend();
     go("end");
   };
-  const toReading = () => {
-    const next = nextReading34(readKorean().g34, dayNumber());
-    setReading(next);
-    if (next) go("read");
+  const toStudy = () => {
+    const next = nextStudy34(readKorean().g34, dayNumber());
+    setStudy(next);
+    if (next) go("study");
     else finish();
   };
-  const toNew = (p: Plan34) => (p.fresh.length ? go("guess", p.fresh.map((word) => ({ word, kind: "guess" }))) : toReading());
+  const toNew = (p: Plan34) => (p.fresh.length ? go("guess", p.fresh.map((word) => ({ word, kind: "guess" }))) : toStudy());
   const practice = () => {
     setRound(round + 1);
     go("again", toUse(redoWords34(readKorean().g34, dayNumber())));
@@ -74,10 +74,10 @@ export function Session34() {
     const p = planDay34(s, dayNumber());
     setPlan(p);
     setRedo(false);
-    setReading(null);
+    setStudy(null);
     preloadTexts([...p.review, ...p.fresh].flatMap((w) => [w.word, plain34(w.guess), plain34(w.use)]));
     if (p.review.length) go("review", p.review.map((word) => ({ word, kind: reviewKind34(s, word) })));
-    else if (p.fresh.length || nextReading34(s, dayNumber())) toNew(p);
+    else if (p.fresh.length || nextStudy34(s, dayNumber())) toNew(p);
     else practice();
   };
   const beginRedo = () => {
@@ -88,7 +88,7 @@ export function Session34() {
 
   if (step === "start") {
     const p = planDay34(state, dayNumber());
-    const story = nextReading34(state, dayNumber());
+    const next = nextStudy34(state, dayNumber());
     if (p.done) {
       return (
         <div className="flex flex-col gap-4">
@@ -109,8 +109,8 @@ export function Session34() {
           {p.review.length > 0 && <li>🔁 복습할 낱말 {p.review.length}개</li>}
           {p.fresh.length > 0 && <li>🔎 새 낱말 {p.fresh.length}개 뜻 짐작하기</li>}
           {p.fresh.length > 0 && <li>✏️ 다른 문장에 넣어 보기</li>}
-          {story && <li>📖 {story.kind} ‘{story.title}’</li>}
-          {p.review.length + p.fresh.length === 0 && !story && <li>🔁 배운 낱말 한 번 더 보기</li>}
+          {next && <li>{next.kind === "read" ? `📖 ${next.reading.kind} ‘${next.reading.title}’` : `🧩 ${studyName34(next)}`}</li>}
+          {p.review.length + p.fresh.length === 0 && !next && <li>🔁 배운 낱말 한 번 더 보기</li>}
           {p.backlog && <li className="text-[15px] text-[var(--ink-soft)]">복습할 낱말이 많아서 오늘은 새 낱말을 쉬어요.</li>}
         </ul>
         <p className="text-sm text-[var(--ink-soft)]">🔊 소리가 나와요. 소리를 켜 주세요.</p>
@@ -124,8 +124,8 @@ export function Session34() {
   if (!plan) return null;
   if (step === "review") return <Quiz34 key="review" title="복습" items={items} onFirst={saveWord34} onDone={() => toNew(plan)} />;
   if (step === "guess") return <Quiz34 key="guess" title="뜻 짐작하기" items={items} retry={false} onDone={() => go("use", toUse(plan.fresh))} />;
-  if (step === "use") return <Quiz34 key="use" title="다른 문장에 넣기" items={items} onFirst={saveWord34} onDone={toReading} />;
-  if (step === "read" && reading) return <ReadingView34 reading={reading} onDone={finish} />;
+  if (step === "use") return <Quiz34 key="use" title="다른 문장에 넣기" items={items} onFirst={saveWord34} onDone={toStudy} />;
+  if (step === "study" && study) return study.kind === "read" ? <ReadingView34 reading={study.reading} onDone={finish} /> : <SentenceView34 lesson={study.lesson} onDone={finish} />;
   if (step === "again") return <Quiz34 key={`again${round}`} title="한 번 더" items={items} onDone={() => (redo ? go("end") : finish())} />;
 
   const met = [...plan.fresh, ...plan.review];
@@ -134,8 +134,8 @@ export function Session34() {
       <div className={`flex flex-col items-center gap-3 text-center ${CARD}`}>
         <span className="text-6xl" aria-hidden="true">🏆</span>
         <p className="font-display text-2xl font-bold text-[var(--ink)]">{redo ? "다시 하기 끝!" : "오늘의 공부 끝!"}</p>
-        {!redo && (met.length > 0 || reading) && (
-          <p className="break-keep text-[var(--ink-soft)]">{[plan.review.length && `복습 ${plan.review.length}개`, plan.fresh.length && `새 낱말 ${plan.fresh.length}개`, reading && `글 ‘${reading.title}’`].filter(Boolean).join(" · ")}</p>
+        {!redo && (met.length > 0 || study) && (
+          <p className="break-keep text-[var(--ink-soft)]">{[plan.review.length && `복습 ${plan.review.length}개`, plan.fresh.length && `새 낱말 ${plan.fresh.length}개`, study && studyName34(study)].filter(Boolean).join(" · ")}</p>
         )}
       </div>
       <AttendNudge />

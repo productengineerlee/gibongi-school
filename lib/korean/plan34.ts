@@ -1,10 +1,11 @@
 import { READINGS_34, type Reading34 } from "@/content/korean/readings34";
+import { SENTENCES_34, type SentenceLesson34 } from "@/content/korean/sentences34";
 import { UNITS_34, WORDS_34, type Word34 } from "@/content/korean/words34";
 import { GAPS, MASTERED, shuffle, type WordState } from "@/lib/review";
 import { REVIEW_MAX, type ReadState, type TodayState } from "./plan";
 
 /** 초등국어 3·4학년 낱말 규칙. 1·2학년과 기록이 섞이지 않게 따로 둔다. 화면 없이 검사할 수 있게 순수 함수로 둔다. */
-export type State34 = { words: Record<string, WordState>; reads: Record<string, ReadState>; today: TodayState | null };
+export type State34 = { words: Record<string, WordState>; reads: Record<string, ReadState>; sents: Record<string, ReadState>; today: TodayState | null };
 
 /** 짝이 되는 낱말(반대말, 글자만 같은 낱말 등)이 같은 날 나오게 짝수로 둔다 */
 export const NEW_PER_DAY_34 = 4;
@@ -37,12 +38,28 @@ export function redoWords34(s: State34, day: number): Word34[] {
   return (today.length ? today : older).slice(0, REDO_MAX);
 }
 
-/** 오늘 읽을 글: 안 읽은 것부터 차례로, 다 읽었으면 가장 오래전에 읽은 것. 오늘 이미 읽었으면 null */
-export function nextReading34(s: State34, day: number): Reading34 | null {
-  if (Object.values(s.reads).some((r) => r[0] === day)) return null;
-  const at = (r: Reading34) => s.reads[r.id]?.[0] ?? -1;
-  return READINGS_34.reduce((a, b) => (at(b) < at(a) ? b : a));
+/** 낱말 다음에 하는 ‘오늘의 공부 하나’ */
+export type Study34 = { kind: "read"; reading: Reading34 } | { kind: "sent"; lesson: SentenceLesson34 };
+
+/** 안 한 것부터 차례로, 다 했으면 가장 오래전에 한 것 */
+const oldest = <T>(xs: T[], dayOf: (x: T) => number | undefined): T => xs.reduce((a, b) => ((dayOf(b) ?? -1) < (dayOf(a) ?? -1) ? b : a));
+const lastDay = (states: Record<string, ReadState>) => Math.max(-1, ...Object.values(states).map((v) => v[0]));
+
+/**
+ * 오늘의 공부 하나: 글을 읽은 다음 날은 글이 아닌 공부, 그다음 날은 다시 글. 따로 세지 않고 남은 기록의 날짜로 정한다.
+ * 쓰기(8차)는 others에 더하면 글 → 문장 → 글 → 쓰기로 돌아간다 (글이 아닌 공부 가운데 가장 오래전에 한 것이 나온다).
+ * 오늘 이미 하나를 했으면(홈에서 골라 한 것도) null.
+ */
+export function nextStudy34(s: State34, day: number): Study34 | null {
+  const read = lastDay(s.reads);
+  const others: { last: number; study: () => Study34 }[] = [{ last: lastDay(s.sents), study: () => ({ kind: "sent", lesson: oldest(SENTENCES_34, (l) => s.sents[l.no]?.[0]) }) }];
+  const other = Math.max(...others.map((o) => o.last));
+  if (read === day || other === day) return null;
+  if (read > other) return oldest(others, (o) => o.last).study();
+  return { kind: "read", reading: oldest(READINGS_34, (r) => s.reads[r.id]?.[0]) };
 }
+/** 화면에 쓰는 이름. 글 ‘그림자’, 문장 공부 ‘누가 어찌하다’ */
+export const studyName34 = (x: Study34) => (x.kind === "read" ? `글 ‘${x.reading.title}’` : `문장 공부 ‘${x.lesson.title}’`);
 
 /** guess 문장에서 뜻 고르기, use 다른 문장에 넣기 (글자만 같은 낱말은 다른 문장에서 뜻 고르기) */
 export type Kind34 = "guess" | "use";

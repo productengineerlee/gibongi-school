@@ -23,6 +23,7 @@
  *   kor/band                           고른 학년 묶음. 1 1·2학년, 3 3·4학년
  *   kor/word34/1-1                     초등국어 3·4학년 낱말. 값은 eng/word와 같다 (lib/korean/plan34.ts)
  *   kor/read34/1                       3·4학년 글. [마지막으로 읽은 날, 한 번에 맞힌 문제 0~4]
+ *   kor/sent34/1                       3·4학년 문장 공부 차시. [마지막으로 한 날, 한 번에 맞힌 문제 0~7]
  *   kor/today34                        3·4학년의 오늘. 값은 kor/today와 같다
  *   attend/20449                       그날 출석: 1 도장을 찍을 수 있음, 2 찍음 (lib/attend/rules.ts)
  */
@@ -80,6 +81,7 @@ export function validItem(item: string, v: unknown): boolean {
   if (/^kor\/word(34)?\/\d{1,2}-\d{1,2}$/.test(item)) return ints(v, 5, 99999, 9999) && (v as number[])[0] >= 1;
   if (/^kor\/read\/\d{1,2}$/.test(item)) return ints(v, 99999, 3);
   if (/^kor\/read34\/\d{1,2}$/.test(item)) return ints(v, 99999, 4);
+  if (/^kor\/sent34\/\d{1,2}$/.test(item)) return ints(v, 99999, 7);
   if (/^kor\/base\/\d{1,2}$/.test(item)) return ints(v, 99999, 20, 99);
   if (item === "kor/start") return ints(v, 99999, 10, 10) && (v as number[])[2] >= 1;
   if (/^kor\/write\/\d{5}$/.test(item)) return Array.isArray(v) && v.length === 3 && int(v[0], 1, 99) && int(v[1], 0, 2) && validLine(v[2]) && (v[1] === 1) === (v[2] !== "");
