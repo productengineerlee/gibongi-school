@@ -529,7 +529,7 @@ function MatchQuestion({
       <p className="text-sm text-[var(--ink-soft)]">
         한자 옆 동그라미에서 알맞은 뜻·소리로 <b>선을 끌어</b> 이어요. 칸을 하나씩 눌러도 이어져요.
       </p>
-      <div ref={boxRef} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => setDrag(null)} className="relative grid select-none grid-cols-[1fr_44px_1fr] gap-y-3 sm:grid-cols-[1fr_80px_1fr]">
+      <div ref={boxRef} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => setDrag(null)} className="relative grid select-none grid-cols-[minmax(0,0.8fr)_26vw_minmax(0,1fr)] gap-y-4 sm:grid-cols-[minmax(0,1fr)_180px_minmax(0,1fr)]">
         <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
           {stage.items.map((h, l) => (matched.includes(h.char) ? line(pts.L[l], pts.R[stage.right.findIndex((x) => x.char === h.char)], "#2F8F64", `m${l}`) : null))}
           {wrong && line(pts.L[wrong.l], pts.R[wrong.r], "#E06A5A", "wrong")}
