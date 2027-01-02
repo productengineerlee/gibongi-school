@@ -136,8 +136,8 @@ function Home({ name, path, progress, onRename }: { name: string; path: Learning
   const q = studyQuery(chars);
   const units = [...new Map(today.map((c) => unitOf(path, c)).filter((u) => !!u).map((u) => [u.id, u])).values()];
   const greeting = set.length
-      ? `${callName(name)}, 오늘은 ${units.map((u) => u.title).join(", ")} 한자를 배워 볼까?`
-      : `${callName(name)}, 학습 지도의 한자를 모두 배웠어! 정말 대단해!`;
+      ? `${callName(name)}, 안녕? 오늘은 ${units.map((u) => u.title).join(", ")} 한자를 배워 볼까?`
+      : `${callName(name)}, 안녕? 학습 지도의 한자를 모두 배웠어! 정말 대단해!`;
   const { message, mood, say } = useTutor(greeting, { auto: true });
   const records = parseRecords(useRecordsRaw()).filter((r) => r.chars);
 

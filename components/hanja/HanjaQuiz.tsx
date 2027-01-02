@@ -6,8 +6,8 @@ import { CATALOG_8 } from "@/lib/hanja/catalog";
 import { HANJA, label, type Hanja, type HanjaBasic } from "@/lib/hanja/data";
 import { seedOf, useStudySet, type StudySet } from "@/lib/hanja/sets";
 import { average, seededRandom, shuffle, strokePoints, strokeScore } from "@/lib/hanja/scoring";
-import { callName, josa, stopSpeaking } from "@/lib/hanja/speech";
-import { playCorrect } from "@/lib/sound";
+import { cheer } from "@/lib/hanja/cheers";
+import { callName, josa } from "@/lib/hanja/speech";
 import { AttendNudge } from "@/components/attend/AttendNudge";
 import { markAttend } from "@/lib/attend/store";
 import { dateKey, markQuiz, saveRecord, useChildName, useMounted } from "@/lib/hanja/store";
@@ -100,8 +100,8 @@ function QuizLoader({ charsParam, name }: { charsParam: string | null; name: str
 }
 
 /** missed: 고르기·연결하기에서 한 번이라도 틀린 글자 */
-type Result = { strokeScores: number[]; hits: number; total: number; missed: string[] };
-const EMPTY: Result = { strokeScores: [], hits: 0, total: 0, missed: [] };
+type Result = { strokeScores: number[]; hits: number; total: number; missed: string[]; /** 고르기에서 이어서 한 번에 맞힌 수 */ streak: number };
+const EMPTY: Result = { strokeScores: [], hits: 0, total: 0, missed: [], streak: 0 };
 
 function Quiz({ source, name, homeHref }: { source: StudySet; name: string; homeHref: string }) {
   const set = source.set;
@@ -110,7 +110,7 @@ function Quiz({ source, name, homeHref }: { source: StudySet; name: string; home
   const stages = useMemo(() => buildStages(set, seed + attempt * 104729 + 1), [set, seed, attempt]);
   const [step, setStep] = useState(-1);
   const [result, setResult] = useState<Result>(EMPTY);
-  const { message, mood, say } = useTutor(`${callName(name)}, 퀴즈 준비됐어? 시작을 누르면 시작할게!`, { auto: true });
+  const { message, mood, say } = useTutor(`${callName(name)}, 준비됐어? 시작을 누르면 퀴즈를 낼게!`, { auto: true });
 
   function begin() {
     setResult(EMPTY);
@@ -140,8 +140,8 @@ function Quiz({ source, name, homeHref }: { source: StudySet; name: string; home
       chars: set.map((h) => h.char).join(""),
       strokeScore: strokeTotal, quizScore: quizTotal, total });
     markAttend();
-    const cheer = total >= 90 ? "최고야! 한자 박사님이네!" : total >= 70 ? "정말 잘했어!" : "괜찮아, 다시 하면 더 잘할 수 있어!";
-    say(`${callName(name)}, 오늘 점수는 ${total}점이야! ${cheer}`, total >= 70 ? "happy" : "idle");
+    const closing = total >= 90 ? "최고야! 한자 박사님이네!" : total >= 70 ? "정말 잘했어!" : "괜찮아, 다시 하면 더 잘할 수 있어!";
+    say(`${callName(name)}, 오늘 점수는 ${total}점이야! ${closing}`, total >= 70 ? "happy" : "idle");
   }
 
   if (step < 0) {
@@ -242,7 +242,7 @@ function Quiz({ source, name, homeHref }: { source: StudySet; name: string; home
         />
       )}
       {(stage.type === "meaning" || stage.type === "char") && (
-        <ChoiceQuestion key={step} stage={stage} say={say} onDone={(hit) => next((r) => ({ ...r, hits: r.hits + (hit ? 1 : 0), total: r.total + 1, missed: hit ? r.missed : [...r.missed, stage.h.char] }))} />
+        <ChoiceQuestion key={step} stage={stage} say={say} streak={result.streak} onDone={(hit) => next((r) => ({ ...r, streak: hit ? r.streak + 1 : 0, hits: r.hits + (hit ? 1 : 0), total: r.total + 1, missed: hit ? r.missed : [...r.missed, stage.h.char] }))} />
       )}
       {stage.type === "match" && (
         <MatchQuestion key={step} stage={stage} say={say} onDone={(missed) => next((r) => ({ ...r, hits: r.hits + stage.items.length - missed.length, total: r.total + stage.items.length, missed: [...r.missed, ...missed] }))} />
@@ -252,6 +252,26 @@ function Quiz({ source, name, homeHref }: { source: StudySet; name: string; home
 }
 
 type Say = ReturnType<typeof useTutor>["say"];
+
+/** 칭찬을 끝까지 들려준 뒤 다음 문제로 넘어간다. 소리가 없거나 끝났다는 신호가 안 와도 멈추지 않는다. */
+const MIN_WAIT = 1100;
+const MAX_WAIT = 4000;
+
+function usePraiseThen(say: Say) {
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+  return (text: string, go: () => void) => {
+    const started = Date.now();
+    let gone = false;
+    const once = () => {
+      if (gone) return;
+      gone = true;
+      go();
+    };
+    timers.current.push(window.setTimeout(once, MAX_WAIT));
+    say(text, "happy", { onEnd: () => timers.current.push(window.setTimeout(once, Math.max(250, MIN_WAIT - (Date.now() - started)))) });
+  };
+}
 
 function ScoreCard({ title, score, children }: { title: string; score: number; children: React.ReactNode }) {
   return (
@@ -280,7 +300,7 @@ function StrokeQuestion({ h, say, onDone }: { h: Hanja; say: Say; onDone: (score
         mode="test"
         onMistake={(n, m) => {
           record(n, m);
-          say(m >= 2 ? "반짝이는 곳을 보고 써 봐!" : "앗, 다시 써 볼까?", "oops");
+          say(m >= 2 ? "반짝이는 곳을 보고 써 봐!" : cheer("stroke"), "oops");
         }}
         onCorrect={(n, m) => {
           record(n, m);
@@ -323,28 +343,28 @@ function StrokeQuestion({ h, say, onDone }: { h: Hanja; say: Say; onDone: (score
 function ChoiceQuestion({
   stage,
   say,
+  streak,
   onDone,
 }: {
   stage: Extract<Stage, { type: "meaning" | "char" }>;
   say: Say;
+  /** 이 문제 앞까지 이어서 한 번에 맞힌 수 */
+  streak: number;
   onDone: (hit: boolean) => void;
 }) {
   const [wrong, setWrong] = useState<string[]>([]);
   const [right, setRight] = useState(false);
+  const praiseThen = usePraiseThen(say);
   const isMeaning = stage.type === "meaning";
 
   function choose(o: HanjaBasic) {
     if (right || wrong.includes(o.char)) return;
     if (o.char === stage.h.char) {
       setRight(true);
-      // 글자로 읽지 않고 효과음을 들려준다. 읽던 문제가 있으면 멈춘다.
-      stopSpeaking();
-      playCorrect();
-      say("딩동댕! 맞았어!", "happy", { voice: false });
-      window.setTimeout(() => onDone(wrong.length === 0), 1300);
+      praiseThen(cheer(wrong.length > 0 ? "rightAfterWrong" : streak >= 2 ? "streak" : "right"), () => onDone(wrong.length === 0));
     } else {
       setWrong((w) => [...w, o.char]);
-      say("앗, 아니야. 다시 골라 볼까?", "oops");
+      say(cheer(wrong.length > 0 ? "wrongAgain" : "wrong"), "oops");
     }
   }
 
@@ -404,6 +424,7 @@ function MatchQuestion({
   const [drag, setDrag] = useState<{ side: Side; idx: number; at: Pt; moved: boolean } | null>(null);
   const [pts, setPts] = useState<{ L: Pt[]; R: Pt[] }>({ L: [], R: [] });
   const boxRef = useRef<HTMLDivElement>(null);
+  const praiseThen = usePraiseThen(say);
 
   // 점 위치를 재 둔다 (처음, 화면 크기가 바뀔 때)
   useEffect(() => {
@@ -440,14 +461,13 @@ function MatchQuestion({
       const m = [...matched, left.char];
       setMatched(m);
       if (m.length === stage.items.length) {
-        say("모두 짝지었어! 대단해!", "happy");
-        window.setTimeout(() => onDone(missed), 1100);
-      } else say("맞아!", "happy", { voice: false });
+        praiseThen(cheer("matchedAll"), () => onDone(missed));
+      } else say(cheer("matched"), "happy");
     } else {
       if (!missed.includes(left.char)) setMissed((x) => [...x, left.char]);
       setWrong({ l, r });
       window.setTimeout(() => setWrong(null), 700);
-      say("짝이 아니야. 다시 해 볼까?", "oops");
+      say(cheer("mismatched"), "oops");
     }
   }
 

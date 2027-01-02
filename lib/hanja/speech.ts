@@ -34,8 +34,17 @@ export function strokeWord(n: number) {
 
 function pickVoice(): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("ko"));
-  // 기기마다 다르지만, 자연스러운 음성(Google/Online/Neural)을 우선한다.
-  return voices.find((v) => /google|online|neural|natural/i.test(v.name)) ?? voices[0];
+  // 기기마다 다르지만, 자연스러운 음성부터 찾는다. 아이폰에는 장난스러운 음성도 섞여 있어 기본 음성인 유나를 먼저 쓴다.
+  for (const good of [/online|neural|natural/i, /premium|enhanced|프리미엄|향상/i, /google/i, /yuna|유나/i]) {
+    const found = voices.find((v) => good.test(v.name));
+    if (found) return found;
+  }
+  return voices[0];
+}
+
+/** 음성 목록은 늦게 준비된다. 화면이 열릴 때 미리 불러 둬야 첫마디부터 좋은 음성으로 말한다. */
+export function warmUpVoices() {
+  if (canSpeak()) window.speechSynthesis.getVoices();
 }
 
 export function canSpeak() {
@@ -45,6 +54,10 @@ export function canSpeak() {
 /** 자룡이 목소리: 조금 천천히, 음높이는 거의 그대로 (많이 올리면 기기 음성이 갈라지고 끊겨 들린다) */
 const RATE = 0.92;
 const PITCH = 1.05;
+
+/** 이름을 부르며 건네는 첫마디("지민아, 안녕?"). 이 부분만 더 천천히 말하고 한 번 쉰 뒤 이어 간다. */
+const CALL = /^(.{1,14}[아야], (?:안녕|준비됐어)\?) (.+)$/;
+const CALL_RATE = 0.82;
 
 /**
  * 튜터 목소리로 말한다. 브라우저 정책상 첫 소리는 사용자가 화면을 터치한 뒤에만 난다.
@@ -57,16 +70,20 @@ export function speak(text: string, handlers: { onStart?: () => void; onEnd?: ()
   }
   const synth = window.speechSynthesis;
   synth.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "ko-KR";
   const voice = pickVoice();
-  if (voice) u.voice = voice;
-  u.rate = RATE;
-  u.pitch = PITCH;
-  u.onstart = () => handlers.onStart?.();
-  u.onend = () => handlers.onEnd?.();
-  u.onerror = () => handlers.onEnd?.();
-  synth.speak(u);
+  const call = text.match(CALL);
+  const parts = call ? [call[1], call[2]] : [text];
+  parts.forEach((part, i) => {
+    const u = new SpeechSynthesisUtterance(part);
+    u.lang = "ko-KR";
+    if (voice) u.voice = voice;
+    u.rate = call && i === 0 ? CALL_RATE : RATE;
+    u.pitch = PITCH;
+    if (i === 0) u.onstart = () => handlers.onStart?.();
+    if (i === parts.length - 1) u.onend = () => handlers.onEnd?.();
+    u.onerror = () => handlers.onEnd?.();
+    synth.speak(u);
+  });
 }
 
 export function stopSpeaking() {

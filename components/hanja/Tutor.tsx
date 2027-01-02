@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Jaryong, type Mood } from "./Jaryong";
-import { speak, stopSpeaking } from "@/lib/hanja/speech";
+import { speak, stopSpeaking, warmUpVoices } from "@/lib/hanja/speech";
 
 /**
  * 튜터의 말풍선/표정/목소리를 함께 다룬다.
@@ -17,7 +17,7 @@ export function useTutor(initial: string, opts: { auto?: boolean } = {}) {
   /** 말을 시작한 횟수: 첫 터치 때 두 번 겹쳐 말하지 않으려고 센다 */
   const spoken = useRef(0);
 
-  const say = useCallback((text: string, nextMood: Mood = "idle", opts: { voice?: boolean } = {}) => {
+  const say = useCallback((text: string, nextMood: Mood = "idle", opts: { voice?: boolean; onEnd?: () => void } = {}) => {
     window.clearTimeout(moodTimer.current);
     setMessage(text);
     setMood(nextMood);
@@ -27,9 +27,14 @@ export function useTutor(initial: string, opts: { auto?: boolean } = {}) {
     spoken.current++;
     speak(text, {
       onStart: () => setTalking(true),
-      onEnd: () => setTalking(false),
+      onEnd: () => {
+        setTalking(false);
+        opts.onEnd?.();
+      },
     });
   }, []);
+
+  useEffect(() => warmUpVoices(), []);
 
   useEffect(
     () => () => {
