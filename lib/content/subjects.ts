@@ -150,6 +150,15 @@ export const subjects: Subject[] = [
     ],
   },
   {
+    // /korean 은 전용 라우트(app/korean)가 있어 [subject] 페이지 대신 그쪽이 열린다.
+    slug: "korean",
+    name: "초등국어",
+    tagline: "낱말을 듣고 글자로 맞추고 문장을 받아쓰며 하루 10분. 배운 낱말은 잊을 만할 때 다시 나온다.",
+    courses: [
+      { slug: "words-1", title: "낱말과 받아쓰기", description: "1~2학년 낱말 100개, 글자 맞추기, 받아쓰기, 자동 복습.", placeholder: false, chapters: [] },
+    ],
+  },
+  {
     // /math 는 전용 라우트(app/math)가 있어 [subject] 페이지 대신 그쪽이 열린다.
     slug: "math",
     name: "초등수학",

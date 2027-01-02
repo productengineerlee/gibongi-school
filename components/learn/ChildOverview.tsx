@@ -65,6 +65,21 @@ export function ChildOverview({ data }: { data: Overview }) {
 
         {learn && (
           <>
+            <Card title="초등국어" value={`배운 낱말 ${learn.korean.met}/${learn.korean.total}`}>
+              {learn.korean.met === 0 ? (
+                <p className={SOFT}>아직 배운 낱말이 없어요.</p>
+              ) : (
+                <>
+                  <p className={SOFT}>복습까지 끝내 익힌 낱말은 {learn.korean.mastered}개예요.</p>
+                  <More label="단계별로 보기">
+                    {learn.korean.steps.filter((s) => s.done > 0).map((s) => (
+                      <Bar key={s.id} label={s.title} done={s.done} total={s.total} />
+                    ))}
+                  </More>
+                </>
+              )}
+            </Card>
+
             <Card title="초등수학">
               {learn.math.length === 0 && <p className={SOFT}>아직 푼 차시가 없어요.</p>}
               {learn.math.map((g) => (
@@ -134,7 +149,7 @@ export function ChildOverview({ data }: { data: Overview }) {
 
       {!learn && (
         <p role="status" className="break-keep rounded-2xl border border-[var(--redpen)] p-4 text-sm text-[var(--ink)]">
-          초등수학·한자·속담·영어 기록을 지금은 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
+          초등국어·수학·한자·속담·영어 기록을 지금은 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
         </p>
       )}
 

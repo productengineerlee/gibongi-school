@@ -1,22 +1,20 @@
 import { findRead, LESSONS, LOOKALIKES, READ_WORDS, soundsUpTo, type Lesson, type ReadWord, type Sound } from "@/content/english/phonics";
 import { ENGLISH_WORDS, findWord, type EnglishWord } from "@/content/english/words";
+import { GAPS, MASTERED, shuffle, type WordState } from "@/lib/review";
 
 export { dayNumber } from "@/lib/day";
+export { afterFirst, afterReview, GAPS, MASTERED, shuffle, type WordState } from "@/lib/review";
 
 /**
  * 초등영어 규칙: 복습 간격, 오늘 할 것, 문제 만들기. 화면 없이 검사할 수 있게 순수 함수로 둔다.
  * 진도는 확인 놀이 결과로만 정한다 (발음 인식 결과는 쓰지 않는다).
  */
 
-/** [상자, 다시 볼 날, 틀린 횟수]. 상자 1~4는 1·3·7·14일 뒤 복습을 기다리는 중, 5는 익힌 단어 */
-export type WordState = [box: number, due: number, misses: number];
 /** [날짜, 새로 배운 단어 수, 처음 만난 단어 수(이미 알던 것 포함), 오늘의 학습을 마쳤으면 1] */
 export type TodayState = [day: number, taught: number, met: number, done: number];
 /** words: 1단계 그림 단어, reads: 2단계 읽는 단어 */
 export type EnglishState = { words: Record<string, WordState>; reads: Record<string, WordState>; today: TodayState | null; mic: 0 | 1 | null; talk: 0 | 1 | null };
 
-export const GAPS = [1, 3, 7, 14] as const;
-export const MASTERED = GAPS.length + 1;
 export const NEW_PER_DAY = 5;
 /** 이미 아는 단어가 많아도 하루에 처음 만나는 단어는 여기까지 */
 export const MEET_PER_DAY = 10;
@@ -26,19 +24,6 @@ export const AGAIN_WORDS = 6;
 
 export const isRead = (w: EnglishWord): w is ReadWord => "parts" in w;
 export const stateOf = (s: EnglishState, w: EnglishWord): WordState | undefined => (isRead(w) ? s.reads : s.words)[w.id];
-
-const inBox = (box: number, day: number, misses: number): WordState =>
-  box >= MASTERED ? [MASTERED, 0, misses] : [box, day + GAPS[box - 1], misses];
-
-/** 복습 한 번: 맞히면 다음 상자, 틀리면 처음 상자 */
-export function afterReview([box, , misses]: WordState, ok: boolean, day: number): WordState {
-  return ok ? inBox(box + 1, day, misses) : inBox(1, day, misses + 1);
-}
-
-/** 처음 만난 단어: 이미 알고 있었고 확인도 맞혔으면 3일 뒤, 아니면 내일 다시 본다 */
-export function afterFirst(known: boolean, ok: boolean, day: number): WordState {
-  return inBox(known && ok ? 2 : 1, day, ok ? 0 : 1);
-}
 
 /** 오늘 기록. 날짜가 바뀌었으면 새로 시작한다 */
 export function todayOf(s: EnglishState, day: number): TodayState {
@@ -135,15 +120,6 @@ export type EnglishQuestion = { word: EnglishWord; kind: QuizKind; choices: Engl
 export function reviewKind(s: EnglishState, w: EnglishWord): QuizKind {
   const odd = (stateOf(s, w)?.[0] ?? 1) % 2 === 1;
   return isRead(w) ? (odd ? "read" : "spell") : odd ? "pic" : "sound";
-}
-
-export function shuffle<T>(xs: T[], rand: () => number = Math.random): T[] {
-  const a = [...xs];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
 }
 
 /** 틀린 보기를 고른다. 1단계는 같은 주제에서 (그림은 4개, 소리는 3개), 2단계는 가까운 차시에서 */
