@@ -25,7 +25,8 @@ registerHooks({
 const { CATALOG_8 } = await import("../lib/hanja/catalog.ts");
 const { CHEERS } = await import("../lib/hanja/cheers.ts");
 const { HANJA } = await import("../lib/hanja/data.ts");
-const { GRADE8_UNITS, RULES, hanjaOf } = await import("../lib/hanja/grade8.ts");
+const { HANJA_7B } = await import("../lib/hanja/grade7.ts");
+const { GRADE7B_UNITS, GRADE8_UNITS, RULES, hanjaOf } = await import("../lib/hanja/grade8.ts");
 const L = await import("../lib/hanja/lines.ts");
 
 const DIR = "public/hanja/voice";
@@ -35,8 +36,8 @@ const MAKE = !process.argv.includes("--now");
 
 if (MAKE) checkKey();
 
-const names = [...new Set([...CATALOG_8, ...HANJA, ...RULES.map((r) => hanjaOf(r.char)).filter(Boolean)].map((h) => `${h.hun} ${h.eum}`))];
-const units = GRADE8_UNITS.map((u) => u.title);
+const names = [...new Set([...CATALOG_8, ...HANJA, ...HANJA_7B, ...RULES.map((r) => hanjaOf(r.char)).filter(Boolean)].map((h) => `${h.hun} ${h.eum}`))];
+const units = [...GRADE8_UNITS, ...GRADE7B_UNITS].map((u) => u.title);
 const REPS = [3, 5, 10];
 const texts = [
   ...new Set([
@@ -55,13 +56,14 @@ const texts = [
   ]),
 ];
 
-/** 붙여 읽으면 음이 다르게 들리는 이름(바깥 뇌, 아비브)은 사이를 살짝 띄워 읽힌다. */
-const APART = ["바깥 외", "아비 부"];
+/** 붙여 읽으면 음이 다르게 들리는 이름(바깥 뇌, 아비브, 움직일 똥)은 사이를 살짝 띄워 읽힌다. */
+const APART = ["바깥 외", "아비 부", "오른 우", "낮 오", "저자 시", "움직일 동", "아닐 불", "편안 안"];
 /** 글자와 다르게 읽어야 하는 곳 */
 function spoken(text) {
   // 그대로 읽히면 말이 빠지거나 사이가 너무 벌어지는 것들
   if (text === "문 문!") return "문! 문!";
   if (text === "다섯 오! 따라 말해 봐, 다섯 오!") return "다섯 오. 따라 말해 봐, 다섯 오.";
+  if (text === "성 성! 따라 말해 봐, 성 성!") return "성 성. 따라 말해 봐, 성 성.";
   if (text.startsWith("필순 원칙 7!")) return text.replace("필순 원칙 7!", "필순 원칙 칠.");
   const score = text.match(/^(\d+)점이야!$/);
   if (score) return `${{ 0: "영", 100: "백" }[score[1]] ?? L.strokeWord(Number(score[1]))} 점이야!`;

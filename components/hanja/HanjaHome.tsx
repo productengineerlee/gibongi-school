@@ -11,7 +11,7 @@ import { HOME_LINES, todayLine } from "@/lib/hanja/lines";
 import { callName } from "@/lib/hanja/speech";
 import { DAILY_OPTIONS, parseRecords, useChildName, useDaily, useMounted, useProgress, useRecordsRaw, type Progress } from "@/lib/hanja/store";
 import { useSyncStatus } from "@/lib/learn/sync";
-import { GradeProgress, UnitBadge } from "./Badges";
+import { GradeProgress, UnitBadge, currentGrade } from "./Badges";
 import { Loading, TutorBubble, useTutor } from "./Tutor";
 
 export function HanjaHome() {
@@ -231,7 +231,7 @@ function Home({ name, path, progress, onRename }: { name: string; path: Learning
         </Link>
       )}
 
-      <GradeProgress progress={progress} />
+      <GradeProgress kind={currentGrade(progress)} progress={progress} />
 
       {records.length > 0 && (
         <section className="flex flex-col gap-2">

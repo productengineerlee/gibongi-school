@@ -8,7 +8,7 @@ import { WRITING_PROMPTS } from "@/content/korean/writing";
 import { SOKDAM_TOPICS } from "@/content/sokdam";
 import { MASTERED } from "@/lib/english/plan";
 import { writings, type WriteState } from "@/lib/korean/plan";
-import { GRADE8 } from "@/lib/hanja/grade8";
+import { GRADES as HANJA_GRADES } from "@/lib/hanja/grade8";
 
 /**
  * '내 점수' 화면: 계정에 연동된 기록(learn_progress)을 과목별로 센다. 읽기만 하는 순수 함수.
@@ -53,9 +53,7 @@ export function summarizeLearning(rows: ProgressRow[], dayOf: (d: Date) => strin
     .map((r) => r.value as HanjaRecord);
   const hanja = {
     learned: learned.length,
-    grade8Learned: learned.filter((c) => GRADE8.has(c)).length,
-    grade8Known: known.filter((c) => GRADE8.has(c)).length,
-    grade8Total: GRADE8.size,
+    grades: HANJA_GRADES.map((g) => ({ name: g.name, learned: learned.filter((c) => g.chars.has(c)).length, known: known.filter((c) => g.chars.has(c)).length, total: g.chars.size })),
     missed: chars("hanja/known/", 0),
     quizzes: quizzes.slice(0, 10).map((q) => ({ total: Math.round(q.total), chars: q.chars ?? "" })),
   };

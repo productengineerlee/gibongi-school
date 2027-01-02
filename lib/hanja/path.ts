@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/client";
 import type { Hanja } from "./data";
-import { GRADE8_UNITS, RULES, hanjaOf, type Unit } from "./grade8";
+import { GRADE7B_UNITS, GRADE8_UNITS, RULES, hanjaOf, type Unit } from "./grade8";
 import { normalizeChars } from "./sets";
 import type { Progress } from "./store";
 
@@ -15,7 +15,8 @@ export type Pick = { id: string; title: string; chars: Hanja[]; after: string; u
 export const PLACES: { id: string; label: string }[] = [
   { id: "start", label: "8급 맨 앞 (필순 7원칙 바로 다음)" },
   ...GRADE8_UNITS.map((u) => ({ id: u.id, label: `'${u.title}' 묶음 다음` })),
-  { id: "end", label: "8급 맨 뒤" },
+  { id: "end", label: "8급 맨 뒤 (7급Ⅱ 바로 앞)" },
+  ...GRADE7B_UNITS.map((u) => ({ id: u.id, label: `7급Ⅱ '${u.title}' 묶음 다음` })),
 ];
 
 let picksCache: Promise<Pick[]> | null = null;
@@ -41,17 +42,18 @@ export function clearPicksCache() {
 }
 
 export type LearningPath = {
-  /** 필순 7원칙 다음에 오는 묶음들 (8급 + 아빠 추천), 배우는 순서대로 */
+  /** 필순 7원칙 다음에 오는 묶음들 (8급 → 7급Ⅱ, 사이사이 아빠 추천), 배우는 순서대로 */
   units: Unit[];
-  /** 글자의 학습 정보 (아빠 추천의 설명이 8급 기본 설명보다 앞선다) */
+  /** 글자의 학습 정보 (아빠 추천의 설명이 기본 설명보다 앞선다) */
   lookup: (char: string) => Hanja | null;
 };
 
 export function buildPath(picks: Pick[]): LearningPath {
   const dad = (p: Pick): Unit => ({ id: `pick:${p.id}`, title: p.title, emoji: "⭐", chars: p.chars.map((h) => h.char).join(""), kind: "dad" });
   const at = (place: string) => picks.filter((p) => p.after === place).map(dad);
-  const known = new Set(["start", ...GRADE8_UNITS.map((u) => u.id)]);
-  const units = [...at("start"), ...GRADE8_UNITS.flatMap((u) => [u, ...at(u.id)]), ...picks.filter((p) => !known.has(p.after)).map(dad)];
+  const known = new Set(["start", ...GRADE8_UNITS.map((u) => u.id), ...GRADE7B_UNITS.map((u) => u.id)]);
+  const withPicks = (list: Unit[]) => list.flatMap((u) => [u, ...at(u.id)]);
+  const units = [...at("start"), ...withPicks(GRADE8_UNITS), ...picks.filter((p) => !known.has(p.after)).map(dad), ...withPicks(GRADE7B_UNITS)];
   const custom = new Map(picks.flatMap((p) => p.chars.map((h) => [h.char, h] as const)));
   return {
     units,
@@ -65,7 +67,7 @@ export function buildPath(picks: Pick[]): LearningPath {
   };
 }
 
-/** 학습 지도. 아빠 추천을 읽기 전에는 8급 묶음만 담아 돌려준다. */
+/** 학습 지도. 아빠 추천을 읽기 전에는 급수 묶음만 담아 돌려준다. */
 export function usePath(): { path: LearningPath; ready: boolean } {
   const [picks, setPicks] = useState<Pick[] | null>(null);
   useEffect(() => {
