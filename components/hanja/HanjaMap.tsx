@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { Fragment } from "react";
-import { GRADE7B_UNITS, GRADES, RULES, type Unit } from "@/lib/hanja/grade8";
-import { nextChars, usePath, type LearningPath } from "@/lib/hanja/path";
+import { GRADE7B_UNITS, GRADE7_UNITS, GRADES, RULES, type Unit, type UnitKind } from "@/lib/hanja/grade8";
+import { inGrade, nextChars, usePath, type LearningPath } from "@/lib/hanja/path";
 import { studyQuery } from "@/lib/hanja/sets";
-import { useMounted, useProgress, type Progress } from "@/lib/hanja/store";
-import { GradeProgress, LevelTag, UnitBadge } from "./Badges";
+import { useGrade, useMounted, useProgress, type Progress } from "@/lib/hanja/store";
+import { GradePicker, GradeProgress, LevelTag, UnitBadge } from "./Badges";
 import { Loading } from "./Tutor";
 
-/** 학습 지도: 필순 7원칙(선택) · 8급 묶음 · 7급Ⅱ 묶음(사이사이 아빠 추천) 순서로 보여 준다. */
+/** 급수가 바뀌는 묶음 앞에는 그 급수의 진도를 보여 준다. (8급 진도는 맨 위에 있다) */
+const GRADE_START = new Map<string, UnitKind>([GRADE7B_UNITS[0], GRADE7_UNITS[0]].map((u) => [u.id, u.kind]));
+
+/** 학습 지도: 필순 7원칙(선택) · 8급 묶음 · 7급Ⅱ 묶음 · 7급 묶음(사이사이 아빠 추천) 순서로 보여 준다. 급수를 고르면 그 급수만 보여 준다. */
 export function HanjaMap() {
   const mounted = useMounted();
   const { path, ready } = usePath();
@@ -19,7 +22,9 @@ export function HanjaMap() {
 }
 
 function MapView({ path, progress }: { path: LearningPath; progress: Progress }) {
-  const next = nextChars(path, progress, 1)[0];
+  const [grade] = useGrade();
+  const scoped = inGrade(path, grade);
+  const next = nextChars(scoped, progress, 1)[0];
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
@@ -27,7 +32,9 @@ function MapView({ path, progress }: { path: LearningPath; progress: Progress })
         <p className="text-sm text-[var(--ink-soft)]">위에서부터 차례로 배워요. 비슷한 것끼리 한 묶음이라 함께 익히면 쉬워요.</p>
       </div>
 
-      <GradeProgress kind="grade8" progress={progress} link={false} />
+      <GradePicker />
+
+      <GradeProgress kind={grade === "all" ? "grade8" : grade} progress={progress} link={false} />
 
       <div className="flex flex-wrap gap-3 text-xs text-[var(--ink-soft)]">
         <Legend cls="border-[#2F8F64] bg-[#2F8F64] text-white" text="퀴즈로 확인" />
@@ -60,16 +67,19 @@ function MapView({ path, progress }: { path: LearningPath; progress: Progress })
             ))}
           </div>
         </li>
-        {path.units.map((u) => (
-          <Fragment key={u.id}>
-            {u.id === GRADE7B_UNITS[0].id && (
-              <li className="mt-5">
-                <GradeProgress kind="grade7b" progress={progress} link={false} />
-              </li>
-            )}
-            <UnitRow unit={u} path={path} progress={progress} next={next} />
-          </Fragment>
-        ))}
+        {scoped.units.map((u) => {
+          const start = grade === "all" && GRADE_START.get(u.id);
+          return (
+            <Fragment key={u.id}>
+              {start && (
+                <li className="mt-5">
+                  <GradeProgress kind={start} progress={progress} link={false} />
+                </li>
+              )}
+              <UnitRow unit={u} path={path} progress={progress} next={next} />
+            </Fragment>
+          );
+        })}
       </ol>
     </div>
   );

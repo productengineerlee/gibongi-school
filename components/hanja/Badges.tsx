@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { GRADES, type UnitKind } from "@/lib/hanja/grade8";
+import { GRADES, type GradeChoice, type UnitKind } from "@/lib/hanja/grade8";
 import { extraLevel } from "@/lib/hanja/levels";
-import type { Progress } from "@/lib/hanja/store";
+import { useGrade, type Progress } from "@/lib/hanja/store";
 
-/** 비고: 8급 / 7급Ⅱ / 아빠 추천 */
+/** 비고: 8급 / 7급Ⅱ / 7급 / 아빠 추천 */
 export function UnitBadge({ kind }: { kind: UnitKind }) {
   const grade = GRADES.find((g) => g.kind === kind);
   return grade ? (
@@ -17,6 +17,29 @@ export function UnitBadge({ kind }: { kind: UnitKind }) {
 export function LevelTag({ char, className = "" }: { char: string; className?: string }) {
   const level = extraLevel(char);
   return level ? <span className={`whitespace-nowrap rounded-full bg-[#E4E0FA] px-1.5 py-0.5 font-sans text-[10px] font-bold leading-none text-[#4B3A9B] ${className}`}>{level}</span> : null;
+}
+
+const CHOICES = [{ kind: "all", name: "차례로" }, ...GRADES] as { kind: GradeChoice; name: string }[];
+
+/** 공부할 급수 고르기. 첫 화면과 학습 지도가 같은 것을 쓴다. */
+export function GradePicker() {
+  const [grade, setGrade] = useGrade();
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="공부할 급수">
+      <span className="text-sm font-bold text-[var(--ink-soft)]">급수</span>
+      {CHOICES.map((c) => (
+        <button
+          key={c.kind}
+          type="button"
+          onClick={() => setGrade(c.kind)}
+          aria-pressed={grade === c.kind}
+          className={`rounded-full border-2 px-3.5 py-1.5 text-sm font-bold ${grade === c.kind ? "border-[#E2B53A] bg-[#FFF5D6] text-[#5B4A1A]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-soft)]"}`}
+        >
+          {c.name}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /** 지금 배우는 급수: 아직 다 따라 쓰지 않은 첫 급수. 모두 마쳤으면 마지막 급수. */

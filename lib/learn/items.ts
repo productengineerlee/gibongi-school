@@ -7,6 +7,7 @@
  *   hanja/learned/一, hanja/rule/2     1
  *   hanja/known/一                     1 한 번에 맞힘, 0 틀림
  *   hanja/daily, hanja/reps            3·5·10
+ *   hanja/grade                        공부할 급수: all(차례로), grade8, grade7b, grade7 … (lib/hanja/grade8.ts)
  *   hanja/name                         자룡이가 부를 이름
  *   hanja/record/<id>                  퀴즈 기록
  *   eng/word/cat                       [복습 상자 1~5, 다시 볼 날, 틀린 횟수] (lib/english/plan.ts)
@@ -68,6 +69,7 @@ export function validItem(item: string, v: unknown): boolean {
   if (/^hanja\/(learned|known)\/\p{Script=Han}$/u.test(item)) return int(v, 0, 1);
   if (/^hanja\/rule\/\d{1,2}$/.test(item)) return int(v, 0, 1);
   if (item === "hanja/daily" || item === "hanja/reps") return int(v, 1, 20);
+  if (item === "hanja/grade") return typeof v === "string" && /^(all|grade\db?)$/.test(v);
   if (item === "hanja/name") return typeof v === "string" && v.length >= 1 && v.length <= 10;
   if (/^hanja\/record\/[a-z0-9]{1,30}$/.test(item)) return validRecord(v);
   if (/^eng\/(word|read)\/[a-z]{2,15}$/.test(item)) return ints(v, 5, 99999, 9999) && (v as number[])[0] >= 1;
