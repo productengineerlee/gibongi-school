@@ -4,8 +4,10 @@ import { BASE_LESSONS } from "@/content/korean/base";
 import { READINGS } from "@/content/korean/readings";
 import { KOREAN_STEPS, KOREAN_WORDS } from "@/content/korean/words";
 import { GRADES, MATH_UNITS } from "@/content/math/curriculum";
+import { WRITING_PROMPTS } from "@/content/korean/writing";
 import { SOKDAM_TOPICS } from "@/content/sokdam";
 import { MASTERED } from "@/lib/english/plan";
+import { writings, type WriteState } from "@/lib/korean/plan";
 import { GRADE8 } from "@/lib/hanja/grade8";
 
 /**
@@ -76,7 +78,11 @@ export function summarizeLearning(rows: ProgressRow[], dayOf: (d: Date) => strin
 
   const korBox = (id: string) => (values.get(`kor/word/${id}`) as number[] | undefined)?.[0] ?? 0;
   const korStart = values.get("kor/start") as number[] | undefined;
+  const isoDay = (day: number) => new Date(day * 86_400_000).toISOString().slice(0, 10);
+  const lines = writings({ writes: Object.fromEntries(rows.filter((r) => r.item.startsWith("kor/write/")).map((r) => [r.item.slice(10), r.value as WriteState])) });
   const korean = {
+    /** 한 줄 쓰기. 새로 쓴 것부터. 공책에 쓴 날은 text가 비어 있다 */
+    lines: lines.map((w) => ({ day: isoDay(w.day), ask: WRITING_PROMPTS.find((p) => p.no === w.no)?.ask ?? "", text: w.text })),
     /** 시작 단계 찾기 결과. base가 0이면 한글 기초는 필요 없음 */
     start: korStart ? { base: korStart[1], step: korStart[2] } : null,
     bases: BASE_LESSONS.filter((l) => values.has(`kor/base/${l.no}`)).length,
@@ -89,12 +95,13 @@ export function summarizeLearning(rows: ProgressRow[], dayOf: (d: Date) => strin
     steps: KOREAN_STEPS.map((s) => ({ id: s.step, title: `${s.step}단계 ${s.title}`, done: s.words.filter((w) => korBox(w.id) > 0).length, total: s.words.length })),
   };
 
-  return { math, hanja, sokdam, english, korean, days: dayEntries(rows, dayOf) };
+  return { math, hanja, sokdam, english, korean, days: dayEntries(rows, dayOf, korean.lines.map((l) => l.day)) };
 }
 
 /** 항목이 마지막으로 바뀐 날로 묶는다 (항목마다 날짜가 하나만 남아서, 다시 한 날은 빠질 수 있다) */
-function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string): DayEntry[] {
+function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string, wrote: string[]): DayEntry[] {
   type Day = { lessons: string[]; tests: string[]; hanja: string[]; quizzes: number[]; sokdam: number; words: number; korean: number; bases: string[]; reads: string[] };
+  const blank = (): Day => ({ lessons: [], tests: [], hanja: [], quizzes: [], sokdam: 0, words: 0, korean: 0, bases: [], reads: [] });
   const days = new Map<string, Day>();
   const lessonTitle = new Map(MATH_UNITS.flatMap((u) => u.lessons.map((l) => [l.id, l.title] as const)));
   const unitTitle = new Map(MATH_UNITS.map((u) => [u.id, u.title]));
@@ -103,7 +110,7 @@ function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string): DayEntry[]
     const at = new Date(r.changed_at);
     if (!(at.getTime() >= KNOWN_SINCE)) continue;
     const key = dayOf(at);
-    const d = days.get(key) ?? { lessons: [], tests: [], hanja: [], quizzes: [], sokdam: 0, words: 0, korean: 0, bases: [], reads: [] };
+    const d = days.get(key) ?? blank();
     const star = "⭐".repeat(Number(r.value) || 0);
     if (r.item.startsWith("math/")) {
       const id = r.item.slice(5);
@@ -120,6 +127,9 @@ function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string): DayEntry[]
     days.set(key, d);
   }
 
+  // 한 줄 쓰기는 나중에 고쳐도 쓴 날에 남는다.
+  for (const day of wrote) if (!days.has(day)) days.set(day, blank());
+
   const out: DayEntry[] = [];
   for (const [day, d] of days) {
     const math = [...d.lessons, ...d.tests];
@@ -127,7 +137,7 @@ function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string): DayEntry[]
     const hanja = [d.hanja.length && `${d.hanja.join(" ")} 따라 쓰기`, d.quizzes.length && `퀴즈 ${d.quizzes.map((q) => `${q}점`).join(", ")}`].filter(Boolean);
     if (hanja.length) out.push({ day, subject: "한자", text: hanja.join(" · ") });
     if (d.sokdam) out.push({ day, subject: "속담", text: `${d.sokdam}개 배움` });
-    const korean = [d.bases.length && `한글 기초 ${d.bases.join(", ")}`, d.korean && `낱말 ${d.korean}개 배우거나 복습`, d.reads.length && `글 읽기: ${d.reads.join(", ")}`].filter(Boolean);
+    const korean = [d.bases.length && `한글 기초 ${d.bases.join(", ")}`, d.korean && `낱말 ${d.korean}개 배우거나 복습`, d.reads.length && `글 읽기: ${d.reads.join(", ")}`, wrote.includes(day) && "한 줄 쓰기"].filter(Boolean);
     if (korean.length) out.push({ day, subject: "초등국어", text: korean.join(" · ") });
     if (d.words) out.push({ day, subject: "영어", text: `단어 ${d.words}개 배우거나 복습` });
   }

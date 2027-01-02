@@ -72,6 +72,16 @@ export function ChildOverview({ data }: { data: Overview }) {
                 </p>
               )}
               {learn.korean.bases > 0 && <p className={SOFT}>한글 기초는 {learn.korean.bases}/{learn.korean.basesTotal}차시를 해 봤어요.</p>}
+              {learn.korean.lines.length > 0 && (
+                <More label={`한 줄 쓰기 ${learn.korean.lines.length}편 보기`}>
+                  {learn.korean.lines.slice(0, 30).map((l) => (
+                    <div key={l.day} className="break-keep break-words">
+                      <p className={SOFT}>{dayLabel(l.day)} · {l.ask}</p>
+                      <p className="font-semibold text-[var(--ink)]">{l.text || "📒 공책에 썼어요"}</p>
+                    </div>
+                  ))}
+                </More>
+              )}
               {learn.korean.met === 0 && learn.korean.reads === 0 ? (
                 <p className={SOFT}>아직 배운 낱말이 없어요.</p>
               ) : (

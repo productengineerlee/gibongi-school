@@ -18,9 +18,12 @@
  *   kor/read/3                         초등국어 짧은 글. [마지막으로 읽은 날, 한 번에 맞힌 문제 0~3]
  *   kor/base/3                         한글 기초 차시. [마지막으로 한 날, 한 번에 맞힌 문제 0~20, 해 본 횟수]
  *   kor/start                          시작 단계 찾기. [찾은 날, 한글 기초 시작 차시 0~10(0은 필요 없음), 낱말 시작 단계 1~10]
+ *   kor/write/20449                    한 줄 쓰기. [글감, 0 지움·1 화면에 씀·2 공책에 씀, 쓴 글(60자까지)]
  *   kor/today                          [날, 배운 낱말, 마쳤으면 1]
  *   attend/20449                       그날 출석: 1 도장을 찍을 수 있음, 2 찍음 (lib/attend/rules.ts)
  */
+
+import { validLine } from "@/lib/korean/line";
 
 /** 기기가 보내는 변경 하나 */
 export type Change = { item: string; v: unknown; t: number };
@@ -74,6 +77,7 @@ export function validItem(item: string, v: unknown): boolean {
   if (/^kor\/read\/\d{1,2}$/.test(item)) return ints(v, 99999, 3);
   if (/^kor\/base\/\d{1,2}$/.test(item)) return ints(v, 99999, 20, 99);
   if (item === "kor/start") return ints(v, 99999, 10, 10) && (v as number[])[2] >= 1;
+  if (/^kor\/write\/\d{5}$/.test(item)) return Array.isArray(v) && v.length === 3 && int(v[0], 1, 99) && int(v[1], 0, 2) && validLine(v[2]) && (v[1] === 1) === (v[2] !== "");
   if (item === "kor/today") return ints(v, 99999, 100, 1);
   if (/^attend\/\d{5}$/.test(item)) return int(v, 1, 2);
   return false;

@@ -1,6 +1,7 @@
 import { BASE_LESSONS, type BaseLesson } from "@/content/korean/base";
 import { READINGS, type Reading } from "@/content/korean/readings";
 import { KOREAN_WORDS, plainSentence, type KoreanWord } from "@/content/korean/words";
+import { WRITING_PROMPTS, type WritingPrompt } from "@/content/korean/writing";
 import { GAPS, MASTERED, shuffle, type WordState } from "@/lib/review";
 
 /** 초등국어 규칙: 오늘 할 것, 문제 만들기. 화면 없이 검사할 수 있게 순수 함수로 둔다. */
@@ -13,7 +14,9 @@ export type ReadState = [day: number, score: number];
 export type BaseState = [day: number, best: number, tries: number];
 /** 시작 단계 찾기 결과. [찾은 날, 한글 기초를 시작할 차시(0이면 필요 없음), 낱말을 시작할 단계] */
 export type StartState = [day: number, base: number, step: number];
-export type KoreanState = { words: Record<string, WordState>; reads: Record<string, ReadState>; base: Record<string, BaseState>; start: StartState | null; today: TodayState | null };
+/** 한 줄 쓰기. 쓴 날마다 하나. how: 0 지움, 1 화면에 씀, 2 공책에 씀 */
+export type WriteState = [prompt: number, how: number, text: string];
+export type KoreanState = { words: Record<string, WordState>; reads: Record<string, ReadState>; base: Record<string, BaseState>; writes: Record<string, WriteState>; start: StartState | null; today: TodayState | null };
 
 export const NEW_PER_DAY = 5;
 /** 하루에 복습하는 낱말. 이보다 많이 밀린 날은 새 낱말을 쉰다 */
@@ -96,6 +99,20 @@ export function nextReading(s: KoreanState, day: number): Reading | null {
   if (Object.values(s.reads).some((r) => r[0] === day)) return null;
   const at = (r: Reading) => s.reads[r.id]?.[0] ?? -1;
   return READINGS.reduce((a, b) => (at(b) < at(a) ? b : a));
+}
+
+export type Writing = { day: number; no: number; text: string };
+/** 모은 글. 새로 쓴 것부터. 공책에 쓴 날은 text가 비어 있다 */
+export const writings = (s: Pick<KoreanState, "writes">): Writing[] =>
+  Object.entries(s.writes)
+    .filter(([, w]) => w[1] > 0)
+    .map(([day, [no, , text]]) => ({ day: Number(day), no, text }))
+    .sort((a, b) => b.day - a.day);
+
+/** 글감 차례: 안 쓴 것부터, 다 썼으면 가장 오래전에 쓴 것부터 */
+export function promptOrder(s: KoreanState): WritingPrompt[] {
+  const last = new Map(writings(s).reverse().map((w) => [w.no, w.day]));
+  return [...WRITING_PROMPTS].sort((a, b) => (last.get(a.no) ?? 0) - (last.get(b.no) ?? 0));
 }
 
 /** spell 듣고 글자 맞추기, blank 문장의 빈칸에 들어갈 낱말 고르기 */

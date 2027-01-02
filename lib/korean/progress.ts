@@ -8,7 +8,7 @@ import { childItems, putItems, subscribeLearn } from "@/lib/learn/local";
 import { afterFirst, afterReview, type WordState } from "@/lib/review";
 import { KOREAN_KEY, readKoreanGuest } from "./local";
 import type { CheckResult } from "./check";
-import { todayOf, type BaseState, type KoreanState, type ReadState, type StartState, type TodayState } from "./plan";
+import { todayOf, type BaseState, type KoreanState, type ReadState, type StartState, type TodayState, type WriteState } from "./plan";
 
 /** 초등국어 진도: 아이를 골랐으면 계정과 연동되는 곳(lib/learn)에, 아니면 이 기기에만 저장한다. */
 const EVENT = "korean-progress";
@@ -19,12 +19,13 @@ function read(): string {
 }
 
 function parse(raw: string): KoreanState {
-  const s: KoreanState = { words: {}, reads: {}, base: {}, start: null, today: null };
+  const s: KoreanState = { words: {}, reads: {}, base: {}, writes: {}, start: null, today: null };
   for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, unknown>)) {
     if (!validItem(`kor/${k}`, v)) continue;
     if (k === "today") s.today = v as TodayState;
     else if (k === "start") s.start = v as StartState;
     else if (k.startsWith("base/")) s.base[k.slice("base/".length)] = v as BaseState;
+    else if (k.startsWith("write/")) s.writes[k.slice("write/".length)] = v as WriteState;
     else if (k.startsWith("read/")) s.reads[k.slice("read/".length)] = v as ReadState;
     else s.words[k.slice("word/".length)] = v as WordState;
   }
@@ -88,6 +89,16 @@ export function saveBase(no: number, score: number) {
 /** 시작 단계를 찾은 기록. 배운 낱말과 읽은 글은 그대로 둔다. */
 export function saveStart({ base, step }: CheckResult) {
   write({ start: [dayNumber(), base, step] });
+}
+
+/** 한 줄 쓰기. text가 null이면 공책에 쓴 날로 남긴다 */
+export function saveLine(day: number, prompt: number, text: string | null) {
+  write({ [`write/${day}`]: [prompt, text === null ? 2 : 1, text ?? ""] });
+}
+
+/** 쓴 글을 지운다. 다른 기기의 옛 글이 되살아나지 않게 지웠다는 표시를 남긴다 */
+export function eraseLine(day: number, prompt: number) {
+  write({ [`write/${day}`]: [prompt, 0, ""] });
 }
 
 export function saveDone() {
