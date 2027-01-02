@@ -1,5 +1,5 @@
 /**
- * 초등국어 낱말·받아쓰기 문장(content/korean/words.ts), 짧은 글·문제(readings.ts), 한글 기초(base.ts), 한 줄 쓰기 글감(writing.ts), 말놀이(play.ts)를 음성 파일로 만든다.
+ * 초등국어 낱말·받아쓰기 문장(content/korean/words.ts), 짧은 글·문제(readings.ts), 한글 기초(base.ts), 한 줄 쓰기 글감(writing.ts), 말놀이(play.ts), 3·4학년 낱말과 예문(words34.ts)을 음성 파일로 만든다.
  *   node scripts/make-korean-voice.mjs   → public/korean/voice/*.mp3 와 lib/korean/voiceFiles.ts
  *
  * 글을 고치면 다시 실행한다. 이미 있는 파일은 다시 만들지 않고, 안 쓰는 파일은 지운다.
@@ -13,6 +13,7 @@ import { jamoName, PLAY_ITEMS } from "../content/korean/play.ts";
 import { READINGS } from "../content/korean/readings.ts";
 import { WRITING_PROMPTS } from "../content/korean/writing.ts";
 import { KOREAN_WORDS, plainSentence } from "../content/korean/words.ts";
+import { plain34, WORDS_34 } from "../content/korean/words34.ts";
 
 /** 선희. 서현보다 또렷해서 골랐다 (음성 인식으로 견줌, 2027-01-02) */
 const VOICE = "ko-KR-SunHiNeural";
@@ -78,7 +79,8 @@ const writing = WRITING_PROMPTS.flatMap((p) => [p.ask, p.example]);
 const vowels = [..."ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"].map(jamoName);
 const play = [...PLAY_ITEMS.map((p) => p.voice), ...vowels];
 const readings = READINGS.flatMap((r) => [...r.sentences, ...r.questions.map((q) => q.ask)]);
-for (const text of new Set([...words, ...readings, ...base, ...writing, ...play])) {
+const words34 = WORDS_34.flatMap((w) => [w.word, plain34(w.guess), plain34(w.use)]);
+for (const text of new Set([...words, ...readings, ...base, ...writing, ...play, ...words34])) {
   const body = ssml(text);
   const file = `${createHash("sha1").update(body).digest("hex").slice(0, 10)}.mp3`;
   made.push([text, file]);

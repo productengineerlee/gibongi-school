@@ -20,6 +20,9 @@
  *   kor/start                          시작 단계 찾기. [찾은 날, 한글 기초 시작 차시 0~10(0은 필요 없음), 낱말 시작 단계 1~10]
  *   kor/write/20449                    한 줄 쓰기. [글감, 0 지움·1 화면에 씀·2 공책에 씀, 쓴 글(60자까지)]
  *   kor/today                          [날, 배운 낱말, 마쳤으면 1]
+ *   kor/band                           고른 학년 묶음. 1 1·2학년, 3 3·4학년
+ *   kor/word34/1-1                     초등국어 3·4학년 낱말. 값은 eng/word와 같다 (lib/korean/plan34.ts)
+ *   kor/today34                        3·4학년의 오늘. 값은 kor/today와 같다
  *   attend/20449                       그날 출석: 1 도장을 찍을 수 있음, 2 찍음 (lib/attend/rules.ts)
  */
 
@@ -73,12 +76,13 @@ export function validItem(item: string, v: unknown): boolean {
   if (/^eng\/(word|read)\/[a-z]{2,15}$/.test(item)) return ints(v, 5, 99999, 9999) && (v as number[])[0] >= 1;
   if (item === "eng/today") return ints(v, 99999, 100, 100, 1);
   if (item === "eng/mic" || item === "eng/talk") return int(v, 0, 1);
-  if (/^kor\/word\/\d{1,2}-\d{1,2}$/.test(item)) return ints(v, 5, 99999, 9999) && (v as number[])[0] >= 1;
+  if (/^kor\/word(34)?\/\d{1,2}-\d{1,2}$/.test(item)) return ints(v, 5, 99999, 9999) && (v as number[])[0] >= 1;
   if (/^kor\/read\/\d{1,2}$/.test(item)) return ints(v, 99999, 3);
   if (/^kor\/base\/\d{1,2}$/.test(item)) return ints(v, 99999, 20, 99);
   if (item === "kor/start") return ints(v, 99999, 10, 10) && (v as number[])[2] >= 1;
   if (/^kor\/write\/\d{5}$/.test(item)) return Array.isArray(v) && v.length === 3 && int(v[0], 1, 99) && int(v[1], 0, 2) && validLine(v[2]) && (v[1] === 1) === (v[2] !== "");
-  if (item === "kor/today") return ints(v, 99999, 100, 1);
+  if (item === "kor/band") return v === 1 || v === 3;
+  if (item === "kor/today" || item === "kor/today34") return ints(v, 99999, 100, 1);
   if (/^attend\/\d{5}$/.test(item)) return int(v, 1, 2);
   return false;
 }

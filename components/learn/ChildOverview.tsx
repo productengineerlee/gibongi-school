@@ -82,7 +82,8 @@ export function ChildOverview({ data }: { data: Overview }) {
                   ))}
                 </More>
               )}
-              {learn.korean.met === 0 && learn.korean.reads === 0 ? (
+              {learn.korean.g34.met > 0 && <Bar label="3·4학년 낱말" done={learn.korean.g34.met} total={learn.korean.g34.total} />}
+              {learn.korean.met + learn.korean.reads + learn.korean.g34.met === 0 ? (
                 <p className={SOFT}>아직 배운 낱말이 없어요.</p>
               ) : (
                 <>

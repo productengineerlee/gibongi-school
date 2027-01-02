@@ -2,13 +2,15 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import type { KoreanWord } from "@/content/korean/words";
+import type { Word34 } from "@/content/korean/words34";
 import { dayNumber } from "@/lib/day";
 import { validItem } from "@/lib/learn/items";
 import { childItems, putItems, subscribeLearn } from "@/lib/learn/local";
 import { afterFirst, afterReview, type WordState } from "@/lib/review";
 import { KOREAN_KEY, readKoreanGuest } from "./local";
 import type { CheckResult } from "./check";
-import { todayOf, type BaseState, type KoreanState, type ReadState, type StartState, type TodayState, type WriteState } from "./plan";
+import { todayOf34, type State34 } from "./plan34";
+import { todayOf, type Band, type BaseState, type KoreanState, type ReadState, type StartState, type TodayState, type WriteState } from "./plan";
 
 /** 초등국어 진도: 아이를 골랐으면 계정과 연동되는 곳(lib/learn)에, 아니면 이 기기에만 저장한다. */
 const EVENT = "korean-progress";
@@ -18,11 +20,17 @@ function read(): string {
   return JSON.stringify(mine ? Object.fromEntries(mine.map(([k, v]) => [k, v])) : readKoreanGuest());
 }
 
-function parse(raw: string): KoreanState {
-  const s: KoreanState = { words: {}, reads: {}, base: {}, writes: {}, start: null, today: null };
+/** 1·2학년 기록에 학년 묶음과 3·4학년 기록을 더한 것 */
+export type KoreanRecord = KoreanState & { band: Band; g34: State34 };
+
+function parse(raw: string): KoreanRecord {
+  const s: KoreanRecord = { band: 1, g34: { words: {}, today: null }, words: {}, reads: {}, base: {}, writes: {}, start: null, today: null };
   for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, unknown>)) {
     if (!validItem(`kor/${k}`, v)) continue;
     if (k === "today") s.today = v as TodayState;
+    else if (k === "band") s.band = v as Band;
+    else if (k === "today34") s.g34.today = v as TodayState;
+    else if (k.startsWith("word34/")) s.g34.words[k.slice("word34/".length)] = v as WordState;
     else if (k === "start") s.start = v as StartState;
     else if (k.startsWith("base/")) s.base[k.slice("base/".length)] = v as BaseState;
     else if (k.startsWith("write/")) s.writes[k.slice("write/".length)] = v as WriteState;
@@ -52,7 +60,7 @@ function subscribe(cb: () => void) {
 }
 
 /** 지금 진도. 서버 렌더와 첫 화면에서는 빈 기록이다. */
-export function useKorean(): KoreanState {
+export function useKorean(): KoreanRecord {
   const raw = useSyncExternalStore(subscribe, read, () => "{}");
   return useMemo(() => parse(raw), [raw]);
 }
@@ -104,4 +112,23 @@ export function eraseLine(day: number, prompt: number) {
 export function saveDone() {
   const day = dayNumber();
   write({ today: [day, todayOf(readKorean(), day)[1], 1] });
+}
+
+export function saveBand(band: Band) {
+  write({ band });
+}
+
+/** 3·4학년 낱말의 첫 답을 기록한다. 처음 만난 낱말이면 오늘 배운 수도 센다. */
+export function saveWord34(word: Word34, ok: boolean) {
+  const { words, today } = readKorean().g34;
+  const day = dayNumber();
+  const old = words[word.id];
+  if (old) return write({ [`word34/${word.id}`]: afterReview(old, ok, day) });
+  const [, taught, done] = todayOf34({ words, today }, day);
+  write({ [`word34/${word.id}`]: afterFirst(false, ok, day), today34: [day, taught + 1, done] });
+}
+
+export function saveDone34() {
+  const day = dayNumber();
+  write({ today34: [day, todayOf34(readKorean().g34, day)[1], 1] });
 }

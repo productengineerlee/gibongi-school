@@ -3,6 +3,7 @@ import { ENGLISH_TOPICS, ENGLISH_WORDS } from "@/content/english/words";
 import { BASE_LESSONS } from "@/content/korean/base";
 import { READINGS } from "@/content/korean/readings";
 import { KOREAN_STEPS, KOREAN_WORDS } from "@/content/korean/words";
+import { WORDS_34 } from "@/content/korean/words34";
 import { GRADES, MATH_UNITS } from "@/content/math/curriculum";
 import { WRITING_PROMPTS } from "@/content/korean/writing";
 import { SOKDAM_TOPICS } from "@/content/sokdam";
@@ -90,6 +91,8 @@ export function summarizeLearning(rows: ProgressRow[], dayOf: (d: Date) => strin
     met: KOREAN_WORDS.filter((w) => korBox(w.id) > 0).length,
     mastered: KOREAN_WORDS.filter((w) => korBox(w.id) === MASTERED).length,
     total: KOREAN_WORDS.length,
+    /** 3·4학년 낱말 */
+    g34: { met: WORDS_34.filter((w) => values.has(`kor/word34/${w.id}`)).length, total: WORDS_34.length },
     reads: READINGS.filter((r) => values.has(`kor/read/${r.id}`)).length,
     readsTotal: READINGS.length,
     steps: KOREAN_STEPS.map((s) => ({ id: s.step, title: `${s.step}단계 ${s.title}`, done: s.words.filter((w) => korBox(w.id) > 0).length, total: s.words.length })),
@@ -120,7 +123,7 @@ function dayEntries(rows: ProgressRow[], dayOf: (d: Date) => string, wrote: stri
     else if (r.item.startsWith("hanja/record/")) d.quizzes.push(Math.round((r.value as HanjaRecord).total));
     else if (r.item.startsWith("sokdam/") && r.value === 1) d.sokdam++;
     else if (/^eng\/(word|read)\//.test(r.item)) d.words++;
-    else if (r.item.startsWith("kor/word/")) d.korean++;
+    else if (/^kor\/word(34)?\//.test(r.item)) d.korean++;
     else if (r.item.startsWith("kor/base/")) d.bases.push(`${r.item.slice(9)}차시`);
     else if (r.item.startsWith("kor/read/")) d.reads.push(READINGS.find((x) => `${x.id}` === r.item.slice(9))?.title ?? "짧은 글");
     else continue;
