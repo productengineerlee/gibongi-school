@@ -9,7 +9,7 @@ import { markAttend } from "@/lib/attend/store";
 import { josa } from "@/lib/hanja/speech";
 import { isTopicLearned, learnedCount, markLearned, useLearned } from "@/lib/sokdam/progress";
 import { prepareLines, sayLines, stopLines } from "@/lib/sokdam/speech";
-import { meaningLine, proverbLine } from "@/lib/sokdam/voiceLines";
+import { exampleLine, meaningLine, proverbLine } from "@/lib/sokdam/voiceLines";
 import { SokdamArt, SokdamArtPreload } from "./SokdamArt";
 import { ProverbLine, SpeakButton } from "./SokdamParts";
 
@@ -122,7 +122,7 @@ export function SokdamCards({ topicId, ids, review }: { topicId: string; ids: st
 function Card({ item, checked, onCheck }: { item: Sokdam; checked: boolean; onCheck: () => void }) {
   const [deepOpen, setDeepOpen] = useState(false);
   useEffect(() => {
-    prepareLines([proverbLine(item), meaningLine(item)]);
+    prepareLines([proverbLine(item), meaningLine(item), exampleLine(item)]);
     return stopLines;
   }, [item]);
   const hanja = item.hanja ? findHanja(item.hanja) : undefined;
@@ -153,6 +153,9 @@ function Card({ item, checked, onCheck }: { item: Sokdam; checked: boolean; onCh
           <section className="rounded-2xl bg-[rgba(232,147,12,0.12)] p-4">
             <h3 className="text-sm font-bold text-[#B86E00]">이럴 때 써요</h3>
             <p className="mt-1 text-[16px] leading-relaxed text-[var(--ink)]">{item.example}</p>
+            <div className="mt-2">
+              <SpeakButton onClick={() => sayLines(exampleLine(item))} label="🔊 상황 듣기" />
+            </div>
           </section>
 
           <section className="flex flex-col gap-3 rounded-2xl border-2 border-[rgba(224,72,63,0.35)] bg-[rgba(224,72,63,0.05)] p-4">

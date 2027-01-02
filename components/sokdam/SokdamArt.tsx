@@ -3,7 +3,7 @@
  * 장면 설명은 scripts/sokdam-scenes.txt, 만드는 법은 scripts/make-sokdam-art.mjs 에 있다.
  * 같은 이름의 그림을 바꾸면 VERSION을 올려야 기기에 남은 옛 그림이 바뀐다.
  */
-const VERSION = 2;
+const VERSION = 3;
 
 const artUrl = (name: string) => `/sokdam/art/${name}.webp?v=${VERSION}`;
 
