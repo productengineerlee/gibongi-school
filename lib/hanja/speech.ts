@@ -51,6 +51,11 @@ export function canSpeak() {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
+/** 이 기기에서 쓰는 한국어 음성의 이름. 없으면 null */
+export function koreanVoiceName() {
+  return canSpeak() ? (pickVoice()?.name ?? null) : null;
+}
+
 /** 자룡이 목소리: 조금 천천히, 음높이는 거의 그대로 (많이 올리면 기기 음성이 갈라지고 끊겨 들린다) */
 const RATE = 0.92;
 const PITCH = 1.05;
