@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { CARD, MAIN_BUTTON, SUB_BUTTON } from "@/components/english/EnglishParts";
+import { READINGS } from "@/content/korean/readings";
 import { KOREAN_STEPS, KOREAN_WORDS } from "@/content/korean/words";
 import { dayNumber } from "@/lib/day";
-import { DICTATION, planDay } from "@/lib/korean/plan";
+import { DICTATION, nextReading, planDay } from "@/lib/korean/plan";
 import { useKorean } from "@/lib/korean/progress";
 import { sayWordAndSentence } from "@/lib/korean/voice";
 import { MASTERED } from "@/lib/review";
 
-/** 초등국어 홈: 오늘의 공부와 단계별 낱말 */
+/** 초등국어 홈: 오늘의 공부, 이야기책, 단계별 낱말 */
 export function KoreanHome() {
   const s = useKorean();
   const p = planDay(s, dayNumber());
+  const story = nextReading(s, dayNumber());
   const states = Object.values(s.words);
 
   return (
@@ -27,13 +29,36 @@ export function KoreanHome() {
         ) : (
           <>
             <p className="break-keep text-[17px] text-[var(--ink-soft)]">
-              {[p.review.length && `복습 ${p.review.length}개`, p.fresh.length && `새 낱말 ${p.fresh.length}개`, `받아쓰기 ${DICTATION}문장`].filter(Boolean).join(" · ")}
+              {[p.review.length && `복습 ${p.review.length}개`, p.fresh.length && `새 낱말 ${p.fresh.length}개`, `받아쓰기 ${DICTATION}문장`, story && `짧은 글 ‘${story.title}’`].filter(Boolean).join(" · ")}
             </p>
             <Link href="/korean/today" className={`text-center ${MAIN_BUTTON}`}>
               {p.started ? "이어서 하기" : "시작하기"}
             </Link>
           </>
         )}
+      </section>
+
+      <section className={`flex flex-col gap-4 ${CARD}`}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl font-bold text-[var(--ink)]">이야기책</h2>
+          <span className="text-sm text-[var(--ink-soft)]">
+            읽은 글 <b className="text-[var(--ink)]">{READINGS.filter((r) => s.reads[r.id]).length}</b> / {READINGS.length}
+          </span>
+        </div>
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {READINGS.map((r) => {
+            const read = s.reads[r.id];
+            return (
+              <li key={r.id}>
+                <Link href={`/korean/read/${r.id}`} className="flex h-full flex-col items-center gap-1 break-keep rounded-2xl bg-[var(--surface-soft)] p-3 text-center hover:outline-2 hover:outline-[var(--prime)]">
+                  <span className="text-3xl" aria-hidden="true">{r.emoji}</span>
+                  <span className="font-bold text-[var(--ink)]">{r.title}</span>
+                  <span className="text-xs text-[var(--ink-soft)]">{read ? `✅ ${read[1]} / ${r.questions.length} 한 번에` : r.kind}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       <section className={`flex flex-col gap-4 ${CARD}`}>

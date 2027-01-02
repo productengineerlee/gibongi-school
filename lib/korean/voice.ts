@@ -18,14 +18,16 @@ export function stopKorean() {
   stopSpeaking();
 }
 
-/** 글을 차례로 읽는다. 아이폰에서도 이어 나오게 재생기 하나를 계속 쓴다. */
-export function sayKorean(texts: string[], slow = false) {
+/** 글을 차례로 읽는다. 아이폰에서도 이어 나오게 재생기 하나를 계속 쓴다. onLine은 읽기 시작한 글의 번호, 다 읽으면 null */
+export function sayKorean(texts: string[], slow = false, onLine?: (i: number | null) => void) {
   stopKorean();
   const mine = turn;
   player ??= new Audio();
   const audio = player;
   const play = (i: number) => {
-    if (mine !== turn || i >= texts.length) return;
+    if (mine !== turn) return;
+    onLine?.(i < texts.length ? i : null);
+    if (i >= texts.length) return;
     audio.onended = () => play(i + 1);
     audio.src = url(texts[i]);
     audio.playbackRate = slow ? SLOW : 1;
@@ -42,7 +44,10 @@ export function sayKorean(texts: string[], slow = false) {
 export const sayWordAndSentence = (w: KoreanWord, slow = false) => sayKorean([w.word, plainSentence(w)], slow);
 export const saySentence = (w: KoreanWord, slow = false) => sayKorean([plainSentence(w)], slow);
 
+/** 짧은 글의 소리를 미리 받아 둔다 */
+export const preloadTexts = (texts: string[]) => texts.forEach((t) => KOREAN_VOICE[t] && void fetch(url(t)).catch(() => {}));
+
 /** 오늘 쓸 소리를 미리 받아 둔다 */
 export function preloadKorean(words: KoreanWord[]) {
-  for (const w of words) for (const t of [w.word, plainSentence(w)]) fetch(url(t)).catch(() => {});
+  preloadTexts(words.flatMap((w) => [w.word, plainSentence(w)]));
 }

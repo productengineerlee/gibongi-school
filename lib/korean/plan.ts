@@ -1,3 +1,4 @@
+import { READINGS, type Reading } from "@/content/korean/readings";
 import { KOREAN_WORDS, plainSentence, type KoreanWord } from "@/content/korean/words";
 import { GAPS, MASTERED, shuffle, type WordState } from "@/lib/review";
 
@@ -5,7 +6,9 @@ import { GAPS, MASTERED, shuffle, type WordState } from "@/lib/review";
 
 /** [날짜, 새로 배운 낱말 수, 오늘의 공부를 마쳤으면 1] */
 export type TodayState = [day: number, taught: number, done: number];
-export type KoreanState = { words: Record<string, WordState>; today: TodayState | null };
+/** [마지막으로 읽은 날, 한 번에 맞힌 문제 수] */
+export type ReadState = [day: number, score: number];
+export type KoreanState = { words: Record<string, WordState>; reads: Record<string, ReadState>; today: TodayState | null };
 
 export const NEW_PER_DAY = 5;
 /** 하루에 복습하는 낱말. 이보다 많이 밀린 날은 새 낱말을 쉰다 */
@@ -55,6 +58,13 @@ export function redoWords(s: KoreanState, day: number): KoreanWord[] {
     return st && st[0] < MASTERED && st[1] - GAPS[st[0] - 1] === day;
   }).sort((a, b) => s.words[a.id][0] - s.words[b.id][0]);
   return (today.length ? today : dictationWords(s, [], [], day)).slice(0, REDO_WORDS);
+}
+
+/** 오늘 읽을 글: 안 읽은 것부터 차례로, 다 읽었으면 가장 오래전에 읽은 것. 오늘 이미 읽었으면 null */
+export function nextReading(s: KoreanState, day: number): Reading | null {
+  if (Object.values(s.reads).some((r) => r[0] === day)) return null;
+  const at = (r: Reading) => s.reads[r.id]?.[0] ?? -1;
+  return READINGS.reduce((a, b) => (at(b) < at(a) ? b : a));
 }
 
 /** spell 듣고 글자 맞추기, blank 문장의 빈칸에 들어갈 낱말 고르기 */

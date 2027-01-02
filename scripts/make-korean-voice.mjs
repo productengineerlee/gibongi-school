@@ -1,5 +1,5 @@
 /**
- * 초등국어 낱말과 받아쓰기 문장(content/korean/words.ts)을 음성 파일로 만든다.
+ * 초등국어 낱말·받아쓰기 문장(content/korean/words.ts)과 짧은 글·문제(content/korean/readings.ts)를 음성 파일로 만든다.
  *   node scripts/make-korean-voice.mjs   → public/korean/voice/*.mp3 와 lib/korean/voiceFiles.ts
  *
  * 글을 고치면 다시 실행한다. 이미 있는 파일은 다시 만들지 않고, 안 쓰는 파일은 지운다.
@@ -8,6 +8,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { READINGS } from "../content/korean/readings.ts";
 import { KOREAN_WORDS, plainSentence } from "../content/korean/words.ts";
 
 /** 선희. 서현보다 또렷해서 골랐다 (음성 인식으로 견줌, 2027-01-02) */
@@ -30,7 +31,7 @@ if (!key || !/^https:\/\/[a-z0-9-]+\.cognitiveservices\.azure\.com$/i.test(endpo
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** 낱말도 마침표를 붙여야 끝을 내려 읽는다 */
-const spoken = (text) => SAY[text] ?? (text.endsWith(".") ? text : `${text}.`);
+const spoken = (text) => SAY[text] ?? (/[.?]$/.test(text) ? text : `${text}.`);
 const ssml = (text) =>
   `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="ko-KR"><voice name="${VOICE}"><mstts:silence type="Leading-exact" value="50ms"/><mstts:silence type="Tailing-exact" value="200ms"/>${spoken(text)}</voice></speak>`;
 
@@ -59,8 +60,8 @@ async function make(body, text) {
       if (audio.length > 1000) return audio;
       throw new Error(`빈 음성: ${text}`);
     }
-    if (res.status !== 429 || tries >= 6) throw new Error(`음성을 만들지 못했어요 (${res.status}): ${text}`);
-    await wait(4000 * tries);
+    if (res.status !== 429 || tries >= 60) throw new Error(`음성을 만들지 못했어요 (${res.status}): ${text}`);
+    await wait(4000);
   }
 }
 
@@ -68,7 +69,9 @@ mkdirSync(DIR, { recursive: true });
 mkdirSync("lib/korean", { recursive: true });
 const made = [];
 let fresh = 0;
-for (const text of KOREAN_WORDS.flatMap((w) => [w.word, plainSentence(w)])) {
+const words = KOREAN_WORDS.flatMap((w) => [w.word, plainSentence(w)]);
+const readings = READINGS.flatMap((r) => [...r.sentences, ...r.questions.map((q) => q.ask)]);
+for (const text of new Set([...words, ...readings])) {
   const body = ssml(text);
   const file = `${createHash("sha1").update(body).digest("hex").slice(0, 10)}.mp3`;
   made.push([text, file]);

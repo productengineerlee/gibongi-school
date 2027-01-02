@@ -7,7 +7,7 @@ import { validItem } from "@/lib/learn/items";
 import { childItems, putItems, subscribeLearn } from "@/lib/learn/local";
 import { afterFirst, afterReview, type WordState } from "@/lib/review";
 import { KOREAN_KEY, readKoreanGuest } from "./local";
-import { todayOf, type KoreanState, type TodayState } from "./plan";
+import { todayOf, type KoreanState, type ReadState, type TodayState } from "./plan";
 
 /** 초등국어 진도: 아이를 골랐으면 계정과 연동되는 곳(lib/learn)에, 아니면 이 기기에만 저장한다. */
 const EVENT = "korean-progress";
@@ -18,10 +18,11 @@ function read(): string {
 }
 
 function parse(raw: string): KoreanState {
-  const s: KoreanState = { words: {}, today: null };
+  const s: KoreanState = { words: {}, reads: {}, today: null };
   for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, unknown>)) {
     if (!validItem(`kor/${k}`, v)) continue;
     if (k === "today") s.today = v as TodayState;
+    else if (k.startsWith("read/")) s.reads[k.slice("read/".length)] = v as ReadState;
     else s.words[k.slice("word/".length)] = v as WordState;
   }
   return s;
@@ -68,6 +69,11 @@ export function saveFirst(word: KoreanWord, ok: boolean) {
   const day = dayNumber();
   const [, taught, done] = todayOf(s, day);
   write({ [`word/${word.id}`]: afterFirst(false, ok, day), today: [day, taught + 1, done] });
+}
+
+/** 글을 다 읽고 문제를 푼 기록. 점수는 가장 잘한 것을 남긴다. */
+export function saveReading(id: number, score: number) {
+  write({ [`read/${id}`]: [dayNumber(), Math.max(score, readKorean().reads[id]?.[1] ?? 0)] });
 }
 
 export function saveDone() {

@@ -15,6 +15,7 @@
  *   eng/mic                            1 말하기 켬, 0 끔
  *   eng/talk                           1 부모가 AI 영어 친구를 켬, 0 끔
  *   kor/word/3-2                       초등국어 낱말. 값은 eng/word와 같다 (lib/korean/plan.ts)
+ *   kor/read/3                         초등국어 짧은 글. [마지막으로 읽은 날, 한 번에 맞힌 문제 0~3]
  *   kor/today                          [날, 배운 낱말, 마쳤으면 1]
  *   attend/20449                       그날 출석: 1 도장을 찍을 수 있음, 2 찍음 (lib/attend/rules.ts)
  */
@@ -68,6 +69,7 @@ export function validItem(item: string, v: unknown): boolean {
   if (item === "eng/today") return ints(v, 99999, 100, 100, 1);
   if (item === "eng/mic" || item === "eng/talk") return int(v, 0, 1);
   if (/^kor\/word\/\d{1,2}-\d{1,2}$/.test(item)) return ints(v, 5, 99999, 9999) && (v as number[])[0] >= 1;
+  if (/^kor\/read\/\d{1,2}$/.test(item)) return ints(v, 99999, 3);
   if (item === "kor/today") return ints(v, 99999, 100, 1);
   if (/^attend\/\d{5}$/.test(item)) return int(v, 1, 2);
   return false;

@@ -66,11 +66,11 @@ export function ChildOverview({ data }: { data: Overview }) {
         {learn && (
           <>
             <Card title="초등국어" value={`배운 낱말 ${learn.korean.met}/${learn.korean.total}`}>
-              {learn.korean.met === 0 ? (
+              {learn.korean.met === 0 && learn.korean.reads === 0 ? (
                 <p className={SOFT}>아직 배운 낱말이 없어요.</p>
               ) : (
                 <>
-                  <p className={SOFT}>복습까지 끝내 익힌 낱말은 {learn.korean.mastered}개예요.</p>
+                  <p className={SOFT}>복습까지 끝내 익힌 낱말은 {learn.korean.mastered}개이고, 짧은 글은 {learn.korean.reads}/{learn.korean.readsTotal}편 읽었어요.</p>
                   <More label="단계별로 보기">
                     {learn.korean.steps.filter((s) => s.done > 0).map((s) => (
                       <Bar key={s.id} label={s.title} done={s.done} total={s.total} />
