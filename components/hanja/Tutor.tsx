@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Jaryong, type Mood } from "./Jaryong";
-import { speakWithFiles, stopSpeaking, warmUpVoices } from "@/lib/hanja/speech";
+import { prepareSpeech, speakWithFiles, stopSpeaking, warmUpVoices } from "@/lib/hanja/speech";
 
 /**
  * 튜터의 말풍선/표정/목소리를 함께 다룬다.
@@ -35,6 +35,7 @@ export function useTutor(initial: string, opts: { auto?: boolean } = {}) {
   }, []);
 
   useEffect(() => warmUpVoices(), []);
+  useEffect(() => prepareSpeech(initial), [initial]);
 
   useEffect(
     () => () => {

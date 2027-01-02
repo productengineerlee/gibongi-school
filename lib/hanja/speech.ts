@@ -1,5 +1,7 @@
 "use client";
 
+import { lineId } from "./lines";
+import { NAME_VOICES } from "./nameVoices";
 import { VOICE_FILES } from "./voiceFiles";
 
 export { countWord, josa, strokeWord } from "./lines";
@@ -51,14 +53,20 @@ let player: HTMLAudioElement | null = null;
 /** 마지막으로 시작한 말의 번호. 앞선 말이 뒤늦게 끼어들지 않게 한다. */
 let turn = 0;
 
-const fileUrl = (text: string) => `/hanja/voice/${VOICE_FILES[text]}`;
+/** 이 말의 음성 파일 주소. 없으면 null */
+function fileUrl(text: string) {
+  if (VOICE_FILES[text]) return `/hanja/voice/${VOICE_FILES[text]}`;
+  const id = lineId(text);
+  return NAME_VOICES.has(id) ? `/hanja/voice-name/${id}.mp3` : null;
+}
 
 /** 곧 할 말을 미리 받아 둔다. 그래야 누르자마자 소리가 난다. */
 export function preloadVoiceFiles(texts: string[]) {
   for (const text of texts) {
-    if (!VOICE_FILES[text] || clips.has(text) || loading.has(text)) continue;
+    const url = fileUrl(text);
+    if (!url || clips.has(text) || loading.has(text)) continue;
     loading.add(text);
-    fetch(fileUrl(text))
+    fetch(url)
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error("no voice file"))))
       .then((b) => clips.set(text, URL.createObjectURL(b)))
       .catch(() => {})
@@ -74,7 +82,7 @@ function toParts(text: string): Part[] {
   const parts: Part[] = [];
   for (let i = 0; i < sentences.length; ) {
     let end = sentences.length;
-    while (end > i && !VOICE_FILES[sentences.slice(i, end).join(" ")]) end--;
+    while (end > i && !fileUrl(sentences.slice(i, end).join(" "))) end--;
     if (end > i) {
       parts.push({ text: sentences.slice(i, end).join(" "), file: true });
       i = end;
@@ -87,6 +95,9 @@ function toParts(text: string): Part[] {
   }
   return parts;
 }
+
+/** 이 말을 이루는 토막을 미리 받아 둔다. */
+export const prepareSpeech = (text: string) => preloadVoiceFiles(toParts(text).map((p) => p.text));
 
 /** 아주 짧은 빈 소리. 휴대폰은 화면을 누른 그 순간에 한 번 튼 재생기만 나중에도 틀게 해 준다. */
 const silence = () => `data:audio/wav;base64,${btoa(`RIFF\xb4\x01\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x90\x01\0\0${"\x80".repeat(400)}`)}`;
@@ -136,7 +147,7 @@ export function speakWithFiles(text: string, handlers: Handlers = {}) {
     }
     audio.onended = next;
     audio.onerror = byDevice;
-    audio.src = clips.get(parts[i].text) ?? fileUrl(parts[i].text);
+    audio.src = clips.get(parts[i].text) ?? fileUrl(parts[i].text)!;
     audio.play().then(onStart, byDevice);
   };
   if (!parts[0].file) {

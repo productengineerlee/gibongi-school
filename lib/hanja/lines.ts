@@ -75,3 +75,21 @@ export const strokeLine = (name: string) => `'${name}'${josa(name, "을", "를")
 export const charLine = (name: string) => `'${name}'${josa(name, "은", "는")} 어떤 한자일까?`;
 /** 점수는 0~100 */
 export const scoreLine = (score: number) => `${score}점이야!`;
+
+/* ── 이름 부르기 ── */
+/** call은 "지민아"처럼 부르는 말. 부모가 이름을 음성 서비스로 보내도 된다고 한 아이만 파일로 만든다(scripts/make-hanja-name-voice.mjs). */
+export const CALL_LINES = [(call: string) => `${call}, 안녕?`, (call: string) => `${call}, 준비됐어?`, (call: string) => `${call}, 잘했어!`, (call: string) => `${call}, 수고했어!`];
+
+/** 말을 알아볼 수 없는 번호로 바꾼다. 아이 이름을 코드에 글자로 남기지 않으려고 쓴다. */
+export function lineId(text: string) {
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (const ch of text) {
+    const c = ch.codePointAt(0)!;
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (b >>> 0).toString(16).padStart(8, "0") + (a >>> 0).toString(16).padStart(8, "0");
+}
