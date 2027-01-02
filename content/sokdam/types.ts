@@ -19,7 +19,7 @@ export type Sokdam = {
   word?: string;
   /** 이럴 때 써요: 생활 속 상황 */
   example: string;
-  /** components/sokdam/SokdamArt.tsx 의 그림 이름 */
+  /** public/sokdam/art 의 그림 이름 */
   art: string;
   /** 더 알아보기 (심화). 있는 것만 보여 준다. */
   idiom?: SokdamIdiom;

@@ -26,7 +26,7 @@ export function SokdamHome() {
               return (
                 <Link key={t.id} href={`/sokdam/${t.id}`} className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow)] hover:border-[var(--prime)]">
                   <div className="overflow-hidden rounded-xl">
-                    <SokdamArt name={t.art} />
+                    <SokdamArt name={t.art} lazy />
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="font-display text-xl font-bold text-[var(--ink)]">

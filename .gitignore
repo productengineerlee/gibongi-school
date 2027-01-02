@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 속담 그림 원본(큰 PNG). 사이트용은 public/sokdam/art
+/plan/sokdam-art/
+/plan/sokdam-trial/

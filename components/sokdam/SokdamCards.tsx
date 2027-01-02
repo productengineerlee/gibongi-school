@@ -8,7 +8,7 @@ import { findHanja } from "@/content/sokdam/hanja";
 import { markAttend } from "@/lib/attend/store";
 import { josa, speak, stopSpeaking } from "@/lib/hanja/speech";
 import { isTopicLearned, learnedCount, markLearned, useLearned } from "@/lib/sokdam/progress";
-import { SokdamArt } from "./SokdamArt";
+import { SokdamArt, SokdamArtPreload } from "./SokdamArt";
 import { ProverbLine, SpeakButton } from "./SokdamParts";
 
 /**
@@ -80,6 +80,7 @@ export function SokdamCards({ topicId, ids, review }: { topicId: string; ids: st
       </div>
 
       <Card key={item.id} item={item} checked={!!checked[item.id]} onCheck={() => setChecked((r) => ({ ...r, [item.id]: true }))} />
+      {!isLast && <SokdamArtPreload name={items[index + 1].art} />}
 
       <div className="flex gap-3">
         <button type="button" disabled={index === 0} onClick={() => go(index - 1)} className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-3.5 font-semibold text-[var(--ink-soft)] disabled:opacity-40">
