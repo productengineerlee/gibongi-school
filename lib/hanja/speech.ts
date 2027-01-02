@@ -1,5 +1,6 @@
 "use client";
 
+import { currentVoice } from "./voice";
 import { VOICE_FILES } from "./voiceFiles";
 
 export { josa } from "./lines";
@@ -63,19 +64,21 @@ const CALL_RATE = 1.05;
 
 /** 미리 만든 음성 파일(칭찬·문제). 바로 나오도록 퀴즈를 열 때 그 퀴즈에서 쓸 것만 받아 둔다. */
 const clips = new Map<string, string>();
+const clipKey = (text: string) => `${currentVoice()}|${text}`;
 let player: HTMLAudioElement | null = null;
 /** 마지막으로 시작한 말의 번호. 앞선 말이 뒤늦게 끼어들지 않게 한다. */
 let turn = 0;
 
 export function preloadVoiceFiles(texts: string[]) {
   for (const text of texts) {
-    const file = VOICE_FILES[text];
-    if (!file || clips.has(text)) continue;
-    clips.set(text, `/hanja/voice/${file}`);
+    const file = VOICE_FILES[currentVoice()][text];
+    const key = clipKey(text);
+    if (!file || clips.has(key)) continue;
+    clips.set(key, `/hanja/voice/${file}`);
     fetch(`/hanja/voice/${file}`)
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error("no voice file"))))
-      .then((b) => clips.set(text, URL.createObjectURL(b)))
-      .catch(() => clips.delete(text));
+      .then((b) => clips.set(key, URL.createObjectURL(b)))
+      .catch(() => clips.delete(key));
   }
 }
 
@@ -85,7 +88,7 @@ export function preloadVoiceFiles(texts: string[]) {
  */
 export function speak(text: string, handlers: { onStart?: () => void; onEnd?: () => void } = {}) {
   stopSpeaking();
-  const clip = clips.get(text);
+  const clip = clips.get(clipKey(text));
   if (!clip) {
     speakByDevice(text, handlers);
     return;

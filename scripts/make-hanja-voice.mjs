@@ -14,7 +14,11 @@ import { CHEERS } from "../lib/hanja/cheers.ts";
 import { HANJA } from "../lib/hanja/data.ts";
 import { QUIZ_LINES, charLine, strokeLine } from "../lib/hanja/lines.ts";
 
-const VOICE = "ko-KR-SunHi:DragonHDLatestNeural";
+/** 두 목소리를 비교하는 중. 하나로 정하면 나머지를 지우고 다시 실행한다. */
+const VOICES = {
+  sunhi: "ko-KR-SunHi:DragonHDLatestNeural",
+  seohyeon: "ko-KR-SeoHyeonNeural",
+};
 const RATE = "+0%";
 const DIR = "public/hanja/voice";
 
@@ -44,7 +48,7 @@ async function make(text, voice) {
       if (audio.length > 1000) return audio;
       throw new Error(`빈 음성: ${text}`);
     }
-    if (res.status !== 429 || tries >= 5) throw new Error(`음성을 만들지 못했어요 (${res.status}): ${text}`);
+    if (res.status !== 429 || tries >= 10) throw new Error(`음성을 만들지 못했어요 (${res.status}): ${text}`);
     await new Promise((r) => setTimeout(r, 3000 * tries));
   }
 }
@@ -63,23 +67,32 @@ if (process.argv[2] === "--sample") {
 const GAP_MS = 3500;
 mkdirSync(DIR, { recursive: true });
 /** 붙여 읽으면 음이 다르게 들리는 이름(바깥 뇌, 아비브)은 사이를 살짝 띄워 읽힌다. */
-const APART = ["바깥 외", "아비 부"];
-const spoken = (text) => APART.reduce((t, n) => t.replace(`'${n}'`, n.replace(" ", ", ")), text);
-const made = [];
+const APART = {
+  sunhi: ["바깥 외", "아비 부"],
+  seohyeon: ["바깥 외", "아비 부", "학교 교", "쇠 금", "큰 대", "흰 백", "서녘 서", "물 수", "메 산", "달 월"],
+};
+const spoken = (text, id) => APART[id].reduce((t, n) => t.replace(`'${n}'`, n.replace(" ", ", ")), text);
+const made = {};
 let fresh = 0;
-for (const text of texts) {
-  const file = `${createHash("sha1").update(`${VOICE}|${RATE}|${spoken(text)}`).digest("hex").slice(0, 10)}.mp3`;
-  made.push({ text, file });
-  if (existsSync(join(DIR, file))) continue;
-  writeFileSync(join(DIR, file), await make(spoken(text), VOICE));
-  fresh++;
-  await new Promise((r) => setTimeout(r, GAP_MS));
+for (const [id, voice] of Object.entries(VOICES)) {
+  made[id] = {};
+  for (const text of texts) {
+    const file = `${createHash("sha1").update(`${voice}|${RATE}|${spoken(text, id)}`).digest("hex").slice(0, 10)}.mp3`;
+    made[id][text] = file;
+    if (existsSync(join(DIR, file))) continue;
+    writeFileSync(join(DIR, file), await make(spoken(text, id), voice));
+    fresh++;
+    await new Promise((r) => setTimeout(r, GAP_MS));
+  }
 }
 // 다 만든 뒤에 목록을 바꾸고, 이제 안 쓰는 파일을 지운다.
 writeFileSync(
   "lib/hanja/voiceFiles.ts",
-  `/** scripts/make-hanja-voice.mjs가 만든 파일. 직접 고치지 않는다. 말 → public/hanja/voice의 음성 파일 */\nexport const VOICE_FILES: Record<string, string> = {\n${made.map((m) => `  ${JSON.stringify(m.text)}: ${JSON.stringify(m.file)},`).join("\n")}\n};\n`,
+  `/** scripts/make-hanja-voice.mjs가 만든 파일. 직접 고치지 않는다. 목소리 → 말 → public/hanja/voice의 음성 파일 */
+export type VoiceId = ${Object.keys(VOICES).map((v) => JSON.stringify(v)).join(" | ")};
+export const VOICE_FILES: Record<VoiceId, Record<string, string>> = ${JSON.stringify(made, null, 2)};
+`,
 );
-const used = new Set(made.map((m) => m.file));
+const used = new Set(Object.values(made).flatMap((m) => Object.values(m)));
 for (const f of readdirSync(DIR)) if (f.endsWith(".mp3") && !used.has(f)) rmSync(join(DIR, f));
-console.log(`모두 ${made.length}개, 새로 만든 것 ${fresh}개`);
+console.log(`모두 ${used.size}개, 새로 만든 것 ${fresh}개`);

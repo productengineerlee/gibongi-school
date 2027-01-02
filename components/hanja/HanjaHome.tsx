@@ -12,6 +12,7 @@ import { DAILY_OPTIONS, parseRecords, useChildName, useDaily, useMounted, usePro
 import { useSyncStatus } from "@/lib/learn/sync";
 import { GradeProgress, UnitBadge } from "./Badges";
 import { Loading, TutorBubble, useTutor } from "./Tutor";
+import { VoicePicker } from "./VoicePicker";
 
 export function HanjaHome() {
   const mounted = useMounted();
@@ -146,6 +147,9 @@ function Home({ name, path, progress, onRename }: { name: string; path: Learning
       <div className="flex flex-col gap-1">
         <TutorBubble message={message} mood={mood} gems={Math.min(4, records.filter((r) => r.total >= 80).length)} onTap={() => say(greeting)} size={130} />
         <p className="pl-2 text-xs text-[var(--ink-faint)]">자룡이를 누르면 말해요 · 퀴즈에서 80점을 넘을 때마다 고리의 보석이 하나씩 빛나요</p>
+        <div className="pt-2">
+          <VoicePicker say={say} />
+        </div>
       </div>
 
       <section className="flex flex-col gap-3">

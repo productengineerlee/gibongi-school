@@ -4,3 +4,4 @@ export const REPS_KEY = "hanja.reps";
 export const RECORDS_KEY = "hanja.records";
 export const DAILY_KEY = "hanja.daily";
 export const PROGRESS_KEY = "hanja.progress";
+export const VOICE_KEY = "hanja.voice";
