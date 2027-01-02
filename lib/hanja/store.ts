@@ -2,7 +2,8 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { activeChild, childItems, putItems, subscribeLearn } from "@/lib/learn/local";
-import { DAILY_KEY, NAME_KEY, PROGRESS_KEY, RECORDS_KEY, REPS_KEY } from "./keys";
+import { GRADES, type GradeChoice } from "./grade8";
+import { DAILY_KEY, GRADE_KEY, NAME_KEY, PROGRESS_KEY, RECORDS_KEY, REPS_KEY } from "./keys";
 
 /**
  * 한자 메뉴의 이름·설정·진도·퀴즈 기록.
@@ -58,7 +59,7 @@ function readName(): string | null {
   const mine = childValue("hanja/name");
   return mine === undefined ? read(NAME_KEY) : (mine ?? activeChild()?.nickname ?? null);
 }
-function readNumber(item: string, key: string): string | null {
+function readSetting(item: string, key: string): string | null {
   const mine = childValue(item);
   return mine === undefined ? read(key) : mine;
 }
@@ -88,7 +89,7 @@ export const REP_OPTIONS = [3, 5, 10] as const;
 export const DEFAULT_REPS = 10;
 
 export function useReps(): [number, (n: number) => void] {
-  const raw = useSyncExternalStore(subscribe, () => readNumber("hanja/reps", REPS_KEY), () => null);
+  const raw = useSyncExternalStore(subscribe, () => readSetting("hanja/reps", REPS_KEY), () => null);
   const n = Number(raw);
   const reps = (REP_OPTIONS as readonly number[]).includes(n) ? n : DEFAULT_REPS;
   return [reps, (v: number) => void (putItems({ "hanja/reps": v }) || write(REPS_KEY, String(v)))];
@@ -99,10 +100,17 @@ export const DAILY_OPTIONS = [3, 5, 10] as const;
 export const DEFAULT_DAILY = 5;
 
 export function useDaily(): [number, (n: number) => void] {
-  const raw = useSyncExternalStore(subscribe, () => readNumber("hanja/daily", DAILY_KEY), () => null);
+  const raw = useSyncExternalStore(subscribe, () => readSetting("hanja/daily", DAILY_KEY), () => null);
   const n = Number(raw);
   const daily = (DAILY_OPTIONS as readonly number[]).includes(n) ? n : DEFAULT_DAILY;
   return [daily, (v: number) => void (putItems({ "hanja/daily": v }) || write(DAILY_KEY, String(v)))];
+}
+
+/** 공부할 급수. 정하지 않았거나 모르는 값이면 차례로(all) */
+export function useGrade(): [GradeChoice, (g: GradeChoice) => void] {
+  const raw = useSyncExternalStore(subscribe, () => readSetting("hanja/grade", GRADE_KEY), () => null);
+  const grade = (GRADES.find((g) => g.kind === raw)?.kind ?? "all") as GradeChoice;
+  return [grade, (g: GradeChoice) => void (putItems({ "hanja/grade": g }) || write(GRADE_KEY, g))];
 }
 
 /**

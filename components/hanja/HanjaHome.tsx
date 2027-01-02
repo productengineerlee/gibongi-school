@@ -5,13 +5,13 @@ import { useState } from "react";
 import { MAX_PER_DAY, label } from "@/lib/hanja/data";
 import { RULES } from "@/lib/hanja/grade8";
 import { levelOf } from "@/lib/hanja/levels";
-import { nextChars, reviewChars, rulesDone, unitOf, usePath, type LearningPath } from "@/lib/hanja/path";
+import { inGrade, nextChars, reviewChars, rulesDone, unitOf, usePath, type LearningPath } from "@/lib/hanja/path";
 import { studyQuery } from "@/lib/hanja/sets";
 import { HOME_LINES, todayLine } from "@/lib/hanja/lines";
 import { callName } from "@/lib/hanja/speech";
-import { DAILY_OPTIONS, parseRecords, useChildName, useDaily, useMounted, useProgress, useRecordsRaw, type Progress } from "@/lib/hanja/store";
+import { DAILY_OPTIONS, parseRecords, useChildName, useDaily, useGrade, useMounted, useProgress, useRecordsRaw, type Progress } from "@/lib/hanja/store";
 import { useSyncStatus } from "@/lib/learn/sync";
-import { GradeProgress, UnitBadge, currentGrade } from "./Badges";
+import { GradePicker, GradeProgress, UnitBadge, currentGrade } from "./Badges";
 import { Loading, TutorBubble, useTutor } from "./Tutor";
 
 export function HanjaHome() {
@@ -38,8 +38,10 @@ export function HanjaHome() {
 function HomeLoader({ name, onRename }: { name: string; onRename: () => void }) {
   const { path, ready } = usePath();
   const progress = useProgress();
+  const [grade] = useGrade();
   if (!ready) return <Loading />;
-  return <Home name={name} path={path} progress={progress} onRename={onRename} />;
+  // 급수를 바꾸면 자룡이가 그 급수의 묶음으로 다시 인사한다.
+  return <Home key={grade} name={name} path={path} progress={progress} onRename={onRename} />;
 }
 
 function NameForm({ onSave }: { onSave: (n: string) => void }) {
@@ -131,14 +133,16 @@ function Review({ path, progress }: { path: LearningPath; progress: Progress }) 
 function Home({ name, path, progress, onRename }: { name: string; path: LearningPath; progress: Progress; onRename: () => void }) {
   const [daily, setDaily] = useDaily();
   const rulesOk = rulesDone(progress);
-  const today = nextChars(path, progress, daily);
+  const [grade] = useGrade();
+  const scoped = inGrade(path, grade);
+  const today = nextChars(scoped, progress, daily);
   const set = today.map(path.lookup).filter((h) => !!h);
   const chars = set.map((h) => h.char).join("");
   const q = studyQuery(chars);
-  const units = [...new Map(today.map((c) => unitOf(path, c)).filter((u) => !!u).map((u) => [u.id, u])).values()];
+  const units = [...new Map(today.map((c) => unitOf(scoped, c)).filter((u) => !!u).map((u) => [u.id, u])).values()];
   const greeting = set.length
       ? `${callName(name)}, 안녕? ${todayLine(units.map((u) => u.title))}`
-      : `${callName(name)}, 안녕? ${HOME_LINES.allDone}`;
+      : `${callName(name)}, 안녕? ${grade === "all" ? HOME_LINES.allDone : HOME_LINES.gradeDone}`;
   const { message, mood, say } = useTutor(greeting, { auto: true });
   const records = parseRecords(useRecordsRaw()).filter((r) => r.chars);
 
@@ -150,6 +154,7 @@ function Home({ name, path, progress, onRename }: { name: string; path: Learning
       </div>
 
       <section className="flex flex-col gap-3">
+        <GradePicker />
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <h2 className="font-display flex items-center gap-2 text-xl font-bold text-[var(--ink)]">
             오늘 배울 한자
@@ -180,7 +185,7 @@ function Home({ name, path, progress, onRename }: { name: string; path: Learning
         )}
         {set.length === 0 ? (
           <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-center text-[var(--ink-soft)]">
-            모두 배웠어요! <Link href="/hanja/map" className="font-bold text-[#2F8F64] underline">학습 지도</Link>에서 다시 복습할 수 있어요.
+            {grade === "all" ? "모두 배웠어요!" : "이 급수는 모두 배웠어요! 위에서 다른 급수를 골라 보세요."} <Link href="/hanja/map" className="font-bold text-[#2F8F64] underline">학습 지도</Link>에서 다시 복습할 수 있어요.
           </p>
         ) : (
           <>
@@ -231,7 +236,7 @@ function Home({ name, path, progress, onRename }: { name: string; path: Learning
         </Link>
       )}
 
-      <GradeProgress kind={currentGrade(progress)} progress={progress} />
+      <GradeProgress kind={grade === "all" ? currentGrade(progress) : grade} progress={progress} />
 
       {records.length > 0 && (
         <section className="flex flex-col gap-2">

@@ -41,7 +41,7 @@ export async function make(text) {
       body: ssml,
     }).catch(() => null);
     if (res?.ok) {
-      const audio = Buffer.from(await res.arrayBuffer());
+      const audio = Buffer.from(await res.arrayBuffer().catch(() => new ArrayBuffer(0))); // 받다가 끊기면 다시 한다
       if (audio.length > 1000) return trimTail(audio);
     } else if (res && res.status !== 429 && res.status < 500) throw new Error(`음성을 만들지 못했어요 (${res.status}): ${text}`);
     if (tries >= 40) throw new Error(`여러 번 해도 음성을 만들지 못했어요: ${text}`);

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import type { Hanja } from "./data";
-import { nextChars, usePath, type LearningPath } from "./path";
-import { useDaily, useProgress, type Progress } from "./store";
+import { inGrade, nextChars, usePath, type LearningPath } from "./path";
+import { useDaily, useGrade, useProgress, type Progress } from "./store";
 
 /** DB에서 온 값을 화면에서 쓸 수 있는 모양으로 다듬는다. 이상하면 null. */
 export function normalizeChars(raw: unknown): Hanja[] | null {
@@ -44,18 +44,19 @@ export type StudySet = { chars: string; set: Hanja[] };
 
 /**
  * 배우기·퀴즈 화면의 한자 묶음.
- * ?c= 가 있으면 그 글자들, 없으면 학습 지도에서 오늘 배울 글자.
+ * ?c= 가 있으면 그 글자들, 없으면 학습 지도(고른 급수)에서 오늘 배울 글자.
  * 아빠 추천을 읽기 전에는 null.
  */
 export function useStudySet(cParam: string | null): StudySet | null {
   const { path, ready } = usePath();
   const progress = useProgress();
   const [daily] = useDaily();
+  const [grade] = useGrade();
   // 오늘 배울 글자는 화면을 연 순간의 진도로 정하고, 배우는 동안 바뀌지 않게 붙잡아 둔다.
   const [frozen, setFrozen] = useState<StudySet | null>(null);
   if (!ready) return null;
   if (frozen) return frozen;
-  const value = studySet(path, progress, daily, cParam);
+  const value = studySet(inGrade(path, grade), progress, daily, cParam);
   setFrozen(value);
   return value;
 }

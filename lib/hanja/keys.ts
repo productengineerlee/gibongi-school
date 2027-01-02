@@ -3,4 +3,5 @@ export const NAME_KEY = "hanja.childName";
 export const REPS_KEY = "hanja.reps";
 export const RECORDS_KEY = "hanja.records";
 export const DAILY_KEY = "hanja.daily";
+export const GRADE_KEY = "hanja.grade";
 export const PROGRESS_KEY = "hanja.progress";

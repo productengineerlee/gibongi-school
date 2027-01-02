@@ -2,7 +2,7 @@
 
 import { validItem, type Change } from "./items";
 import { ATTEND_KEY, readAttendGuest } from "@/lib/attend/local";
-import { DAILY_KEY, NAME_KEY, PROGRESS_KEY, RECORDS_KEY, REPS_KEY } from "@/lib/hanja/keys";
+import { DAILY_KEY, GRADE_KEY, NAME_KEY, PROGRESS_KEY, RECORDS_KEY, REPS_KEY } from "@/lib/hanja/keys";
 import { ENGLISH_KEY, readEnglishGuest } from "@/lib/english/local";
 import { KOREAN_KEY, readKoreanGuest } from "@/lib/korean/local";
 import { readSokdamRaw, SOKDAM_KEY } from "@/lib/sokdam/local";
@@ -39,6 +39,7 @@ export function guestChanges(): Change[] {
     for (const n of list(p?.rules)) add(`hanja/rule/${n}`, 1);
     add("hanja/name", ls.getItem(NAME_KEY)?.trim());
     add("hanja/daily", Number(ls.getItem(DAILY_KEY)));
+    add("hanja/grade", ls.getItem(GRADE_KEY));
     add("hanja/reps", Number(ls.getItem(REPS_KEY)));
     for (const [k, v] of Object.entries(readEnglishGuest())) add(`eng/${k}`, v);
     for (const [k, v] of Object.entries(readKoreanGuest())) add(`kor/${k}`, v);
@@ -56,7 +57,7 @@ export function guestChanges(): Change[] {
 }
 
 /** 배운 기록이 있는지 (이름·하루 글자 수 같은 설정만 있으면 false) */
-export const hasGuestProgress = () => guestChanges().some((c) => !/^(hanja\/(name|daily|reps)|eng\/(today|mic|talk)|kor\/(today|today34|band))$/.test(c.item));
+export const hasGuestProgress = () => guestChanges().some((c) => !/^(hanja\/(name|daily|grade|reps)|eng\/(today|mic|talk)|kor\/(today|today34|band))$/.test(c.item));
 
 export function clearGuest() {
   try {

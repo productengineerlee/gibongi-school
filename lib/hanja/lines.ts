@@ -34,6 +34,7 @@ export function strokeWord(n: number) {
 export const HOME_LINES = {
   askName: "안녕! 나는 한자 수호룡 자룡이야. 네 이름은 뭐야?",
   allDone: "학습 지도의 한자를 모두 배웠어! 정말 대단해!",
+  gradeDone: "이 급수의 한자를 모두 배웠어! 정말 대단해!",
 } as const;
 export const todayLine = (units: string[]) => `오늘은 ${units.join(", ")} 한자를 배워 볼까?`;
 
