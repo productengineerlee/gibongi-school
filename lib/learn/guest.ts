@@ -57,7 +57,7 @@ export function guestChanges(): Change[] {
 }
 
 /** 배운 기록이 있는지 (이름·하루 글자 수 같은 설정만 있으면 false) */
-export const hasGuestProgress = () => guestChanges().some((c) => !/^(hanja\/(name|daily|grade|reps)|eng\/(today|mic|talk)|kor\/today)$/.test(c.item));
+export const hasGuestProgress = () => guestChanges().some((c) => !/^(hanja\/(name|daily|grade|reps)|eng\/(today|mic|talk)|kor\/(today|today34|band))$/.test(c.item));
 
 export function clearGuest() {
   try {

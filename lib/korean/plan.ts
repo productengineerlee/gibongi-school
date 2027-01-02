@@ -17,6 +17,8 @@ export type StartState = [day: number, base: number, step: number];
 /** 한 줄 쓰기. 쓴 날마다 하나. how: 0 지움, 1 화면에 씀, 2 공책에 씀 */
 export type WriteState = [prompt: number, how: number, text: string];
 export type KoreanState = { words: Record<string, WordState>; reads: Record<string, ReadState>; base: Record<string, BaseState>; writes: Record<string, WriteState>; start: StartState | null; today: TodayState | null };
+/** 학년 묶음: 1은 1·2학년, 3은 3·4학년. 고르지 않았으면 1 */
+export type Band = 1 | 3;
 
 export const NEW_PER_DAY = 5;
 /** 하루에 복습하는 낱말. 이보다 많이 밀린 날은 새 낱말을 쉰다 */

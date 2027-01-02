@@ -1,14 +1,11 @@
-import { KoreanHome } from "@/components/korean/KoreanHome";
-import { LearnBar } from "@/components/learn/LearnBar";
-import { TutorHeader, TutorPage } from "@/components/tutor/TutorChrome";
+import { KoreanFront } from "@/components/korean/KoreanFront";
+import { TutorPage } from "@/components/tutor/TutorChrome";
 
-/** 초등국어: 낱말을 듣고 맞추고 받아쓴다. 로그인하면 진도가 계정에 연동된다. */
+/** 초등국어: 1·2학년은 낱말을 듣고 맞추고 받아쓰고, 3·4학년은 뜻을 짐작하고 문장에 넣는다. 로그인하면 진도가 계정에 연동된다. */
 export default function KoreanPage() {
   return (
     <TutorPage>
-      <TutorHeader eyebrow="초등국어" title="듣고, 맞추고, 받아써요" lede="하루 10분이면 돼요. 배운 낱말은 잊을 만할 때 다시 나와요." />
-      <LearnBar />
-      <KoreanHome />
+      <KoreanFront />
     </TutorPage>
   );
 }
