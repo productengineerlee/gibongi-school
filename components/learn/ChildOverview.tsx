@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { OxRecords } from "@/components/ox/OxRecords";
 import type { loadOverview } from "@/lib/learn/overview-store";
 
 type Overview = Awaited<ReturnType<typeof loadOverview>>;
@@ -54,13 +55,8 @@ export function ChildOverview({ data }: { data: Overview }) {
           <p className={SOFT}>{tutor.summary ?? "이번 주에는 아직 수업 기록이 없어요."}</p>
         </Card>
 
-        <Card title="점수와 O,X퀴즈" value={`${ox.balance}점`}>
-          <p className={SOFT}>
-            지금까지 {ox.earned}점을 모았어요 (O,X 퀴즈 {ox.earned - ox.english}점 + 영어 {ox.english}점).
-          </p>
-          <p className={SOFT}>
-            {ox.last ? `마지막 도전은 ${ox.last.question_ids.length}문제 중 ${ox.last.correct ?? 0}개를 맞혔어요.` : "아직 끝낸 도전이 없어요."}
-          </p>
+        <Card title="O,X퀴즈" value={ox.length ? `최근 ${ox[0].score}점` : undefined}>
+          <OxRecords records={ox} />
         </Card>
 
         {learn && (

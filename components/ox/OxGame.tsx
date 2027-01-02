@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AttendNudge } from "@/components/attend/AttendNudge";
+import { TutorHeader } from "@/components/tutor/TutorChrome";
 import { answerOx, finishOxRound, startOxRound, type OxFinish, type OxReveal } from "@/app/ox/actions";
-import { multLabel, OX_SIZES, type OxChoice } from "@/lib/ox/game";
+import { OX_SIZES, type OxChoice, type OxRecord } from "@/lib/ox/game";
 import { canListen, listen } from "@/lib/ox/listen";
 import { oxVoice } from "@/lib/ox/speech";
 import { ANSWER_IS, ASK_WHY, correctLine, RETRY_END, RIGHT, ROUND_END, scoreLine, totalLine } from "@/lib/ox/voiceLines";
 import type { OxClientQuestion } from "@/lib/ox/store";
+import { OxRecords } from "./OxRecords";
 import { OX_COLOR, OxShape } from "./OxShapes";
 
 type Phase = "start" | "q" | "why" | "pick" | "reveal" | "end";
@@ -16,9 +19,9 @@ type Done = Extract<OxFinish, { ok: true }>;
 type Revealed = Extract<OxReveal, { ok: true }>;
 
 /** O,X 퀴즈 놀이: 시작 → (답 고르기 → 이유 말하기/고르기 → 정답 확인) × n → 결과 */
-export function OxGame({ childId, name, initialBalance }: { childId: string; name: string; initialBalance: number }) {
+export function OxGame({ childId, name, initialRecords, picker }: { childId: string; name: string; initialRecords: OxRecord[]; picker: ReactNode }) {
   const [phase, setPhase] = useState<Phase>("start");
-  const [balance, setBalance] = useState(initialBalance);
+  const [records, setRecords] = useState(initialRecords);
   const [round, setRound] = useState<Round | null>(null);
   const [idx, setIdx] = useState(0);
   const [choice, setChoice] = useState<OxChoice | null>(null);
@@ -97,7 +100,8 @@ export function OxGame({ childId, name, initialBalance }: { childId: string; nam
     setBusy(false);
     if (!r.ok) return setError(r.error);
     setDone(r);
-    setBalance(r.balance);
+    const record = r.record;
+    if (record) setRecords((list) => [record, ...list.filter((x) => x.id !== record.id)].slice(0, 20));
     setPhase("end");
     if (r.mode === "retry") oxVoice.say(RETRY_END, totalLine(r.total), correctLine(r.correct));
     else oxVoice.say(ROUND_END, scoreLine(r.score));
@@ -113,7 +117,7 @@ export function OxGame({ childId, name, initialBalance }: { childId: string; nam
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-4 sm:px-6 pb-20 pt-6">
       {phase === "start" && (
-        <StartView name={name} balance={balance} busy={busy} onBegin={begin} />
+        <StartView name={name} records={records} busy={busy} picker={picker} onBegin={begin} />
       )}
 
       {round && q && phase !== "start" && phase !== "end" && (
@@ -194,30 +198,34 @@ function BigButton({ children, onClick, disabled, quiet }: { children: React.Rea
   );
 }
 
-function StartView({ name, balance, busy, onBegin }: { name: string; balance: number; busy: boolean; onBegin: (size: number) => void }) {
+function StartView({ name, records, busy, picker, onBegin }: { name: string; records: OxRecord[]; busy: boolean; picker: ReactNode; onBegin: (size: number) => void }) {
   return (
-    <>
-      <div>
-        <h1 className="font-display text-[26px] font-bold text-[var(--ink)]">O,X 퀴즈 도전!</h1>
-        <p className="text-sm text-[var(--ink-soft)]">{name}, 몇 문제에 도전할까? 지금 점수는 {balance}점이야.</p>
-      </div>
-      <div className="flex flex-col gap-2.5">
-        {OX_SIZES.map((s) => (
+    <div className="flex flex-col gap-8 pt-6">
+      <TutorHeader eyebrow="O,X 퀴즈" title={`${name}, 몇 문제에 도전할까?`} lede="맞다(O), 틀리다(X), 맞을 수도 틀릴 수도(세모)! 답을 고르고 이유를 말해요." />
+      {picker}
+      <div className="grid grid-cols-3 gap-3">
+        {OX_SIZES.map((size) => (
           <button
-            key={s.size}
+            key={size}
             type="button"
             disabled={busy}
-            onClick={() => onBegin(s.size)}
-            className="flex h-16 items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 shadow-[var(--shadow)] transition hover:border-[var(--prime)] active:scale-[0.98] disabled:opacity-60"
+            onClick={() => onBegin(size)}
+            className="font-display h-20 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-xl font-bold text-[var(--ink)] shadow-[var(--shadow)] transition hover:border-[var(--prime)] active:scale-[0.98] disabled:opacity-60 sm:text-2xl"
           >
-            <span className="font-display text-xl font-bold text-[var(--ink)]">{s.size}문제</span>
-            <span className="rounded-full bg-[var(--prime-tint)] px-3 py-1 text-sm font-semibold text-[var(--prime)]">보너스 {multLabel(s.mult)}</span>
+            {size}문제
           </button>
         ))}
       </div>
 
-      <p className="text-center text-xs text-[var(--ink-faint)]">1문제 1점, 100점 만점으로 바꾼 뒤 보너스를 곱해 쌓여요</p>
-    </>
+      <section className="flex flex-col gap-2">
+        <h2 className="font-display text-lg font-bold text-[var(--ink)]">날짜별 점수</h2>
+        <OxRecords records={records} />
+      </section>
+
+      <Link href="/ox/parent" className="w-fit text-sm text-[var(--composite)] hover:underline">
+        부모님 화면 (아이가 말한 이유·점수·문제 설정)
+      </Link>
+    </div>
   );
 }
 
@@ -437,17 +445,11 @@ function EndView({ childId, done, busy, onRetry, onHome }: { childId: string; do
         </p>
       </div>
       {retry ? (
-        <p className="rounded-2xl bg-[var(--surface-soft)] p-4 text-center text-sm text-[var(--ink-soft)]">다시 풀기는 연습이라 점수는 쌓이지 않아요. 지금 {done.balance}점이에요.</p>
+        <p className="rounded-2xl bg-[var(--surface-soft)] p-4 text-center text-sm text-[var(--ink-soft)]">다시 풀기는 연습이라 점수 기록에 남지 않아요.</p>
       ) : (
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-[var(--surface-soft)] p-4">
-            <p className="text-xs text-[var(--ink-soft)]">이번 점수</p>
-            <p className="font-display text-3xl font-bold text-[var(--ink)]">{done.score}점</p>
-          </div>
-          <div className="rounded-2xl bg-[var(--surface-soft)] p-4">
-            <p className="text-xs text-[var(--ink-soft)]">누적 (+{done.added})</p>
-            <p className="font-display text-3xl font-bold text-[var(--ink)]">{done.balance}점</p>
-          </div>
+        <div className="rounded-2xl bg-[var(--surface-soft)] p-5 text-center">
+          <p className="text-sm text-[var(--ink-soft)]">100점 만점에</p>
+          <p className="font-display text-5xl font-bold text-[var(--ink)]">{done.score}점</p>
         </div>
       )}
       <AttendNudge childId={childId} />

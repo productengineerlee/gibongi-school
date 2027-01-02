@@ -3,7 +3,7 @@ import { OxSensitiveForm } from "@/components/ox/OxSettingsForms";
 import { OxShape } from "@/components/ox/OxShapes";
 import { Panel, TutorHeader, TutorPage } from "@/components/tutor/TutorChrome";
 import { oxQuestions } from "@/content/ox-quiz/questions";
-import { answersForRounds, loadBalance, loadSettings, questionById, recentRounds } from "@/lib/ox/store";
+import { answersForRounds, loadSettings, questionById, recentRounds } from "@/lib/ox/store";
 import { getParent, listChildren } from "@/lib/tutor/server";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -18,9 +18,9 @@ export default async function OxParentPage() {
 
   const perChild = await Promise.all(
     children.map(async (c) => {
-      const [bal, rounds] = await Promise.all([loadBalance(gate, c.id), recentRounds(gate, c.id, 15)]);
+      const rounds = await recentRounds(gate, c.id, 30);
       const answers = await answersForRounds(gate, rounds.map((r) => r.id));
-      return { child: c, bal, rounds, answers };
+      return { child: c, rounds, answers };
     }),
   );
   const sensitive = oxQuestions.filter((q) => q.sensitive).map((q) => `${q.id}. ${q.statement}`);
@@ -33,11 +33,9 @@ export default async function OxParentPage() {
         <OxSensitiveForm on={settings.showSensitive} titles={sensitive} />
       </Panel>
 
-      {perChild.map(({ child, bal, rounds, answers }) => (
-        <Panel key={child.id} title={`${child.nickname} · 지금 ${bal.balance}점`}>
-          <p className="text-sm text-[var(--ink-soft)]">
-            모은 점수 {bal.earned}점 (O,X 퀴즈 {bal.earned - bal.english}점 + 영어 {bal.english}점){bal.spent > 0 && ` · 예전에 쓴 쿠폰 ${bal.spent}점`}
-          </p>
+      {perChild.map(({ child, rounds, answers }) => (
+        <Panel key={child.id} title={child.nickname}>
+          <p className="text-sm text-[var(--ink-soft)]">최근 도전 30번까지 보여요. 점수는 100점 만점이에요.</p>
           {rounds.length === 0 ? (
             <p className="text-sm text-[var(--ink-faint)]">아직 끝낸 도전이 없어요.</p>
           ) : (
@@ -47,8 +45,8 @@ export default async function OxParentPage() {
                 return (
                   <details key={r.id} className="rounded-xl border border-[var(--border)] px-4 py-3">
                     <summary className="cursor-pointer text-sm font-semibold text-[var(--ink)]">
-                      {fmt(r.started_at)} · {r.mode === "retry" ? "다시 풀기" : `${r.size}문제`} · {r.correct}/{r.question_ids.length} 맞힘
-                      {r.mode === "normal" && ` · ${r.score}점 (+${r.added_points})`}
+                      {fmt(r.started_at)} · {r.mode === "retry" ? "다시 풀기" : `${r.question_ids.length}문제`} · {r.correct}/{r.question_ids.length} 맞힘
+                      {r.mode === "normal" && ` · ${r.score}점`}
                     </summary>
                     <ul className="mt-3 flex flex-col gap-3">
                       {rows.map((a) => {

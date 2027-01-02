@@ -12,7 +12,7 @@ export default function EnglishPage() {
       <LearnBar />
       <EnglishHome rewards={<RewardPanel />} />
       <Link href="/english/parent" className="w-fit text-sm text-[var(--composite)] hover:underline">
-        부모님 화면 (출석·공부 시간·자주 틀리는 단어·점수)
+        부모님 화면 (출석·공부 시간·자주 틀리는 단어)
       </Link>
     </TutorPage>
   );

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { markAttendFor } from "@/lib/attend/server";
 import { getChild, getParent, isUuid } from "@/lib/tutor/server";
-import { addedPoints, OX_SIZES, pickQuestions, roundScore, type OxChoice } from "@/lib/ox/game";
+import { OX_SIZES, pickQuestions, roundScore, type OxChoice, type OxRecord } from "@/lib/ox/game";
 import {
   answerToChoice,
   clientQuestion,
@@ -11,12 +11,12 @@ import {
   createRound,
   getRound,
   insertAnswer,
-  loadBalance,
   loadHistory,
   loadSettings,
   questionById,
   questionPool,
   roundAnswers,
+  roundRecord,
   saveSettings,
   type OxClientQuestion,
 } from "@/lib/ox/store";
@@ -53,11 +53,11 @@ export async function startOxRound(childId: string, size: number, retryOf?: stri
     if (!ids.length) return fail("틀린 문제가 없어요.");
     mode = "retry";
   } else {
-    if (!OX_SIZES.some((s) => s.size === size)) return fail("10, 20, 30문제 중에서 골라 주세요.");
+    if (!OX_SIZES.includes(size)) return fail("3, 5, 10문제 중에서 골라 주세요.");
     ids = pickQuestions(questionPool(settings.showSensitive), await loadHistory(gate, child.id), size);
   }
 
-  // 문제가 모자라면 있는 만큼만 낸다. 보너스는 고른 도전 크기로 준다.
+  // 문제가 모자라면 있는 만큼만 낸다.
   const round = await createRound(gate, child.id, mode === "retry" ? ids.length : size, mode, ids);
   if (!round) return fail("도전을 시작하지 못했어요. 잠시 뒤에 다시 해 주세요.");
   const questions = ids.map((id) => questionById(id)).filter((q) => q !== null).map((q) => clientQuestion(q));
@@ -104,13 +104,13 @@ export type OxFinish =
       total: number;
       correct: number;
       score: number;
-      added: number;
-      balance: number;
       wrong: number;
+      /** 날짜별 기록에 더할 줄. 다시 풀기는 연습이라 없다 */
+      record: OxRecord | null;
     }
   | Fail;
 
-/** 도전 끝: 서버가 맞힌 수를 세어 점수를 매기고, 누적 점수에 한 번만 더한다 */
+/** 도전 끝: 서버가 맞힌 수를 세어 100점 만점으로 점수를 매긴다 */
 export async function finishOxRound(roundId: string): Promise<OxFinish> {
   const gate = await getParent();
   if (!gate.ok) return fail("로그인이 필요해요.");
@@ -123,13 +123,9 @@ export async function finishOxRound(roundId: string): Promise<OxFinish> {
   const total = round.question_ids.length;
   const correct = answers.filter((a) => a.correct).length;
   const score = roundScore(correct, total);
-  const added = round.mode === "retry" ? 0 : addedPoints(score, round.size);
 
-  const before = (await loadBalance(gate, round.child_id)).balance;
-  // 이미 닫힌 도전이면(두 번 누름) 점수를 다시 더하지 않는다
-  const closedNow = !round.finished_at && (await closeRound(gate, round.id, { correct, score, added_points: added }));
+  const closedNow = !round.finished_at && (await closeRound(gate, round.id, { correct, score, added_points: round.mode === "retry" ? 0 : score }));
   if (closedNow) await markAttendFor(gate, round.child_id);
-  const balance = closedNow ? before + added : before;
   return {
     ok: true,
     roundId: round.id,
@@ -137,9 +133,8 @@ export async function finishOxRound(roundId: string): Promise<OxFinish> {
     total,
     correct,
     score,
-    added: closedNow ? added : round.added_points,
-    balance,
     wrong: total - correct,
+    record: round.mode === "retry" ? null : roundRecord({ ...round, correct, score }),
   };
 }
 

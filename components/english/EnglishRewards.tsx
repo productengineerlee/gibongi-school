@@ -1,5 +1,5 @@
 import { dateOf } from "@/lib/attend/rules";
-import { attended, pointsOf, POINTS, type EnglishDay } from "@/lib/english/rewards";
+import { attended, SAY_GOAL, type EnglishDay } from "@/lib/english/rewards";
 
 const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
@@ -29,25 +29,22 @@ export function WeekStamps({ start, today, days, minutes = false }: { start: num
   );
 }
 
-/** 하루 점수가 어떻게 쌓였는지 */
-export function PointList({ day }: { day: EnglishDay }) {
-  const p = pointsOf(day);
-  const rows: [string, number, number][] = [
-    ["오늘의 학습 마치기", p.learned, POINTS.learned],
-    ["복습 마치기", p.reviewed, POINTS.reviewed],
-    ["따라 말하기", p.says, POINTS.sayMax],
-    ["출석", p.attended, POINTS.attended],
+/** 하루에 한 일 체크 */
+export function DoneList({ day }: { day: EnglishDay }) {
+  const rows: [name: string, done: boolean, note?: string][] = [
+    ["오늘의 학습 마치기", day.learned],
+    ["복습 마치기", day.reviewed],
+    ["따라 말하기", day.says >= SAY_GOAL, `${Math.min(day.says, SAY_GOAL)} / ${SAY_GOAL}개`],
+    ["출석", attended(day)],
   ];
   return (
     <ul className="flex flex-col gap-1.5 text-[15px]">
-      {rows.map(([name, got, max]) => (
-        <li key={name} className={`flex justify-between gap-3 ${got ? "text-[var(--ink)]" : "text-[var(--ink-soft)]"}`}>
+      {rows.map(([name, done, note]) => (
+        <li key={name} className={`flex justify-between gap-3 ${done ? "text-[var(--ink)]" : "text-[var(--ink-soft)]"}`}>
           <span>
-            <span aria-hidden="true">{got === max ? "✅" : got ? "🟡" : "⬜"}</span> {name}
+            <span role="img" aria-label={done ? "했어요" : "아직"}>{done ? "✅" : "⬜"}</span> {name}
           </span>
-          <span className="font-mono-num shrink-0">
-            <b>{got}</b> / {max}점
-          </span>
+          {note && <span className="font-mono-num shrink-0">{note}</span>}
         </li>
       ))}
     </ul>

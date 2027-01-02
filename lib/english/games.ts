@@ -4,7 +4,7 @@ import { isRead, lessonDone, makeSoundQuestion, shuffle, stateOf, type EnglishSt
 
 /**
  * 초등영어 게임 규칙. 배운 단어와 소리만 내고, 최근에 틀린 것을 더 자주 낸다.
- * 게임 결과는 진도(복습 날짜)와 점수에 쓰지 않는다. 별만 모은다.
+ * 게임 결과는 진도(복습 날짜)와 하루 기록에 쓰지 않는다. 별만 모은다.
  */
 export type GameId = "balloon" | "pairs" | "frog";
 export type GameInfo = { id: GameId; title: string; emoji: string; how: string; locked: string };

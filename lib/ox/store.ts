@@ -1,7 +1,7 @@
 import { oxQuestions, type OxAnswer, type OxQuestion } from "@/content/ox-quiz/questions";
 import { oxReasons, OX_REASON_UNSURE } from "@/content/ox-quiz/reasons";
 import type { getParent } from "@/lib/tutor/server";
-import type { OxChoice, SeenInfo } from "./game";
+import type { OxChoice, OxRecord, SeenInfo } from "./game";
 
 /**
  * O,X 퀴즈 서버 저장소. 모든 표는 RLS로 부모 이메일에 묶여 있고, 코드에서도 이메일로 한 번 더 거른다.
@@ -23,7 +23,6 @@ export type OxRoundRow = {
   question_ids: number[];
   correct: number | null;
   score: number | null;
-  added_points: number;
   started_at: string;
   finished_at: string | null;
 };
@@ -38,7 +37,7 @@ export type OxAnswerRow = {
   created_at: string;
 };
 
-const ROUND_COLUMNS = "id, child_id, size, mode, question_ids, correct, score, added_points, started_at, finished_at";
+const ROUND_COLUMNS = "id, child_id, size, mode, question_ids, correct, score, started_at, finished_at";
 const ANSWER_COLUMNS = "round_id, question_id, choice, correct, reason_text, reason_kind, created_at";
 
 export function questionById(id: number): OxQuestion | null {
@@ -75,23 +74,6 @@ export async function saveSettings(gate: Gate, patch: { show_sensitive: boolean 
     .from("ox_settings")
     .upsert({ parent_email: gate.email, ...patch, updated_at: new Date().toISOString() }, { onConflict: "parent_email" });
   return !error;
-}
-
-/**
- * 아이 점수: O,X 퀴즈에서 얻은 점수 + 초등영어 점수(english) − 예전에 쓴 쿠폰.
- * 쿠폰·보상·PIN 기능은 없앴다 (나중에 다시 설계). 이미 쓴 쿠폰만큼은 계속 빼서 점수가 갑자기 늘지 않게 한다.
- * 영어 점수를 읽지 못하면(표가 아직 없음 등) 0으로 본다.
- */
-export async function loadBalance(gate: Gate, childId: string): Promise<{ earned: number; english: number; spent: number; balance: number }> {
-  const [rounds, coupons, days] = await Promise.all([
-    gate.supabase.from("ox_rounds").select("added_points").eq("parent_email", gate.email).eq("child_id", childId).not("finished_at", "is", null),
-    gate.supabase.from("ox_coupons").select("cost").eq("parent_email", gate.email).eq("child_id", childId),
-    gate.supabase.from("english_days").select("points").eq("parent_email", gate.email).eq("child_id", childId),
-  ]);
-  const english = ((days.data ?? []) as { points: number }[]).reduce((n, r) => n + r.points, 0);
-  const earned = ((rounds.data ?? []) as { added_points: number }[]).reduce((n, r) => n + r.added_points, english);
-  const spent = ((coupons.data ?? []) as { cost: number }[]).reduce((n, r) => n + r.cost, 0);
-  return { earned, english, spent, balance: earned - spent };
 }
 
 export async function loadHistory(gate: Gate, childId: string): Promise<Map<number, SeenInfo>> {
@@ -134,7 +116,7 @@ export async function insertAnswer(
   return error.code === "23505" ? "duplicate" : "error";
 }
 
-/** 아직 끝나지 않은 도전만 닫는다. 이미 닫혔으면 false (점수를 두 번 더하지 않게) */
+/** 아직 끝나지 않은 도전만 닫는다. 이미 닫혔으면 false. added_points는 화면에 쓰지 않고 표에만 남긴다 */
 export async function closeRound(gate: Gate, roundId: string, result: { correct: number; score: number; added_points: number }): Promise<boolean> {
   const { data } = await gate.supabase
     .from("ox_rounds")
@@ -146,15 +128,30 @@ export async function closeRound(gate: Gate, roundId: string, result: { correct:
   return Boolean(data && data.length);
 }
 
-export async function recentRounds(gate: Gate, childId: string, limit = 20): Promise<OxRoundRow[]> {
-  const { data } = await gate.supabase
+export function roundRecord(r: OxRoundRow): OxRecord {
+  return {
+    id: r.id,
+    day: new Date(r.started_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", weekday: "short" }),
+    total: r.question_ids.length,
+    correct: r.correct ?? 0,
+    score: r.score ?? 0,
+  };
+}
+
+/** 날짜별 점수 기록 (새것부터). 다시 풀기는 연습이라 넣지 않는다 */
+export async function recentRecords(gate: Gate, childId: string, limit: number): Promise<OxRecord[]> {
+  return (await recentRounds(gate, childId, limit, true)).map(roundRecord);
+}
+
+/** 끝낸 도전 (새것부터). scoredOnly면 다시 풀기를 뺀다 */
+export async function recentRounds(gate: Gate, childId: string, limit = 20, scoredOnly = false): Promise<OxRoundRow[]> {
+  const query = gate.supabase
     .from("ox_rounds")
     .select(ROUND_COLUMNS)
     .eq("parent_email", gate.email)
     .eq("child_id", childId)
-    .not("finished_at", "is", null)
-    .order("started_at", { ascending: false })
-    .limit(limit);
+    .not("finished_at", "is", null);
+  const { data } = await (scoredOnly ? query.eq("mode", "normal") : query).order("started_at", { ascending: false }).limit(limit);
   return (data ?? []) as OxRoundRow[];
 }
 

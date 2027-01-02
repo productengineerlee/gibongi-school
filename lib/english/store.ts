@@ -1,7 +1,7 @@
 import type { ParentGate } from "@/lib/tutor/server";
 import type { EnglishDay } from "./rewards";
 
-/** 초등영어 출석·점수 서버 저장소. 표는 supabase/tutor/15_english_days.sql. */
+/** 초등영어 출석·하루 기록 서버 저장소. 표는 supabase/tutor/15_english_days.sql. */
 type Gate = Extract<ParentGate, { ok: true }>;
 
 const DAY_MS = 86_400_000;

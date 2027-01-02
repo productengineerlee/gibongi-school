@@ -18,7 +18,7 @@ import { EnglishPic } from "./EnglishPic";
 import { CARD, ListenButtons, MAIN_BUTTON, StepBar, SUB_BUTTON } from "./EnglishParts";
 import { EnglishQuiz, KnowCheck } from "./EnglishQuiz";
 import { BlendCards, SentenceBuild, SoundCards, SoundCheck } from "./Phonics";
-import { TodayPoints } from "./RewardPanel";
+import { TodayDone } from "./RewardPanel";
 import { SayIt } from "./SayIt";
 
 type Step = "start" | "mic" | "review" | "meet" | "cards" | "check" | "sounds" | "find" | "blend" | "read" | "again" | "game" | "sentence" | "build" | "end" | "redoCards" | "redoCheck";
@@ -34,7 +34,7 @@ const REDO_SENTENCES = 5;
 /**
  * 오늘의 학습. 1단계: 복습 → 새 단어 만나기 → 카드 → 확인 놀이 → 1분 게임 → 문장 말하기.
  * 2단계: 복습 → 새 소리 → 소리 찾기 → 소리 합쳐 읽기 → 확인 놀이 → 1분 게임 → 문장 말하기 → 문장 만들기. 새것도 복습도 없는 날은 다시 읽기.
- * 다시 하기: 마친 날에 오늘 단어로 카드 → 확인 놀이 → 게임 → 문장을 연습한다. 진도·별·완료 점수는 바뀌지 않는다.
+ * 다시 하기: 마친 날에 오늘 단어로 카드 → 확인 놀이 → 게임 → 문장을 연습한다. 진도·별·완료 기록은 바뀌지 않는다.
  * 답할 때마다 저장되어 중간에 멈춰도 이어진다.
  */
 export function EnglishSession() {
@@ -272,7 +272,7 @@ export function EnglishSession() {
         </p>
       </div>
       <AttendNudge />
-      {!redo && <TodayPoints />}
+      {!redo && <TodayDone />}
       {met.length > 0 && (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {met.map((w) => (
