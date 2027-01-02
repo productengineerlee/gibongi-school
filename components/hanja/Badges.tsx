@@ -3,7 +3,7 @@ import { GRADES, type GradeChoice, type UnitKind } from "@/lib/hanja/grade8";
 import { extraLevel } from "@/lib/hanja/levels";
 import { useGrade, type Progress } from "@/lib/hanja/store";
 
-/** 비고: 8급 / 7급Ⅱ / 7급 / 아빠 추천 */
+/** 비고: 급수(8급, 7급Ⅱ …) / 아빠 추천 */
 export function UnitBadge({ kind }: { kind: UnitKind }) {
   const grade = GRADES.find((g) => g.kind === kind);
   return grade ? (
@@ -45,7 +45,7 @@ export function GradePicker() {
 /** 지금 배우는 급수: 아직 다 따라 쓰지 않은 첫 급수. 모두 마쳤으면 마지막 급수. */
 export const currentGrade = (progress: Progress): UnitKind => (GRADES.find((g) => [...g.chars].some((c) => !progress.learned.includes(c))) ?? GRADES[GRADES.length - 1]).kind;
 
-/** 급수별 50자 진도. 모두 퀴즈에서 한 번에 맞히면 "급수 가능". */
+/** 급수별 진도. 모두 퀴즈에서 한 번에 맞히면 "급수 가능". */
 export function GradeProgress({ kind, progress, link = true }: { kind: UnitKind; progress: Progress; link?: boolean }) {
   const grade = GRADES.find((g) => g.kind === kind);
   if (!grade) return null;

@@ -1,11 +1,11 @@
 import { CATALOG_8 } from "./catalog";
 import { HANJA, type Hanja, type HanjaBasic, type HanjaWord } from "./data";
+import { HANJA_6B } from "./grade6";
 import { HANJA_7, HANJA_7B } from "./grade7";
 
-/** 8급·7급Ⅱ·7급에 없는 글자(필순 예시 犬, 長과 짝인 短)의 훈·음 */
+/** 급수 표에 없는 글자(필순 예시 犬)의 훈·음 */
 export const EXTRA: HanjaBasic[] = [
   { char: "犬", hun: "개", eum: "견" },
-  { char: "短", hun: "짧을", eum: "단" },
 ];
 
 const STROKES: Record<string, number> = {
@@ -13,7 +13,7 @@ const STROKES: Record<string, number> = {
   日: 4, 月: 4, 火: 4, 水: 4, 木: 4, 金: 8, 土: 3, 東: 8, 西: 6, 南: 9, 北: 5, 中: 4, 外: 5,
   父: 4, 母: 5, 兄: 5, 弟: 7, 寸: 3, 女: 3, 人: 2, 學: 16, 校: 10, 敎: 11, 室: 9, 先: 6, 生: 5, 門: 8,
   大: 3, 韓: 17, 民: 5, 國: 11, 王: 4, 軍: 9, 小: 3, 長: 8, 白: 5, 靑: 8, 山: 3, 年: 6,
-  犬: 4, 短: 12,
+  犬: 4,
 };
 
 const w = (word: string, hanja: string, meaning: string): HanjaWord => ({ word, hanja, meaning });
@@ -59,16 +59,18 @@ const MORE: Record<string, { story: string; words: HanjaWord[] }> = {
   靑: { story: "새싹처럼 파랗고 푸른 색이에요.", words: [w("청색", "靑色", "푸른색"), w("청년", "靑年", "젊은 사람")] },
   年: { story: "벼를 짊어진 사람. 벼는 한 해에 한 번 거둬요. 해예요.", words: [w("일년", "一年", "한 해"), w("내년", "來年", "다음 해")] },
   犬: { story: "큰 대(大)에 점 하나, 개예요.", words: [w("애견", "愛犬", "사랑하는 개")] },
-  短: { story: "화살(矢) 옆에 작은 그릇(豆)이 있어요. 둘 다 길이가 짧아서 짧다예요.", words: [w("장단", "長短", "길고 짧음"), w("단점", "短點", "모자라는 점")] },
 };
 
 const BASIC = new Map([...CATALOG_8, ...EXTRA].map((h) => [h.char, h]));
 
-const SEVEN = new Map([...HANJA_7B, ...HANJA_7].map((h) => [h.char, h]));
+/** 8급 다음 급수의 글자 표. 배우는 순서대로 */
+export const LATER_HANJA = [HANJA_7B, HANJA_7, HANJA_6B];
 
-/** 한 글자의 학습 정보. 기본 12자와 7급Ⅱ·7급은 그 표의 내용을, 나머지는 8급 표와 위 설명을 쓴다. */
+const LATER = new Map(LATER_HANJA.flat().map((h) => [h.char, h]));
+
+/** 한 글자의 학습 정보. 기본 12자와 그 뒤 급수(7급Ⅱ, 7급, 6급Ⅱ)는 그 표의 내용을, 나머지는 8급 표와 위 설명을 쓴다. */
 export function hanjaOf(char: string): Hanja | null {
-  const built = HANJA.find((h) => h.char === char) ?? SEVEN.get(char);
+  const built = HANJA.find((h) => h.char === char) ?? LATER.get(char);
   if (built) return built;
   const b = BASIC.get(char);
   if (!b) return null;
@@ -82,13 +84,14 @@ export function hanjaList(chars: string): Hanja[] {
 
 export const GRADE8 = new Set(CATALOG_8.map((h) => h.char));
 
-export type UnitKind = "grade8" | "grade7b" | "grade7" | "dad";
+export type UnitKind = "grade8" | "grade7b" | "grade7" | "grade6b" | "dad";
 
 /** 배우는 급수. 앞에서부터 차례로 나온다. */
 export const GRADES: { kind: UnitKind; name: string; chars: Set<string> }[] = [
   { kind: "grade8", name: "8급", chars: GRADE8 },
   { kind: "grade7b", name: "7급Ⅱ", chars: new Set(HANJA_7B.map((h) => h.char)) },
   { kind: "grade7", name: "7급", chars: new Set(HANJA_7.map((h) => h.char)) },
+  { kind: "grade6b", name: "6급Ⅱ", chars: new Set(HANJA_6B.map((h) => h.char)) },
 ];
 
 /** 공부할 급수. all이면 8급부터 차례로 모두 */
@@ -122,9 +125,9 @@ export const GRADE8_UNITS: Unit[] = [
   { id: "nature", title: "문밖 풍경", emoji: "🌳", chars: "門外靑山白", kind: "grade8" },
 ];
 
-/** 7급Ⅱ 50자. 8급을 마친 뒤에 이어진다. id를 바꾸거나 지우지 않는 것은 8급과 같다. */
+/** 7급Ⅱ 50자. 8급을 마친 뒤에 이어진다. 위치 묶음에는 짝을 맞추려고 8급의 中, 外를 한 번 더 넣었다. id를 바꾸거나 지우지 않는 것은 8급과 같다. */
 export const GRADE7B_UNITS: Unit[] = [
-  { id: "pos", title: "위치", emoji: "📍", chars: "上下左右前後內", kind: "grade7b" },
+  { id: "pos", title: "위치", emoji: "📍", chars: "上中下左右前後內外", kind: "grade7b" },
   { id: "body", title: "몸", emoji: "💪", chars: "手足力立", kind: "grade7b" },
   { id: "name", title: "식구와 이름", emoji: "🏷️", chars: "男子孝姓名", kind: "grade7b" },
   { id: "time", title: "시간", emoji: "⏰", chars: "時間午每世", kind: "grade7b" },
@@ -151,6 +154,28 @@ export const GRADE7_UNITS: Unit[] = [
   { id: "rest", title: "쉬는 시간", emoji: "🌿", chars: "休便有然", kind: "grade7" },
   { id: "look", title: "빛깔과 모습", emoji: "🎨", chars: "色同重旗", kind: "grade7" },
 ];
+
+/** 6급Ⅱ 75자. 7급을 마친 뒤에 이어진다. 短은 8급의 크기·길이 묶음에도 나온다. id를 바꾸거나 지우지 않는 것은 8급과 같다. */
+export const GRADE6B_UNITS: Unit[] = [
+  { id: "weather", title: "날씨와 빛", emoji: "🌈", chars: "風雪光明淸", kind: "grade6b" },
+  { id: "when", title: "어제와 오늘", emoji: "🗓️", chars: "昨今始新現代", kind: "grade6b" },
+  { id: "shape", title: "몸과 모양", emoji: "🧍", chars: "身體角形表", kind: "grade6b" },
+  { id: "feeling", title: "마음가짐", emoji: "🦁", chars: "信勇意省急幸", kind: "grade6b" },
+  { id: "share", title: "나누기와 함께", emoji: "🍕", chars: "分半反共各", kind: "grade6b" },
+  { id: "group", title: "모임", emoji: "👥", chars: "會社集班部", kind: "grade6b" },
+  { id: "study", title: "책과 공부", emoji: "📚", chars: "書讀題科計第", kind: "grade6b" },
+  { id: "skill", title: "재주와 일", emoji: "🎯", chars: "才術功業作成", kind: "grade6b" },
+  { id: "house", title: "집과 뜰", emoji: "🪟", chars: "堂庭窓界", kind: "grade6b" },
+  { id: "music", title: "소리와 음악", emoji: "🎶", chars: "音樂聞和", kind: "grade6b" },
+  { id: "compare", title: "견주기", emoji: "⚖️", chars: "高短弱等對", kind: "grade6b" },
+  { id: "sport", title: "운동과 놀이", emoji: "⚽", chars: "運球戰放發", kind: "grade6b" },
+  { id: "food", title: "먹고 마시기", emoji: "🥤", chars: "飮果藥注消", kind: "grade6b" },
+  { id: "story", title: "옛이야기", emoji: "📖", chars: "童神公", kind: "grade6b" },
+  { id: "drawing", title: "그림과 쓰임", emoji: "🖍️", chars: "圖線用利理", kind: "grade6b" },
+];
+
+/** 8급 다음 급수의 묶음. 배우는 순서대로. 급수를 더할 때는 GRADES, LATER_HANJA와 함께 여기에 더한다. */
+export const LATER_UNITS = [GRADE7B_UNITS, GRADE7_UNITS, GRADE6B_UNITS];
 
 /** 필순 7원칙. 학습 지도 맨 앞의 필수 단계. */
 export const RULES = [

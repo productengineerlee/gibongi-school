@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { CATALOG_8 } from "@/lib/hanja/catalog";
-import { HANJA_7, HANJA_7B } from "@/lib/hanja/grade7";
+import { GRADE8_UNITS, LATER_HANJA } from "@/lib/hanja/grade8";
 import { HANJA, label, type Hanja, type HanjaBasic } from "@/lib/hanja/data";
 import { seedOf, useStudySet, type StudySet } from "@/lib/hanja/sets";
 import { average, seededRandom, shuffle, strokePoints, strokeScore } from "@/lib/hanja/scoring";
@@ -22,11 +22,14 @@ type Stage =
   | { type: "char"; h: Hanja; options: HanjaBasic[] }
   | { type: "match"; items: Hanja[]; right: Hanja[] };
 
-/** 오답 보기 후보: 기본 한자 + 8급 50자 (글자 중복 없이). 7급Ⅱ 글자를 물을 때는 7급Ⅱ도, 7급 글자를 물을 때는 7급Ⅱ와 7급도 섞는다. */
+/** 오답 보기 후보: 기본 한자 + 8급 50자 (글자 중복 없이). 그 뒤 급수의 글자를 물을 때는 그 급수까지의 글자도 섞는다. */
 const POOL: HanjaBasic[] = [...new Map([...HANJA, ...CATALOG_8].map((x) => [x.char, x])).values()];
-const POOL_7B: HanjaBasic[] = [...POOL, ...HANJA_7B];
-const POOL_7: HanjaBasic[] = [...POOL_7B, ...HANJA_7];
-const poolFor = (char: string) => (HANJA_7.some((h) => h.char === char) ? POOL_7 : HANJA_7B.some((h) => h.char === char) ? POOL_7B : POOL);
+/** 8급 묶음에서 배우는 글자(급수가 다른 短도) */
+const IN_GRADE8 = new Set(GRADE8_UNITS.flatMap((u) => [...u.chars]));
+function poolFor(char: string): HanjaBasic[] {
+  const level = IN_GRADE8.has(char) ? -1 : LATER_HANJA.findIndex((list) => list.some((h) => h.char === char));
+  return [...POOL, ...LATER_HANJA.slice(0, level + 1).flat()];
+}
 
 function distractors(h: Hanja, rand: () => number): HanjaBasic[] {
   const others = poolFor(h.char).filter((x) => x.char !== h.char && label(x) !== label(h));

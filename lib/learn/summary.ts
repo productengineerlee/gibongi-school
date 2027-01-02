@@ -11,7 +11,7 @@ import { WRITING_PROMPTS } from "@/content/korean/writing";
 import { SOKDAM_TOPICS } from "@/content/sokdam";
 import { MASTERED } from "@/lib/english/plan";
 import { writings, type WriteState } from "@/lib/korean/plan";
-import { GRADES as HANJA_GRADES } from "@/lib/hanja/grade8";
+import { GRADE8_UNITS, GRADES as HANJA_GRADES } from "@/lib/hanja/grade8";
 
 /**
  * '내 점수' 화면: 계정에 연동된 기록(learn_progress)을 과목별로 센다. 읽기만 하는 순수 함수.
@@ -54,9 +54,11 @@ export function summarizeLearning(rows: ProgressRow[], dayOf: (d: Date) => strin
     .filter((r) => r.item.startsWith("hanja/record/"))
     .sort((a, b) => Date.parse(b.changed_at) - Date.parse(a.changed_at))
     .map((r) => r.value as HanjaRecord);
+  /** 8급 묶음에 섞인 短(6급Ⅱ)만 배웠을 때 6급Ⅱ를 시작한 것으로 보지 않는다 */
+  const inGrade8 = new Set(GRADE8_UNITS.flatMap((u) => [...u.chars]));
   const hanja = {
     learned: learned.length,
-    grades: HANJA_GRADES.map((g) => ({ name: g.name, learned: learned.filter((c) => g.chars.has(c)).length, known: known.filter((c) => g.chars.has(c)).length, total: g.chars.size })),
+    grades: HANJA_GRADES.map((g, i) => ({ name: g.name, started: i === 0 || [...learned, ...known].some((c) => g.chars.has(c) && !inGrade8.has(c)), learned: learned.filter((c) => g.chars.has(c)).length, known: known.filter((c) => g.chars.has(c)).length, total: g.chars.size })),
     missed: chars("hanja/known/", 0),
     quizzes: quizzes.slice(0, 10).map((q) => ({ total: Math.round(q.total), chars: q.chars ?? "" })),
   };
