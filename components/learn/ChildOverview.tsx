@@ -117,7 +117,7 @@ export function ChildOverview({ data }: { data: Overview }) {
 
             <Card title="초등한자" value={`배운 한자 ${learn.hanja.learned}자`}>
               {learn.hanja.grades
-                .filter((g, i) => i === 0 || g.learned + g.known > 0)
+                .filter((g) => g.started)
                 .map((g) => (
                   <Fragment key={g.name}>
                     <Bar label={`${g.name} 따라 쓰기`} done={g.learned} total={g.total} />

@@ -25,8 +25,7 @@ registerHooks({
 const { CATALOG_8 } = await import("../lib/hanja/catalog.ts");
 const { CHEERS } = await import("../lib/hanja/cheers.ts");
 const { HANJA } = await import("../lib/hanja/data.ts");
-const { HANJA_7, HANJA_7B } = await import("../lib/hanja/grade7.ts");
-const { GRADE7B_UNITS, GRADE7_UNITS, GRADE8_UNITS, RULES, hanjaOf } = await import("../lib/hanja/grade8.ts");
+const { GRADE8_UNITS, LATER_HANJA, LATER_UNITS, RULES, hanjaOf } = await import("../lib/hanja/grade8.ts");
 const L = await import("../lib/hanja/lines.ts");
 
 const DIR = "public/hanja/voice";
@@ -36,8 +35,8 @@ const MAKE = !process.argv.includes("--now");
 
 if (MAKE) checkKey();
 
-const names = [...new Set([...CATALOG_8, ...HANJA, ...HANJA_7B, ...HANJA_7, ...RULES.map((r) => hanjaOf(r.char)).filter(Boolean)].map((h) => `${h.hun} ${h.eum}`))];
-const units = [...GRADE8_UNITS, ...GRADE7B_UNITS, ...GRADE7_UNITS].map((u) => u.title);
+const names = [...new Set([...CATALOG_8, ...HANJA, ...LATER_HANJA.flat(), ...RULES.map((r) => hanjaOf(r.char)).filter(Boolean)].map((h) => `${h.hun} ${h.eum}`))];
+const units = [...GRADE8_UNITS, ...LATER_UNITS.flat()].map((u) => u.title);
 const REPS = [3, 5, 10];
 const texts = [
   ...new Set([
@@ -57,7 +56,7 @@ const texts = [
 ];
 
 /** 붙여 읽으면 음이 다르게 들리는 이름(바깥 뇌, 아비브, 움직일 똥, 그럴 련)은 사이를 살짝 띄워 읽힌다. */
-const APART = ["바깥 외", "아비 부", "오른 우", "낮 오", "저자 시", "움직일 동", "아닐 불", "편안 안", "들 입", "있을 유", "그럴 연", "기를 육", "낯 면", "꽃 화", "살 주", "심을 식", "무거울 중", "오를 등", "적을 소", "여름 하", "저녁 석", "글월 문"];
+const APART = ["바깥 외", "아비 부", "오른 우", "낮 오", "저자 시", "움직일 동", "아닐 불", "편안 안", "들 입", "있을 유", "그럴 연", "기를 육", "낯 면", "꽃 화", "살 주", "심을 식", "무거울 중", "오를 등", "적을 소", "여름 하", "저녁 석", "글월 문", "공평할 공", "돌이킬 반", "나눌 분", "대신할 대", "쓸 용", "이룰 성", "지을 작", "놓을 방", "모일 사", "부을 주", "셀 계", "급할 급", "살필 성", "믿을 신", "날랠 용", "높을 고", "나눌 반", "사라질 소", "약할 약", "짧을 단", "필 발", "모을 집", "옮길 운", "마실 음", "대할 대", "읽을 독", "각각 각", "과목 과", "집 당", "뜻 의", "약 약", "업 업", "반 반", "떼 부", "뜰 정", "이할 리", "맑을 청", "지경 계", "눈 설"];
 /** 글자와 다르게 읽어야 하는 곳 */
 function spoken(text) {
   // 그대로 읽히면 말이 빠지거나 사이가 너무 벌어지는 것들
