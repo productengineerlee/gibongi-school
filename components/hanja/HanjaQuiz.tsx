@@ -7,7 +7,7 @@ import { HANJA, label, type Hanja, type HanjaBasic } from "@/lib/hanja/data";
 import { seedOf, useStudySet, type StudySet } from "@/lib/hanja/sets";
 import { average, seededRandom, shuffle, strokePoints, strokeScore } from "@/lib/hanja/scoring";
 import { cheer } from "@/lib/hanja/cheers";
-import { callName, josa } from "@/lib/hanja/speech";
+import { callName, josa, preloadVoiceFiles } from "@/lib/hanja/speech";
 import { AttendNudge } from "@/components/attend/AttendNudge";
 import { markAttend } from "@/lib/attend/store";
 import { dateKey, markQuiz, saveRecord, useChildName, useMounted } from "@/lib/hanja/store";
@@ -111,6 +111,7 @@ function Quiz({ source, name, homeHref }: { source: StudySet; name: string; home
   const [step, setStep] = useState(-1);
   const [result, setResult] = useState<Result>(EMPTY);
   const { message, mood, say } = useTutor(`${callName(name)}, 준비됐어? 시작을 누르면 퀴즈를 낼게!`, { auto: true });
+  useEffect(() => preloadVoiceFiles(), []);
 
   function begin() {
     setResult(EMPTY);
@@ -255,7 +256,7 @@ type Say = ReturnType<typeof useTutor>["say"];
 
 /** 칭찬을 끝까지 들려준 뒤 다음 문제로 넘어간다. 소리가 없거나 끝났다는 신호가 안 와도 멈추지 않는다. */
 const MIN_WAIT = 1100;
-const MAX_WAIT = 4000;
+const MAX_WAIT = 5500;
 
 function usePraiseThen(say: Say) {
   const timers = useRef<number[]>([]);

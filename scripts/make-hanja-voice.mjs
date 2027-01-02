@@ -1,0 +1,74 @@
+/**
+ * 자룡이의 칭찬·격려 말(lib/hanja/cheers.ts)을 음성 파일로 만든다.
+ *   node scripts/make-hanja-voice.mjs            → public/hanja/voice/*.mp3 와 lib/hanja/voiceFiles.ts
+ *   node scripts/make-hanja-voice.mjs --sample 폴더 목소리이름  → 견본만 그 폴더에 만든다
+ *
+ * cheers.ts의 말을 고치면 다시 실행한다. 다시 만들지 않은 말은 기기 음성으로 읽는다.
+ * .env.local의 AZURE_SPEECH_KEY, AZURE_SPEECH_ENDPOINT를 쓴다. 아이 이름이 든 말은 절대 보내지 않는다.
+ */
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { CHEERS } from "../lib/hanja/cheers.ts";
+
+const VOICE = "ko-KR-SeoHyeonNeural";
+const RATE = "+0%";
+const DIR = "public/hanja/voice";
+
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+const key = process.env.AZURE_SPEECH_KEY?.trim();
+const endpoint = process.env.AZURE_SPEECH_ENDPOINT?.trim().replace(/\/+$/, "");
+if (!key || !/^https:\/\/[a-z0-9-]+\.cognitiveservices\.azure\.com$/i.test(endpoint ?? "")) {
+  console.error(".env.local에 AZURE_SPEECH_KEY와 AZURE_SPEECH_ENDPOINT를 넣어 주세요.");
+  process.exit(1);
+}
+
+async function make(text, voice) {
+  const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="ko-KR"><voice name="${voice}"><mstts:silence type="Leading-exact" value="30ms"/><mstts:silence type="Tailing-exact" value="150ms"/><prosody rate="${RATE}">${text}</prosody></voice></speak>`;
+  for (let tries = 1; ; tries++) {
+    const res = await fetch(`${endpoint}/tts/cognitiveservices/v1`, {
+      method: "POST",
+      headers: {
+        "Ocp-Apim-Subscription-Key": key,
+        "Content-Type": "application/ssml+xml",
+        "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+        "User-Agent": "voice-maker",
+      },
+      body: ssml,
+    });
+    if (res.ok) {
+      const audio = Buffer.from(await res.arrayBuffer());
+      if (audio.length > 1000) return audio;
+      throw new Error(`빈 음성: ${text}`);
+    }
+    if (res.status !== 429 || tries >= 5) throw new Error(`음성을 만들지 못했어요 (${res.status}): ${text}`);
+    await new Promise((r) => setTimeout(r, 3000 * tries));
+  }
+}
+
+const texts = [...new Set(Object.values(CHEERS).flat())];
+
+if (process.argv[2] === "--sample") {
+  const [, , , dir, voice] = process.argv;
+  mkdirSync(dir, { recursive: true });
+  for (const [i, text] of ["잘했어!", "오호, 대단한데!", "괜찮아, 다시 천천히 볼래?"].entries()) writeFileSync(join(dir, `${i}.mp3`), await make(text, voice));
+  process.exit(0);
+}
+
+// 모두 만든 뒤에 바꿔 쓴다. 중간에 실패하면 쓰던 파일이 그대로 남는다.
+const made = [];
+/** 무료 요금제는 1분에 20번까지만 받아 준다. */
+const GAP_MS = 3500;
+for (const text of texts) {
+  const file = `${createHash("sha1").update(`${VOICE}|${RATE}|${text}`).digest("hex").slice(0, 10)}.mp3`;
+  made.push({ text, file, audio: await make(text, VOICE) });
+  await new Promise((r) => setTimeout(r, GAP_MS));
+}
+mkdirSync(DIR, { recursive: true });
+for (const f of readdirSync(DIR)) if (f.endsWith(".mp3")) rmSync(join(DIR, f));
+for (const m of made) writeFileSync(join(DIR, m.file), m.audio);
+writeFileSync(
+  "lib/hanja/voiceFiles.ts",
+  `/** scripts/make-hanja-voice.mjs가 만든 파일. 직접 고치지 않는다. 말 → public/hanja/voice의 음성 파일 */\nexport const VOICE_FILES: Record<string, string> = {\n${made.map((m) => `  ${JSON.stringify(m.text)}: ${JSON.stringify(m.file)},`).join("\n")}\n};\n`,
+);
+console.log(`${made.length}개, ${Math.round(made.reduce((n, m) => n + m.audio.length, 0) / 1024)}KB`);

@@ -1,5 +1,7 @@
 "use client";
 
+import { VOICE_FILES } from "./voiceFiles";
+
 /** 이름 뒤에 부르는 말: 받침이 있으면 "아", 없으면 "야" (로하야, 지민아) */
 export function callName(name: string) {
   const last = name.trim().slice(-1);
@@ -51,28 +53,73 @@ export function canSpeak() {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
+/** 이 기기에서 쓰는 한국어 음성의 이름. 없으면 null */
+export function koreanVoiceName() {
+  return canSpeak() ? (pickVoice()?.name ?? null) : null;
+}
+
 /** 자룡이 목소리: 조금 천천히, 음높이는 거의 그대로 (많이 올리면 기기 음성이 갈라지고 끊겨 들린다) */
 const RATE = 0.92;
 const PITCH = 1.05;
 
-/** 이름을 부르며 건네는 첫마디("지민아, 안녕?"). 이 부분만 더 천천히 말하고 한 번 쉰 뒤 이어 간다. */
+/** 이름을 부르며 건네는 첫마디("지민아, 안녕?"). 쉼표에서 끊지 않고 평소 말하는 빠르기로 부른 뒤, 한 번 쉬고 이어 간다. */
 const CALL = /^(.{1,14}[아야], (?:안녕|준비됐어)\?) (.+)$/;
-const CALL_RATE = 0.82;
+const CALL_RATE = 1.05;
+
+/** 미리 만든 음성 파일(칭찬·격려). 바로 나오도록 퀴즈를 열 때 받아 둔다. */
+const clips = new Map<string, string>();
+let player: HTMLAudioElement | null = null;
+/** 마지막으로 시작한 말의 번호. 앞선 말이 뒤늦게 끼어들지 않게 한다. */
+let turn = 0;
+
+export function preloadVoiceFiles() {
+  for (const [text, file] of Object.entries(VOICE_FILES)) {
+    if (clips.has(text)) continue;
+    clips.set(text, `/hanja/voice/${file}`);
+    fetch(`/hanja/voice/${file}`)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error("no voice file"))))
+      .then((b) => clips.set(text, URL.createObjectURL(b)))
+      .catch(() => clips.delete(text));
+  }
+}
 
 /**
  * 튜터 목소리로 말한다. 브라우저 정책상 첫 소리는 사용자가 화면을 터치한 뒤에만 난다.
- * 음성을 지원하지 않으면 onEnd만 바로 부른다.
+ * 음성 파일이 있는 말은 파일로, 나머지는 기기 음성으로 말한다. 음성을 지원하지 않으면 onEnd만 바로 부른다.
  */
 export function speak(text: string, handlers: { onStart?: () => void; onEnd?: () => void } = {}) {
+  stopSpeaking();
+  const clip = clips.get(text);
+  if (!clip) {
+    speakByDevice(text, handlers);
+    return;
+  }
+  const mine = turn;
+  player ??= new Audio();
+  player.src = clip;
+  player.onended = () => {
+    if (mine === turn) handlers.onEnd?.();
+  };
+  player.play().then(
+    () => {
+      if (mine === turn) handlers.onStart?.();
+    },
+    () => {
+      // 파일을 틀 수 없으면 기기 음성으로 읽는다. 그 사이 다른 말을 시작했으면 그만둔다.
+      if (mine === turn) speakByDevice(text, handlers);
+    },
+  );
+}
+
+function speakByDevice(text: string, handlers: { onStart?: () => void; onEnd?: () => void }) {
   if (!canSpeak()) {
     handlers.onEnd?.();
     return;
   }
   const synth = window.speechSynthesis;
-  synth.cancel();
   const voice = pickVoice();
   const call = text.match(CALL);
-  const parts = call ? [call[1], call[2]] : [text];
+  const parts = call ? [call[1].replace(",", ""), call[2]] : [text];
   parts.forEach((part, i) => {
     const u = new SpeechSynthesisUtterance(part);
     u.lang = "ko-KR";
@@ -87,5 +134,7 @@ export function speak(text: string, handlers: { onStart?: () => void; onEnd?: ()
 }
 
 export function stopSpeaking() {
+  turn++;
+  player?.pause();
   if (canSpeak()) window.speechSynthesis.cancel();
 }
