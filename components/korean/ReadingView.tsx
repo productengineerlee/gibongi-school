@@ -31,7 +31,7 @@ export function ReadingView({ reading, onDone }: { reading: Reading; onDone: (sc
           <span className="text-sm text-[var(--ink-soft)]">{reading.kind}</span>
           <h2 className="font-display break-keep text-2xl font-bold text-[var(--ink)]">{reading.title}</h2>
         </div>
-        <p className="break-keep text-center text-sm text-[var(--ink-soft)]">소리 내어 읽어 봐요. 어려운 문장은 누르면 읽어 줘요.</p>
+        <p className="break-keep text-center text-sm text-[var(--ink-soft)]">소리 내어 읽고, ∨에서는 잠깐 쉬어요. 어려운 문장은 누르면 읽어 줘요.</p>
         <Story reading={reading} controls />
         <button
           type="button"
@@ -79,9 +79,15 @@ export function ReadingView({ reading, onDone }: { reading: Reading; onDone: (sc
 /** 글. 문장을 누르면 그 문장을 읽는다. controls면 전체 듣기도 있다 */
 function Story({ reading, controls = false }: { reading: Reading; controls?: boolean }) {
   const [now, setNow] = useState<number | null>(null);
+  const [breaks, setBreaks] = useState(controls);
   return (
     <>
       {controls && <Listen say={(slow) => sayKorean(reading.sentences, slow, setNow)} />}
+      {controls && (
+        <button type="button" aria-pressed={breaks} onClick={() => setBreaks(!breaks)} className={`mx-auto break-keep ${SUB_BUTTON}`}>
+          {breaks ? "∨ 쉬는 곳 숨기기" : "∨ 쉬는 곳 보기"}
+        </button>
+      )}
       <div className="flex flex-col gap-1">
         {reading.sentences.map((s, i) => (
           <button
@@ -90,7 +96,14 @@ function Story({ reading, controls = false }: { reading: Reading; controls?: boo
             onClick={() => sayKorean([s], false, (n) => setNow(n === null ? null : i))}
             className={`break-keep rounded-xl px-3 py-2 text-left text-[clamp(19px,5vw,23px)] leading-relaxed text-[var(--ink)] hover:bg-[var(--surface-soft)] ${now === i ? "bg-[var(--prime-tint)]" : ""}`}
           >
-            {s}
+            {breaks
+              ? reading.phrased[i].split(" / ").map((part, n) => (
+                  <span key={n}>
+                    {n > 0 && <span aria-hidden="true" className="mx-0.5 font-bold text-[var(--prime)]">∨ </span>}
+                    {part}{" "}
+                  </span>
+                ))
+              : s}
           </button>
         ))}
       </div>

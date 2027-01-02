@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CARD, MAIN_BUTTON, SUB_BUTTON } from "@/components/english/EnglishParts";
 import { BASE_LESSONS } from "@/content/korean/base";
+import { PLAY_KINDS } from "@/content/korean/play";
 import { READINGS } from "@/content/korean/readings";
 import { KOREAN_STEPS, KOREAN_WORDS } from "@/content/korean/words";
 import { dayNumber } from "@/lib/day";
@@ -11,7 +12,7 @@ import { useKorean } from "@/lib/korean/progress";
 import { sayWordAndSentence } from "@/lib/korean/voice";
 import { MASTERED } from "@/lib/review";
 
-/** 초등국어 홈: 시작 단계 찾기, 오늘의 공부, 한글 기초, 한 줄 쓰기, 이야기책, 단계별 낱말 */
+/** 초등국어 홈: 시작 단계 찾기, 오늘의 공부, 한글 기초, 말놀이, 한 줄 쓰기, 이야기책, 단계별 낱말 */
 export function KoreanHome() {
   const s = useKorean();
   const p = planDay(s, dayNumber());
@@ -42,7 +43,7 @@ export function KoreanHome() {
         ) : (
           <>
             <p className="break-keep text-[17px] text-[var(--ink-soft)]">
-              {[p.review.length && `복습 ${p.review.length}개`, p.base && `한글 기초 ${p.base.no} ‘${p.base.title}’`, p.fresh.length && `새 낱말 ${p.fresh.length}개`, !p.base && `받아쓰기 ${DICTATION}문장`, !p.base && story && `짧은 글 ‘${story.title}’`, !p.base && !wroteToday && "한 줄 쓰기"].filter(Boolean).join(" · ")}
+              {[p.review.length && `복습 ${p.review.length}개`, p.base && `한글 기초 ${p.base.no} ‘${p.base.title}’`, p.fresh.length && `새 낱말 ${p.fresh.length}개`, !p.base && `받아쓰기 ${DICTATION}문장`, !p.base && story && `짧은 글 ‘${story.title}’`, !p.base && "말놀이", !p.base && !wroteToday && "한 줄 쓰기"].filter(Boolean).join(" · ")}
             </p>
             <Link href="/korean/today" className={`text-center ${newcomer ? SUB_BUTTON : MAIN_BUTTON}`}>
               {p.started ? "이어서 하기" : newcomer ? "처음부터 시작하기" : "시작하기"}
@@ -69,6 +70,20 @@ export function KoreanHome() {
           ))}
         </ul>
       </details>
+
+      <section className={`flex flex-col gap-3 ${CARD}`}>
+        <h2 className="font-display text-xl font-bold text-[var(--ink)]">말놀이</h2>
+        <ul className="grid grid-cols-2 gap-2">
+          {PLAY_KINDS.map((k) => (
+            <li key={k.kind}>
+              <Link href={`/korean/play/${k.kind}`} className="flex h-full flex-col items-center gap-1 break-keep rounded-2xl bg-[var(--surface-soft)] p-3 text-center font-bold text-[var(--ink)] hover:outline-2 hover:outline-[var(--prime)]">
+                <span className="text-3xl" aria-hidden="true">{k.emoji}</span>
+                {k.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className={`flex flex-col gap-3 ${CARD}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">

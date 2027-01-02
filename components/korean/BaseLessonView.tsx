@@ -60,7 +60,7 @@ export function BaseLessonView({ lesson, onDone }: { lesson: BaseLesson; onDone:
             {item.clue.slice(1)} 할 때, {item.syllable}
           </p>
           <Listen say={(slow) => sayItem(item, slow)} />
-          <p className="text-sm text-[var(--ink-soft)]">듣고 따라 말해 봐요 🗣️</p>
+          <p className="break-keep text-center text-sm text-[var(--ink-soft)]">듣고 따라 말해 봐요 🗣️ 위의 조각을 누르면 이름을 들려줘요</p>
           <button
             type="button"
             onClick={() => {

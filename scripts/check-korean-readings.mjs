@@ -11,6 +11,11 @@ READINGS.forEach((r, i) => {
     if (s.length > 34) bad(`문장이 길어요 (${s.length}자): ${s}`);
   }
   if (new Set(r.sentences).size !== r.sentences.length) bad("같은 문장이 있어요");
+  for (const s of r.phrased) {
+    const parts = s.split(" / ");
+    if (parts.length < 2 || parts.length > 4) bad(`쉬는 곳이 ${parts.length - 1}개예요: ${s}`);
+    if (s.replaceAll(" / ", " ").includes("/")) bad(`쉬는 표시 모양: ${s}`);
+  }
   for (const q of r.questions) {
     if (!q.ask.endsWith("?")) bad(`물음표: ${q.ask}`);
     if (new Set([q.answer, ...q.wrong]).size !== 3) bad(`보기가 겹쳐요: ${q.ask}`);

@@ -1,7 +1,9 @@
 "use client";
 
 import type { BaseRead } from "@/content/korean/base";
+import { jamoName } from "@/content/korean/play";
 import { joinSyllable, splitSyllable, type Parts } from "@/lib/korean/jamo";
+import { sayKorean } from "@/lib/korean/voice";
 
 const PICK = "rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] font-bold text-[var(--ink)] hover:border-[var(--prime)] disabled:opacity-30";
 
@@ -33,18 +35,21 @@ export function PictureChoices({ options, wrong = [], onPick }: { options: BaseR
 
 const SLOTS = ["첫소리", "모음", "받침"];
 
-/** 글자를 이루는 조각: ㄱ + ㅏ + ㅇ */
+/** 글자를 이루는 조각: ㄱ + ㅏ + ㅇ. 조각마다 이름(기역, 아, 이응)이 있고 누르면 읽어 준다 */
 export function JamoRow({ syllable }: { syllable: string }) {
   const parts = splitSyllable(syllable).filter(Boolean);
   return (
-    <p className="flex items-center justify-center gap-2 text-3xl font-bold text-[var(--ink)]">
+    <div className="flex items-center justify-center gap-2 text-3xl font-bold text-[var(--ink)]">
       {parts.map((p, i) => (
         <span key={i} className="flex items-center gap-2">
           {i > 0 && <span className="text-xl text-[var(--ink-soft)]">+</span>}
-          <span className="rounded-xl bg-[var(--prime-tint)] px-4 py-2">{p}</span>
+          <button type="button" aria-label={`${jamoName(p) ?? p} 이름 듣기`} onClick={() => sayKorean([jamoName(p) ?? p])} className="flex min-w-16 flex-col items-center rounded-xl bg-[var(--prime-tint)] px-3 py-2 hover:outline-2 hover:outline-[var(--prime)]">
+            {p}
+            <span className="text-sm font-semibold text-[var(--ink-soft)]">{jamoName(p)}</span>
+          </button>
         </span>
       ))}
-    </p>
+    </div>
   );
 }
 
