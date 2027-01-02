@@ -35,7 +35,7 @@ function write(child: string, days: Stored[]) {
   try {
     window.localStorage.setItem(logKey(child), JSON.stringify(days.filter((d) => d.day >= dayNumber() - KEEP_DAYS)));
   } catch {
-    // 저장소를 못 쓰면 출석과 점수 없이 공부만 한다.
+    // 저장소를 못 쓰면 출석과 기록 없이 공부만 한다.
   }
   emit();
 }
@@ -76,9 +76,9 @@ export function logLearned() {
   void flush();
 }
 
-// ── 계정에 올리고 점수 받기 ──
-export type Rewards = { child: string | null; phase: "loading" | "error" | RewardReply["state"]; days: EnglishDay[]; balance: number };
-const EMPTY: Rewards = { child: null, phase: "loading", days: [], balance: 0 };
+// ── 계정에 올리고 이번 주 기록 받기 ──
+export type Rewards = { child: string | null; phase: "loading" | "error" | RewardReply["state"]; days: EnglishDay[] };
+const EMPTY: Rewards = { child: null, phase: "loading", days: [] };
 let server = EMPTY;
 /** 화면이 읽는 값: 서버의 기록에 이 기기의 오늘 기록을 더한 것 */
 let view = EMPTY;
@@ -127,7 +127,7 @@ const post = (child: string, days: Stored[], keepalive = false) =>
     keepalive,
   });
 
-/** 아직 올리지 않은 날을 올리고 점수를 새로 받는다. */
+/** 아직 올리지 않은 날을 올리고 이번 주 기록을 새로 받는다. */
 export async function flush() {
   if (running) {
     again = true;
@@ -146,7 +146,7 @@ export async function flush() {
         const res = await post(child, sent);
         if (!res.ok) throw new Error(String(res.status));
         const r = (await res.json()) as RewardReply;
-        next = r.state === "ready" ? { child, phase: "ready", days: r.days, balance: r.balance } : { ...EMPTY, child, phase: r.state };
+        next = r.state === "ready" ? { child, phase: "ready", days: r.days } : { ...EMPTY, child, phase: r.state };
         if (r.state === "ready" && sent.length) {
           // 보내는 사이에 바뀐 날은 다음에 다시 보낸다.
           const was = new Map(sent.map((d) => [d.day, JSON.stringify(d)]));

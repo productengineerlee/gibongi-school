@@ -1,25 +1,16 @@
 /**
- * 초등영어 출석과 점수 규칙. 화면과 서버가 함께 쓰는 순수 함수.
- * 실제 점수는 DB가 계산한다. 숫자는 supabase/tutor/15_english_days.sql과 같아야 한다.
+ * 초등영어 출석과 하루에 한 일 규칙. 화면과 서버가 함께 쓰는 순수 함수.
+ * 출석은 DB도 계산한다. ATTEND_SECONDS는 supabase/tutor/15_english_days.sql과 같아야 한다.
+ * 점수는 화면에서 없앴다. DB의 points 칸은 그대로 계산되지만 읽지 않는다.
  */
 export const ATTEND_SECONDS = 600;
-export const POINTS = { learned: 20, reviewed: 10, sayMax: 10, attended: 10 } as const;
-export const DAY_MAX = POINTS.learned + POINTS.reviewed + POINTS.sayMax + POINTS.attended;
+/** 하루에 따라 말할 카드 수. 채우면 체크 표시가 된다 */
+export const SAY_GOAL = 10;
 
 /** 하루 기록. day는 한국 시간으로 1970-01-01부터 며칠째 */
 export type EnglishDay = { day: number; seconds: number; says: number; learned: boolean; reviewed: boolean };
 
 export const attended = (d: EnglishDay) => d.seconds >= ATTEND_SECONDS || d.learned;
-
-export function pointsOf(d: EnglishDay) {
-  const parts = {
-    learned: d.learned ? POINTS.learned : 0,
-    reviewed: d.reviewed ? POINTS.reviewed : 0,
-    says: Math.min(d.says, POINTS.sayMax),
-    attended: attended(d) ? POINTS.attended : 0,
-  };
-  return { ...parts, total: parts.learned + parts.reviewed + parts.says + parts.attended };
-}
 
 /** 이번 주 월요일의 날짜 번호 (1970-01-01은 목요일) */
 export const weekStart = (day: number) => day - ((day + 3) % 7);
@@ -30,7 +21,7 @@ export type DayLog = { day: number; seconds: number; says: string[]; learned: bo
 export type RewardReply =
   /** no_child: 이 계정의 아이가 아님, not_ready: 표가 아직 없음 */
   | { state: "signed_out" | "not_ready" | "no_child" }
-  | { state: "ready"; days: EnglishDay[]; balance: number };
+  | { state: "ready"; days: EnglishDay[] };
 
 const int = (v: unknown, max: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max;
 

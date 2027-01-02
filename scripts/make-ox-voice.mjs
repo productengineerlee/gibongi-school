@@ -35,7 +35,7 @@ const SAY = [
 ];
 
 const upTo = (n) => Array.from({ length: n + 1 }, (_, i) => i);
-const most = Math.max(...OX_SIZES.map((s) => s.size));
+const most = Math.max(...OX_SIZES);
 const ones = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉"];
 const count = (n) => (n === 0 ? "영" : n === 20 ? "스무" : ["", "열", "스물", "서른"][Math.floor(n / 10)] + ones[n % 10]);
 
@@ -50,7 +50,7 @@ const lines = [
     ...oxQuestions.map((q) => q.explain),
     OX_REASON_UNSURE,
     ...Object.values(oxReasons).flat(),
-    ...OX_SIZES.flatMap(({ size }) => upTo(size).map((n) => V.scoreLine(roundScore(n, size)))),
+    ...OX_SIZES.flatMap((size) => upTo(size).map((n) => V.scoreLine(roundScore(n, size)))),
     ...upTo(most).slice(1).map(V.totalLine),
     ...upTo(most).map(V.correctLine),
   ]),

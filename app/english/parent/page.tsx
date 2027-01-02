@@ -5,7 +5,6 @@ import { dayNumber, type WordState } from "@/lib/english/plan";
 import { weekStart } from "@/lib/english/rewards";
 import { loadDays, loadTalks } from "@/lib/english/store";
 import { validItem } from "@/lib/learn/items";
-import { loadBalance } from "@/lib/ox/store";
 import { unseenFlagCounts } from "@/lib/tutor/lesson-store";
 import { getParent, listChildren, type ParentGate } from "@/lib/tutor/server";
 
@@ -23,7 +22,7 @@ async function loadWords(gate: Extract<ParentGate, { ok: true }>, childId: strin
   return { words: pick("eng/word/"), reads: pick("eng/read/") };
 }
 
-/** 초등영어 부모 화면: 아이마다 출석과 공부 시간, 단어, O,X 퀴즈와 합친 점수 */
+/** 초등영어 부모 화면: 아이마다 출석과 공부 시간, 단어 */
 export default async function EnglishParentPage() {
   const gate = await getParent();
   const today = dayNumber();
@@ -32,15 +31,15 @@ export default async function EnglishParentPage() {
   const reports = gate.ok
     ? await Promise.all(
         children.map(async (c) => {
-          const [days, learned, points, talks] = await Promise.all([loadDays(gate, c.id, weekStart(today) - 7), loadWords(gate, c.id), loadBalance(gate, c.id), loadTalks(gate, c.id, weekStart(today))]);
-          return { id: c.id, nickname: c.nickname, days, learned, points, talks, flags: flags.get(c.id) ?? 0 };
+          const [days, learned, talks] = await Promise.all([loadDays(gate, c.id, weekStart(today) - 7), loadWords(gate, c.id), loadTalks(gate, c.id, weekStart(today))]);
+          return { id: c.id, nickname: c.nickname, days, learned, talks, flags: flags.get(c.id) ?? 0 };
         }),
       )
     : [];
 
   return (
     <TutorPage>
-      <TutorHeader eyebrow="초등영어" back={{ href: "/english", label: "영어 홈" }} title="부모님 화면" lede="아이의 출석과 공부 시간, 배운 단어, O,X 퀴즈와 합친 점수를 볼 수 있어요." />
+      <TutorHeader eyebrow="초등영어" back={{ href: "/english", label: "영어 홈" }} title="부모님 화면" lede="아이의 출석과 공부 시간, 한 일, 배운 단어를 볼 수 있어요." />
       {!gate.ok ? (
         <Panel>
           {gate.reason === "signed_out" ? (
@@ -56,7 +55,7 @@ export default async function EnglishParentPage() {
         </Panel>
       ) : reports.length === 0 ? (
         <Panel>
-          <p className="break-keep text-sm text-[var(--ink-soft)]">{tableMissing ? "아이 기록을 지금은 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요." : "아이 프로필을 만들면 출석과 점수가 쌓여요."}</p>
+          <p className="break-keep text-sm text-[var(--ink-soft)]">{tableMissing ? "아이 기록을 지금은 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요." : "아이 프로필을 만들면 출석과 공부 기록이 쌓여요."}</p>
           {!tableMissing && (
             <Link href="/tutor" className={LINK}>
               아이 프로필 만들기

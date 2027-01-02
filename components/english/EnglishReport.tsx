@@ -4,7 +4,7 @@ import { Panel } from "@/components/tutor/TutorChrome";
 import { LESSONS, READ_WORDS } from "@/content/english/phonics";
 import { ENGLISH_WORDS, type EnglishWord } from "@/content/english/words";
 import { MASTERED, type WordState } from "@/lib/english/plan";
-import { attended, pointsOf, weekStart, type EnglishDay } from "@/lib/english/rewards";
+import { attended, weekStart, type EnglishDay } from "@/lib/english/rewards";
 import type { TalkDay } from "@/lib/english/store";
 import { WeekStamps } from "./EnglishRewards";
 
@@ -18,15 +18,14 @@ export type EnglishReportData = {
   days: EnglishDay[] | "missing" | null;
   /** 단어 진도. null이면 불러오지 못함 */
   learned: { words: Record<string, WordState>; reads: Record<string, WordState> } | null;
-  points: { balance: number; earned: number; english: number; spent: number };
   /** 이번 주 AI 영어 친구 대화. missing: 표가 아직 없음, null: 불러오지 못함 */
   talks: TalkDay[] | "missing" | null;
   /** 부모가 아직 확인하지 않은 걱정되는 이야기 수 (AI 튜터와 함께) */
   flags: number;
 };
 
-/** 부모 화면: 아이 한 명의 영어 출석, 단어, 점수 */
-export function EnglishReport({ nickname, today, days, learned, points, talks, flags }: EnglishReportData) {
+/** 부모 화면: 아이 한 명의 영어 출석, 한 일, 단어 */
+export function EnglishReport({ nickname, today, days, learned, talks, flags }: EnglishReportData) {
   const start = weekStart(today);
   const list = Array.isArray(days) ? days : [];
   const week = list.filter((d) => d.day >= start);
@@ -44,19 +43,14 @@ export function EnglishReport({ nickname, today, days, learned, points, talks, f
           </p>
           {list.length > 0 && (
             <details>
-              <summary className="cursor-pointer text-sm font-semibold text-[var(--ink-soft)]">날짜별 점수 보기</summary>
+              <summary className="cursor-pointer text-sm font-semibold text-[var(--ink-soft)]">날짜별 기록 보기</summary>
               <ul className="mt-2 flex flex-col gap-1.5">
-                {[...list].reverse().map((d) => {
-                  const p = pointsOf(d);
-                  return (
-                    <li key={d.day} className={SOFT}>
-                      <b className="text-[var(--ink)]">
-                        {dayLabel(d.day)} · {p.total}점
-                      </b>{" "}
-                      {Math.floor(d.seconds / 60)}분 (학습 {p.learned}, 복습 {p.reviewed}, 말하기 {p.says}, 출석 {p.attended})
-                    </li>
-                  );
-                })}
+                {[...list].reverse().map((d) => (
+                  <li key={d.day} className={SOFT}>
+                    <b className="text-[var(--ink)]">{dayLabel(d.day)}</b>{" "}
+                    {[`${Math.floor(d.seconds / 60)}분`, d.learned && "오늘의 학습 ✅", d.reviewed && "복습 ✅", d.says > 0 && `따라 말하기 ${d.says}개`, attended(d) && "출석 ✅"].filter(Boolean).join(" · ")}
+                  </li>
+                ))}
               </ul>
             </details>
           )}
@@ -106,11 +100,6 @@ export function EnglishReport({ nickname, today, days, learned, points, talks, f
           </Link>
         </p>
       )}
-
-      <h3 className="font-bold text-[var(--ink)]">점수 · 지금 {points.balance}점</h3>
-      <p className={SOFT}>
-        모은 점수 {points.earned}점 (O,X 퀴즈 {points.earned - points.english}점 + 영어 {points.english}점){points.spent > 0 && ` · 예전에 쓴 쿠폰 ${points.spent}점`}
-      </p>
     </Panel>
   );
 }

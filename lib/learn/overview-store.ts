@@ -1,4 +1,4 @@
-import { recentRounds, loadBalance } from "@/lib/ox/store";
+import { recentRounds, roundRecord } from "@/lib/ox/store";
 import type { Child } from "@/lib/tutor/children";
 import { OBJECTIVES } from "@/lib/tutor/curriculum";
 import { kstDay } from "@/lib/tutor/lesson-store";
@@ -35,9 +35,8 @@ type LessonRow = { objective_id: string; status: string; started_at: string; sta
 
 /** '내 점수' 화면: 아이 한 명의 모든 과목 기록 */
 export async function loadOverview(gate: Gate, child: Child) {
-  const [progress, balance, rounds, week, lessons] = await Promise.all([
+  const [progress, rounds, week, lessons] = await Promise.all([
     loadProgress(gate, child.id),
-    loadBalance(gate, child.id),
     recentRounds(gate, child.id, 50),
     loadWeekReport(gate, child, kstDay()),
     gate.supabase
@@ -62,7 +61,7 @@ export async function loadOverview(gate: Gate, child: Child) {
   const oxDays = new Map<string, string[]>();
   for (const r of [...rounds].reverse()) {
     const day = kstDay(new Date(r.started_at));
-    oxDays.set(day, [...(oxDays.get(day) ?? []), `${r.correct ?? 0}/${r.question_ids.length} 맞힘`]);
+    oxDays.set(day, [...(oxDays.get(day) ?? []), r.mode === "retry" ? `다시 풀기 ${r.correct ?? 0}/${r.question_ids.length} 맞힘` : `${r.question_ids.length}문제 ${r.score ?? 0}점`]);
   }
   for (const [day, list] of oxDays) entries.push({ day, subject: "O,X퀴즈", text: list.join(", ") });
 
@@ -74,7 +73,7 @@ export async function loadOverview(gate: Gate, child: Child) {
 
   return {
     learn,
-    ox: { balance: balance.balance, earned: balance.earned, english: balance.english, last: rounds[0] ?? null },
+    ox: rounds.filter((r) => r.mode === "normal").slice(0, 5).map(roundRecord),
     tutor: { progress: week?.progress ?? null, summary: week && templateSummary(week) },
     days,
   };

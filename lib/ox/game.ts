@@ -1,34 +1,21 @@
 /**
- * O,X 퀴즈 규칙: 도전 크기와 보너스, 점수 계산, 문제 고르기.
+ * O,X 퀴즈 규칙: 도전 크기, 점수 계산, 문제 고르기.
+ * 점수는 도전 한 번마다 100점 만점으로 매기고 날짜별로 남긴다. 누적 점수와 보너스는 없다.
  * 화면과 서버가 함께 쓴다. 정답은 여기 없다 (content/ox-quiz/questions.ts는 서버에서만 읽는다).
  */
 
 /** 아이가 누르는 답. T = 세모(△) */
 export type OxChoice = "O" | "X" | "T";
 
-export const OX_SIZES = [
-  { size: 10, mult: 1 },
-  { size: 20, mult: 1.2 },
-  { size: 30, mult: 1.5 },
-] as const;
+export const OX_SIZES: readonly number[] = [10, 20, 30];
 
-export function sizeMult(size: number): number {
-  return OX_SIZES.find((s) => s.size === size)?.mult ?? 1;
-}
+/** 끝낸 도전 하나의 기록. day는 한국 시간 날짜 글자 (예: 1월 2일 (토)) */
+export type OxRecord = { id: string; day: string; total: number; correct: number; score: number };
 
-export function multLabel(mult: number) {
-  return `×${mult}`;
-}
-
-/** 맞힌 수를 100점 만점으로 바꾼다 */
+/** 한 문제 1점으로 센 맞힌 수를 100점 만점으로 바꾼다 */
 export function roundScore(correct: number, total: number): number {
   if (total <= 0) return 0;
   return Math.round((correct / total) * 100);
-}
-
-/** 누적에 더할 점수: 100점 환산 점수 × 도전 크기 보너스 (10문제 ×1, 20문제 ×1.2, 30문제 ×1.5) */
-export function addedPoints(score: number, size: number): number {
-  return Math.round(score * sizeMult(size));
 }
 
 export type SeenInfo = { seen: boolean; everCorrect: boolean };

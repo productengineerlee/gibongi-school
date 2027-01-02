@@ -1,10 +1,9 @@
 import { dayNumber } from "@/lib/english/plan";
 import { parseDays, weekStart, type RewardReply } from "@/lib/english/rewards";
 import { loadDays } from "@/lib/english/store";
-import { loadBalance } from "@/lib/ox/store";
 import { getChild, getParent } from "@/lib/tutor/server";
 
-/** 초등영어 출석과 점수: 기기의 하루 기록을 합치고, 이번 주 기록과 합친 점수(O,X 퀴즈 포함)를 돌려준다. */
+/** 초등영어 출석과 한 일: 기기의 하루 기록을 합치고, 이번 주 기록을 돌려준다. */
 const reply = (body: RewardReply) => Response.json(body, { headers: { "Cache-Control": "no-store" } });
 
 export async function POST(request: Request) {
@@ -32,8 +31,8 @@ export async function POST(request: Request) {
       return new Response(null, { status: 503 });
     }
   }
-  const [week, { balance }] = await Promise.all([loadDays(gate, child.id, weekStart(dayNumber())), loadBalance(gate, child.id)]);
+  const week = await loadDays(gate, child.id, weekStart(dayNumber()));
   if (week === "missing") return reply({ state: "not_ready" });
   if (!week) return new Response(null, { status: 503 });
-  return reply({ state: "ready", days: week, balance });
+  return reply({ state: "ready", days: week });
 }

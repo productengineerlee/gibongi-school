@@ -3,7 +3,7 @@ import { OxGateNotice } from "@/components/ox/OxChrome";
 import { OxGame } from "@/components/ox/OxGame";
 import { callName } from "@/lib/tutor/children";
 import { getChild, getParent } from "@/lib/tutor/server";
-import { loadBalance, loadSettings } from "@/lib/ox/store";
+import { loadSettings, recentRecords } from "@/lib/ox/store";
 
 /** O,X 퀴즈 놀이. 문제 고르기·채점·점수는 서버(app/ox/actions.ts)가 한다. */
 export default async function OxPlayPage({ params }: { params: Promise<{ child: string }> }) {
@@ -14,6 +14,5 @@ export default async function OxPlayPage({ params }: { params: Promise<{ child: 
   if (!child) notFound();
   const { tableMissing } = await loadSettings(gate);
   if (tableMissing) return <OxGateNotice reason="table_missing" redirect={`/ox/${childId}`} />;
-  const { balance } = await loadBalance(gate, child.id);
-  return <OxGame childId={child.id} name={callName(child.nickname)} initialBalance={balance} />;
+  return <OxGame childId={child.id} name={callName(child.nickname)} initialRecords={await recentRecords(gate, child.id, 10)} />;
 }
