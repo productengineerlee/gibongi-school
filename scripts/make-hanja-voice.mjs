@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:
 import { join } from "node:path";
 import { CHEERS } from "../lib/hanja/cheers.ts";
 
-const VOICE = "ko-KR-SeoHyeonNeural";
+const VOICE = "ko-KR-SunHi:DragonHDLatestNeural";
 const RATE = "+0%";
 const DIR = "public/hanja/voice";
 
