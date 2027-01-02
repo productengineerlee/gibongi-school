@@ -126,7 +126,7 @@ export const subjects: Subject[] = [
     name: "O,X퀴즈",
     tagline: "맞다·틀리다·세모! 답을 고르고 이유를 말하며 생각하는 힘을 키우고, 날짜별 점수를 남긴다.",
     courses: [
-      { slug: "challenge", title: "O,X 퀴즈 도전", description: "10·20·30문제 도전, 이유 말하기, 날짜별 점수 기록.", placeholder: false, chapters: [] },
+      { slug: "challenge", title: "O,X 퀴즈 도전", description: "3·5·10문제 도전, 이유 말하기, 날짜별 점수 기록.", placeholder: false, chapters: [] },
     ],
   },
   {

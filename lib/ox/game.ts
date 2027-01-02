@@ -7,7 +7,7 @@
 /** 아이가 누르는 답. T = 세모(△) */
 export type OxChoice = "O" | "X" | "T";
 
-export const OX_SIZES: readonly number[] = [10, 20, 30];
+export const OX_SIZES: readonly number[] = [3, 5, 10];
 
 /** 끝낸 도전 하나의 기록. day는 한국 시간 날짜 글자 (예: 1월 2일 (토)) */
 export type OxRecord = { id: string; day: string; total: number; correct: number; score: number };

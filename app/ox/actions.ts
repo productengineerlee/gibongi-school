@@ -53,7 +53,7 @@ export async function startOxRound(childId: string, size: number, retryOf?: stri
     if (!ids.length) return fail("틀린 문제가 없어요.");
     mode = "retry";
   } else {
-    if (!OX_SIZES.includes(size)) return fail("10, 20, 30문제 중에서 골라 주세요.");
+    if (!OX_SIZES.includes(size)) return fail("3, 5, 10문제 중에서 골라 주세요.");
     ids = pickQuestions(questionPool(settings.showSensitive), await loadHistory(gate, child.id), size);
   }
 
