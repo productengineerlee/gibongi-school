@@ -72,16 +72,16 @@ export function ChildOverview({ data }: { data: Overview }) {
                 </p>
               )}
               {learn.korean.bases > 0 && <p className={SOFT}>한글 기초는 {learn.korean.bases}/{learn.korean.basesTotal}차시를 해 봤어요.</p>}
-              {learn.korean.lines.length > 0 && (
-                <More label={`한 줄 쓰기 ${learn.korean.lines.length}편 보기`}>
-                  {learn.korean.lines.slice(0, 30).map((l) => (
+              {([["한 줄 쓰기", learn.korean.lines], ["문단 쓰기", learn.korean.paras]] as const).map(([name, list]) => list.length > 0 && (
+                <More key={name} label={`${name} ${list.length}편 보기`}>
+                  {list.slice(0, 30).map((l) => (
                     <div key={l.day} className="break-keep break-words">
                       <p className={SOFT}>{dayLabel(l.day)} · {l.ask}</p>
                       <p className="font-semibold text-[var(--ink)]">{l.text || "📒 공책에 썼어요"}</p>
                     </div>
                   ))}
                 </More>
-              )}
+              ))}
               {learn.korean.g34.met > 0 && <Bar label="3·4학년 낱말" done={learn.korean.g34.met} total={learn.korean.g34.total} />}
               {learn.korean.g34.reads > 0 && <Bar label="3·4학년 글" done={learn.korean.g34.reads} total={learn.korean.g34.readsTotal} />}
               {learn.korean.g34.sents > 0 && <Bar label="3·4학년 문장 공부" done={learn.korean.g34.sents} total={learn.korean.g34.sentsTotal} />}

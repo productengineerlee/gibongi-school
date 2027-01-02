@@ -7,16 +7,17 @@ import { SENTENCES_34 } from "@/content/korean/sentences34";
 import { plain34, UNITS_34, WORDS_34 } from "@/content/korean/words34";
 import { dayNumber } from "@/lib/day";
 import { studyQuery } from "@/lib/hanja/sets";
-import { nextStudy34, planDay34, studyName34 } from "@/lib/korean/plan34";
+import { nextStudy34, paragraphs34, planDay34, studyName34 } from "@/lib/korean/plan34";
 import { useKorean } from "@/lib/korean/progress";
 import { sayKorean } from "@/lib/korean/voice";
 import { MASTERED } from "@/lib/review";
 
-/** 3·4학년 홈: 오늘의 공부, 글 모음, 문장 공부, 묶음별 낱말장 */
+/** 3·4학년 홈: 오늘의 공부, 글 모음, 문장 공부, 문단 쓰기, 묶음별 낱말장 */
 export function Home34() {
   const s = useKorean().g34;
   const p = planDay34(s, dayNumber());
   const study = nextStudy34(s, dayNumber());
+  const paras = paragraphs34(s.paras);
   const states = Object.values(s.words);
   const todo = [p.review.length && `복습 ${p.review.length}개`, p.fresh.length && `새 낱말 ${p.fresh.length}개`, study && studyName34(study)].filter(Boolean).join(" · ");
 
@@ -75,6 +76,17 @@ export function Home34() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className={`flex flex-col gap-3 ${CARD}`}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl font-bold text-[var(--ink)]">문단 쓰기</h2>
+          <span className="text-sm text-[var(--ink-soft)]">
+            모은 글 <b className="text-[var(--ink)]">{paras.length}</b>
+          </span>
+        </div>
+        {paras[0] && <p className="break-keep break-words rounded-2xl bg-[var(--surface-soft)] px-4 py-3 text-lg font-semibold text-[var(--ink)]">{paras[0].parts.join(" ").trim() || "📒 공책에 썼어요"}</p>}
+        <Link href="/korean/write34" className={`text-center ${SUB_BUTTON}`}>{paras[0]?.day === dayNumber() ? "📒 내 글 모음 보기" : "✍️ 세 문장으로 문단 쓰기"}</Link>
       </section>
 
       <section className={`flex flex-col gap-4 ${CARD}`}>

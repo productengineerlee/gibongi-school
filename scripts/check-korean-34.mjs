@@ -15,7 +15,7 @@ registerHooks({
 });
 const { plain34, UNITS_34, WORDS_34 } = await import("../content/korean/words34.ts");
 const { SENTENCES_34 } = await import("../content/korean/sentences34.ts");
-const { makeQuestion34, mateOf, nextStudy34, NEW_PER_DAY_34, planDay34, redoWords34, reviewKind34 } = await import("../lib/korean/plan34.ts");
+const { makeQuestion34, mateOf, nextStudy34, topicOrder34, NEW_PER_DAY_34, planDay34, redoWords34, reviewKind34 } = await import("../lib/korean/plan34.ts");
 const { READINGS_34 } = await import("../content/korean/readings34.ts");
 const { REVIEW_MAX } = await import("../lib/korean/plan.ts");
 const { afterFirst, afterReview, MASTERED } = await import("../lib/review.ts");
@@ -87,16 +87,21 @@ for (const w of WORDS_34) for (const kind of ["guess", "use"]) {
 // 3. 날짜 흐름: 날마다 하면 첫날 새 낱말 4개, 다음 날 그 낱말의 복습이 나온다
 const studyId = (s, day) => {
   const x = nextStudy34(s, day);
-  return x && (x.kind === "read" ? `read ${x.reading.id}` : `sent ${x.lesson.no}`);
+  return x && (x.kind === "read" ? `read ${x.reading.id}` : x.kind === "sent" ? `sent ${x.lesson.no}` : "write");
 };
 function doStudy(s, day) {
   const [kind, id] = studyId(s, day).split(" ");
+  if (kind === "write") {
+    // 쓰지 않고 쉰 날(0)도 차례가 넘어가야 한다
+    s.paras[day] = [topicOrder34(s.paras)[0].no, day % 3 ? 1 : 0, ...(day % 3 ? ["가.", "나.", "다."] : ["", "", ""])];
+    return [`kor/para34/${day}`, s.paras[day]];
+  }
   const v = kind === "read" ? [day, 4] : [day, 7];
   s[kind === "read" ? "reads" : "sents"][id] = v;
   return [`kor/${kind}34/${id}`, v];
 }
 function run(right, days) {
-  const s = { words: {}, reads: {}, sents: {}, today: null };
+  const s = { words: {}, reads: {}, sents: {}, paras: {}, today: null };
   const log = [];
   for (let day = 20000; day < 20000 + days; day++) {
     const p = planDay34(s, day);
@@ -107,9 +112,9 @@ function run(right, days) {
       s.words[w.id] = afterReview(s.words[w.id], right(), day);
     }
     for (const w of p.fresh) s.words[w.id] = afterFirst(false, right(), day);
-    // 글과 문장 공부가 하루씩 번갈아 나오고, 다 하면 처음 것부터 다시 나온다
+    // 글 → 문장 공부 → 글 → 쓰기로 돌아가고, 다 하면 처음 것부터 다시 나온다
     const n = day - 20000;
-    const want = n % 2 ? `sent ${(((n - 1) / 2) % SENTENCES_34.length) + 1}` : `read ${((n / 2) % READINGS_34.length) + 1}`;
+    const want = n % 4 === 3 ? "write" : n % 4 === 1 ? `sent ${(((n - 1) / 4) % SENTENCES_34.length) + 1}` : `read ${((n / 2) % READINGS_34.length) + 1}`;
     must(studyId(s, day) === want, `${day}: 오늘의 공부가 달라요: ${studyId(s, day)} (${want})`);
     const [item, v] = doStudy(s, day);
     must(validItem(item, v) && nextStudy34(s, day) === null, `${day}: ${item} 기록이 달라요`);
@@ -133,7 +138,8 @@ for (const p of good.log) for (const w of p.fresh) if (["3", "6", "10"].includes
 }
 run(() => false, 40);
 // 문장 공부가 생기기 전부터 글을 읽어 온 아이와, 홈에서 골라 한 날
-const st = (reads, sents = {}) => ({ words: {}, reads, sents, today: null });
+const st = (reads, sents = {}, paras = {}) => ({ words: {}, reads, sents, paras, today: null });
+const para = [1, 1, "가.", "나.", "다."];
 const five = Object.fromEntries([1, 2, 3, 4, 5].map((id) => [id, [20000 + id, 4]]));
 for (const [why, s, day, want] of [
   ["처음 온 아이", st({}), 20000, "read 1"],
@@ -142,7 +148,11 @@ for (const [why, s, day, want] of [
   ["그다음 날은 글", st(five, { 1: [20006, 7] }), 20007, "read 6"],
   ["하루 쉬어도 차례는 그대로", st(five, { 1: [20006, 7] }), 20030, "read 6"],
   ["홈에서 3차시를 골라 한 날", st(five, { 3: [20006, 2] }), 20006, null],
-  ["골라 한 차시는 건너뛴다", st({ 1: [20008, 4] }, { 1: [20006, 7], 2: [20007, 7], 3: [20005, 7] }), 20009, "sent 4"],
+  ["쓴 지 더 오래됐으면 쓰기", st({ 1: [20008, 4] }, { 1: [20006, 7], 2: [20007, 7], 3: [20005, 7] }, { 20004: para }), 20009, "write"],
+  ["쓰기 다음다음은 안 한 문장 공부", st({ 1: [20008, 4] }, { 1: [20005, 7], 2: [20006, 7], 3: [20004, 7] }, { 20007: para }), 20009, "sent 4"],
+  ["문장 공부만 해 온 아이는 글 다음에 쓰기", st({ 1: [20007, 4] }, { 1: [20006, 7] }), 20008, "write"],
+  ["오늘 홈에서 문단을 쓴 아이", st({ 1: [20007, 4] }, { 1: [20006, 7] }, { 20008: para }), 20008, null],
+  ["오늘은 쉰 아이", st({ 1: [20007, 4] }, { 1: [20006, 7] }, { 20008: [1, 0, "", "", ""] }), 20009, "read 2"],
   ["같은 날 둘 다 했으면 다음은 글", st({ 1: [20006, 4] }, { 1: [20006, 7] }), 20007, "read 2"],
 ]) must(studyId(s, day) === want, `${why}: ${studyId(s, day)} (${want})`);
 const lastNew = good.log.findLastIndex((p) => p.fresh.length) + 1;

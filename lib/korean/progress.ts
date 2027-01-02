@@ -9,7 +9,7 @@ import { childItems, putItems, subscribeLearn } from "@/lib/learn/local";
 import { afterFirst, afterReview, type WordState } from "@/lib/review";
 import { KOREAN_KEY, readKoreanGuest } from "./local";
 import type { CheckResult } from "./check";
-import { todayOf34, type State34 } from "./plan34";
+import { todayOf34, type ParaState, type Paragraph34, type State34 } from "./plan34";
 import { todayOf, type Band, type BaseState, type KoreanState, type ReadState, type StartState, type TodayState, type WriteState } from "./plan";
 
 /** 초등국어 진도: 아이를 골랐으면 계정과 연동되는 곳(lib/learn)에, 아니면 이 기기에만 저장한다. */
@@ -24,7 +24,7 @@ function read(): string {
 export type KoreanRecord = KoreanState & { band: Band; g34: State34 };
 
 function parse(raw: string): KoreanRecord {
-  const s: KoreanRecord = { band: 1, g34: { words: {}, reads: {}, sents: {}, today: null }, words: {}, reads: {}, base: {}, writes: {}, start: null, today: null };
+  const s: KoreanRecord = { band: 1, g34: { words: {}, reads: {}, sents: {}, paras: {}, today: null }, words: {}, reads: {}, base: {}, writes: {}, start: null, today: null };
   for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, unknown>)) {
     if (!validItem(`kor/${k}`, v)) continue;
     if (k === "today") s.today = v as TodayState;
@@ -32,6 +32,7 @@ function parse(raw: string): KoreanRecord {
     else if (k === "today34") s.g34.today = v as TodayState;
     else if (k.startsWith("read34/")) s.g34.reads[k.slice("read34/".length)] = v as ReadState;
     else if (k.startsWith("sent34/")) s.g34.sents[k.slice("sent34/".length)] = v as ReadState;
+    else if (k.startsWith("para34/")) s.g34.paras[k.slice("para34/".length)] = v as ParaState;
     else if (k.startsWith("word34/")) s.g34.words[k.slice("word34/".length)] = v as WordState;
     else if (k === "start") s.start = v as StartState;
     else if (k.startsWith("base/")) s.base[k.slice("base/".length)] = v as BaseState;
@@ -138,6 +139,16 @@ export function saveReading34(id: number, score: number) {
 /** 3·4학년 문장 공부 한 차시를 마친 기록. 점수는 가장 잘한 것을 남긴다. */
 export function saveSentence34(no: number, score: number) {
   write({ [`sent34/${no}`]: [dayNumber(), Math.max(score, readKorean().g34.sents[no]?.[1] ?? 0)] });
+}
+
+/** 문단 쓰기. parts가 null이면 공책에 쓴 날로 남긴다 */
+export function savePara34(day: number, topic: number, parts: Paragraph34["parts"] | null) {
+  write({ [`para34/${day}`]: [topic, parts ? 1 : 2, ...(parts ?? ["", "", ""])] });
+}
+
+/** 문단을 지우거나, 오늘은 쓰지 않고 쉰다. 차례가 넘어가게 그날 한 것으로 남는다 */
+export function erasePara34(day: number, topic: number) {
+  write({ [`para34/${day}`]: [topic, 0, "", "", ""] });
 }
 
 export function saveDone34() {
