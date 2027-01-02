@@ -1,11 +1,14 @@
 import { READINGS_34, type Reading34 } from "@/content/korean/readings34";
 import { SENTENCES_34, type SentenceLesson34 } from "@/content/korean/sentences34";
 import { UNITS_34, WORDS_34, type Word34 } from "@/content/korean/words34";
+import { WRITE_TOPICS_34, type WriteTopic34 } from "@/content/korean/writing34";
 import { GAPS, MASTERED, shuffle, type WordState } from "@/lib/review";
 import { REVIEW_MAX, type ReadState, type TodayState } from "./plan";
 
 /** 초등국어 3·4학년 낱말 규칙. 1·2학년과 기록이 섞이지 않게 따로 둔다. 화면 없이 검사할 수 있게 순수 함수로 둔다. */
-export type State34 = { words: Record<string, WordState>; reads: Record<string, ReadState>; sents: Record<string, ReadState>; today: TodayState | null };
+/** 문단 쓰기. 쓴 날마다 하나. how: 0 지웠거나 그날은 쉼, 1 화면에 씀, 2 공책에 씀 */
+export type ParaState = [topic: number, how: number, main: string, first: string, second: string];
+export type State34 = { words: Record<string, WordState>; reads: Record<string, ReadState>; sents: Record<string, ReadState>; paras: Record<string, ParaState>; today: TodayState | null };
 
 /** 짝이 되는 낱말(반대말, 글자만 같은 낱말 등)이 같은 날 나오게 짝수로 둔다 */
 export const NEW_PER_DAY_34 = 4;
@@ -39,7 +42,7 @@ export function redoWords34(s: State34, day: number): Word34[] {
 }
 
 /** 낱말 다음에 하는 ‘오늘의 공부 하나’ */
-export type Study34 = { kind: "read"; reading: Reading34 } | { kind: "sent"; lesson: SentenceLesson34 };
+export type Study34 = { kind: "read"; reading: Reading34 } | { kind: "sent"; lesson: SentenceLesson34 } | { kind: "write" };
 
 /** 안 한 것부터 차례로, 다 했으면 가장 오래전에 한 것 */
 const oldest = <T>(xs: T[], dayOf: (x: T) => number | undefined): T => xs.reduce((a, b) => ((dayOf(b) ?? -1) < (dayOf(a) ?? -1) ? b : a));
@@ -47,19 +50,37 @@ const lastDay = (states: Record<string, ReadState>) => Math.max(-1, ...Object.va
 
 /**
  * 오늘의 공부 하나: 글을 읽은 다음 날은 글이 아닌 공부, 그다음 날은 다시 글. 따로 세지 않고 남은 기록의 날짜로 정한다.
- * 쓰기(8차)는 others에 더하면 글 → 문장 → 글 → 쓰기로 돌아간다 (글이 아닌 공부 가운데 가장 오래전에 한 것이 나온다).
+ * 글이 아닌 공부 가운데 가장 오래전에 한 것이 나와서 글 → 문장 → 글 → 쓰기로 돌아간다.
  * 오늘 이미 하나를 했으면(홈에서 골라 한 것도) null.
  */
 export function nextStudy34(s: State34, day: number): Study34 | null {
   const read = lastDay(s.reads);
-  const others: { last: number; study: () => Study34 }[] = [{ last: lastDay(s.sents), study: () => ({ kind: "sent", lesson: oldest(SENTENCES_34, (l) => s.sents[l.no]?.[0]) }) }];
+  const others: { last: number; study: () => Study34 }[] = [
+    { last: lastDay(s.sents), study: () => ({ kind: "sent", lesson: oldest(SENTENCES_34, (l) => s.sents[l.no]?.[0]) }) },
+    // 쓰지 않고 쉰 날도 한 번으로 친다. 아니면 쉬는 아이에게 글 읽기가 다시 나오지 않는다.
+    { last: Math.max(-1, ...Object.keys(s.paras).map(Number)), study: () => ({ kind: "write" }) },
+  ];
   const other = Math.max(...others.map((o) => o.last));
   if (read === day || other === day) return null;
   if (read > other) return oldest(others, (o) => o.last).study();
   return { kind: "read", reading: oldest(READINGS_34, (r) => s.reads[r.id]?.[0]) };
 }
 /** 화면에 쓰는 이름. 글 ‘그림자’, 문장 공부 ‘누가 어찌하다’ */
-export const studyName34 = (x: Study34) => (x.kind === "read" ? `글 ‘${x.reading.title}’` : `문장 공부 ‘${x.lesson.title}’`);
+export const studyName34 = (x: Study34) => (x.kind === "read" ? `글 ‘${x.reading.title}’` : x.kind === "sent" ? `문장 공부 ‘${x.lesson.title}’` : "문단 쓰기");
+
+export type Paragraph34 = { day: number; no: number; parts: [string, string, string] };
+/** 모은 문단. 새로 쓴 것부터. 공책에 쓴 날은 parts가 비어 있다 */
+export const paragraphs34 = (paras: State34["paras"]): Paragraph34[] =>
+  Object.entries(paras)
+    .filter(([, p]) => p[1] > 0)
+    .map(([day, [no, , ...parts]]) => ({ day: Number(day), no, parts }))
+    .sort((a, b) => b.day - a.day);
+
+/** 글감 차례: 안 쓴 것부터, 다 썼으면 가장 오래전에 쓴 것부터 */
+export function topicOrder34(paras: State34["paras"]): WriteTopic34[] {
+  const last = new Map(paragraphs34(paras).reverse().map((p) => [p.no, p.day]));
+  return [...WRITE_TOPICS_34].sort((a, b) => (last.get(a.no) ?? 0) - (last.get(b.no) ?? 0));
+}
 
 /** guess 문장에서 뜻 고르기, use 다른 문장에 넣기 (글자만 같은 낱말은 다른 문장에서 뜻 고르기) */
 export type Kind34 = "guess" | "use";
