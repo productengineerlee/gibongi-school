@@ -7,7 +7,8 @@ import { validItem } from "@/lib/learn/items";
 import { childItems, putItems, subscribeLearn } from "@/lib/learn/local";
 import { afterFirst, afterReview, type WordState } from "@/lib/review";
 import { KOREAN_KEY, readKoreanGuest } from "./local";
-import { todayOf, type KoreanState, type ReadState, type TodayState } from "./plan";
+import type { CheckResult } from "./check";
+import { todayOf, type BaseState, type KoreanState, type ReadState, type StartState, type TodayState } from "./plan";
 
 /** 초등국어 진도: 아이를 골랐으면 계정과 연동되는 곳(lib/learn)에, 아니면 이 기기에만 저장한다. */
 const EVENT = "korean-progress";
@@ -18,10 +19,12 @@ function read(): string {
 }
 
 function parse(raw: string): KoreanState {
-  const s: KoreanState = { words: {}, reads: {}, today: null };
+  const s: KoreanState = { words: {}, reads: {}, base: {}, start: null, today: null };
   for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, unknown>)) {
     if (!validItem(`kor/${k}`, v)) continue;
     if (k === "today") s.today = v as TodayState;
+    else if (k === "start") s.start = v as StartState;
+    else if (k.startsWith("base/")) s.base[k.slice("base/".length)] = v as BaseState;
     else if (k.startsWith("read/")) s.reads[k.slice("read/".length)] = v as ReadState;
     else s.words[k.slice("word/".length)] = v as WordState;
   }
@@ -74,6 +77,17 @@ export function saveFirst(word: KoreanWord, ok: boolean) {
 /** 글을 다 읽고 문제를 푼 기록. 점수는 가장 잘한 것을 남긴다. */
 export function saveReading(id: number, score: number) {
   write({ [`read/${id}`]: [dayNumber(), Math.max(score, readKorean().reads[id]?.[1] ?? 0)] });
+}
+
+/** 한글 기초 한 차시를 마친 기록. 점수는 가장 잘한 것을 남긴다. */
+export function saveBase(no: number, score: number) {
+  const old = readKorean().base[no];
+  write({ [`base/${no}`]: [dayNumber(), Math.max(score, old?.[1] ?? 0), Math.min((old?.[2] ?? 0) + 1, 99)] });
+}
+
+/** 시작 단계를 찾은 기록. 배운 낱말과 읽은 글은 그대로 둔다. */
+export function saveStart({ base, step }: CheckResult) {
+  write({ start: [dayNumber(), base, step] });
 }
 
 export function saveDone() {

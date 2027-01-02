@@ -1,3 +1,4 @@
+import { BASE_LESSONS, type BaseLesson } from "@/content/korean/base";
 import { READINGS, type Reading } from "@/content/korean/readings";
 import { KOREAN_WORDS, plainSentence, type KoreanWord } from "@/content/korean/words";
 import { GAPS, MASTERED, shuffle, type WordState } from "@/lib/review";
@@ -8,7 +9,11 @@ import { GAPS, MASTERED, shuffle, type WordState } from "@/lib/review";
 export type TodayState = [day: number, taught: number, done: number];
 /** [마지막으로 읽은 날, 한 번에 맞힌 문제 수] */
 export type ReadState = [day: number, score: number];
-export type KoreanState = { words: Record<string, WordState>; reads: Record<string, ReadState>; today: TodayState | null };
+/** [마지막으로 한 날, 한 번에 맞힌 문제 수(가장 잘한 것), 해 본 횟수] */
+export type BaseState = [day: number, best: number, tries: number];
+/** 시작 단계 찾기 결과. [찾은 날, 한글 기초를 시작할 차시(0이면 필요 없음), 낱말을 시작할 단계] */
+export type StartState = [day: number, base: number, step: number];
+export type KoreanState = { words: Record<string, WordState>; reads: Record<string, ReadState>; base: Record<string, BaseState>; start: StartState | null; today: TodayState | null };
 
 export const NEW_PER_DAY = 5;
 /** 하루에 복습하는 낱말. 이보다 많이 밀린 날은 새 낱말을 쉰다 */
@@ -26,7 +31,32 @@ export const aroundBlank = (w: KoreanWord): [before: string, after: string] => [
 /** 오늘 기록. 날짜가 바뀌었으면 새로 시작한다 */
 export const todayOf = (s: KoreanState, day: number): TodayState => (s.today && s.today[0] === day ? s.today : [day, 0, 0]);
 
-export type DayPlan = { done: boolean; started: boolean; review: KoreanWord[]; fresh: KoreanWord[]; backlog: boolean };
+/** 한글 기초 한 차시의 문제 수: 듣고 고르기, 글자 만들기, 낱말 읽기 */
+export const baseTotal = (l: BaseLesson) => l.items.length * 2 + l.reads.length;
+/** 이만큼 한 번에 맞히면 다음 차시로 간다 */
+const BASE_PASS = 0.7;
+/** 잘 안되어도 이만큼 해 보면 다음 차시로 간다 */
+const BASE_TRIES = 3;
+export const basePassed = (s: KoreanState, l: BaseLesson) => {
+  const b = s.base[l.no];
+  return !!b && (b[1] >= baseTotal(l) * BASE_PASS || b[2] >= BASE_TRIES);
+};
+/** 이어서 배울 한글 기초 차시. 기초가 필요 없거나 다 배웠으면 null */
+export function nextBase(s: KoreanState): BaseLesson | null {
+  const from = s.start?.[1] ?? 0;
+  return (from && BASE_LESSONS.find((l) => l.no >= from && !basePassed(s, l))) || null;
+}
+/** 오늘 한 한글 기초 차시 (여럿이면 마지막) */
+export const todayBase = (s: KoreanState, day: number): BaseLesson | null => BASE_LESSONS.findLast((l) => s.base[l.no]?.[0] === day) ?? null;
+
+/** 새로 배울 차례: 시작 단계부터 끝까지, 그다음 건너뛴 앞 단계 */
+function wordOrder(s: KoreanState): KoreanWord[] {
+  const from = s.start?.[2] ?? 1;
+  return [...KOREAN_WORDS.filter((w) => stepOf(w) >= from), ...KOREAN_WORDS.filter((w) => stepOf(w) < from)];
+}
+
+/** base: 오늘 배울 한글 기초. 있으면 새 낱말, 받아쓰기, 짧은 글은 쉰다 */
+export type DayPlan = { base: BaseLesson | null; done: boolean; started: boolean; review: KoreanWord[]; fresh: KoreanWord[]; backlog: boolean };
 
 /** 10단계는 헷갈리는 두 낱말이 짝이다 (1·2, 3·4, …) */
 const startsPair = (w: KoreanWord) => stepOf(w) === 10 && Number(w.id.split("-")[1]) % 2 === 1;
@@ -38,10 +68,11 @@ export function planDay(s: KoreanState, day: number): DayPlan {
     return st && st[0] < MASTERED && st[1] <= day;
   }).sort((a, b) => s.words[a.id][1] - s.words[b.id][1]);
   const backlog = due.length > REVIEW_MAX;
-  const fresh = backlog ? [] : KOREAN_WORDS.filter((w) => !s.words[w.id]).slice(0, Math.max(0, NEW_PER_DAY - taught));
+  const base = nextBase(s);
+  const fresh = backlog || base ? [] : wordOrder(s).filter((w) => !s.words[w.id]).slice(0, Math.max(0, NEW_PER_DAY - taught));
   // 짝의 앞 낱말만 배우고 끝나지 않게, 마지막이 짝의 앞이면 다음 날 둘을 함께 배운다.
   if (fresh.length > 1 && startsPair(fresh[fresh.length - 1])) fresh.pop();
-  return { done: done === 1, started: taught > 0, review: due.slice(0, REVIEW_MAX), fresh, backlog };
+  return { base, done: done === 1, started: taught > 0, review: due.slice(0, REVIEW_MAX), fresh, backlog };
 }
 
 /** 받아쓸 낱말: 오늘 배운 것 → 복습한 것 → 전에 배운 것(날마다 돌아가며) */

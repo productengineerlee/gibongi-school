@@ -8,21 +8,23 @@ import type { KoreanWord } from "@/content/korean/words";
 import { markAttend } from "@/lib/attend/store";
 import { dayNumber } from "@/lib/day";
 import type { Reading } from "@/content/korean/readings";
-import { DICTATION, dictationWords, nextReading, planDay, redoWords, reviewKind, type DayPlan } from "@/lib/korean/plan";
+import { DICTATION, dictationWords, nextReading, planDay, redoWords, reviewKind, todayBase, type DayPlan } from "@/lib/korean/plan";
 import { readKorean, saveDone, saveFirst, saveReview, useKorean } from "@/lib/korean/progress";
 import { preloadKorean, sayWordAndSentence, stopKorean } from "@/lib/korean/voice";
 import { useSyncStatus } from "@/lib/learn/sync";
 import { shuffle } from "@/lib/review";
+import { BaseLessonView } from "./BaseLessonView";
 import { ReadingView } from "./ReadingView";
 import { Dictation, WordCards, WordQuiz, type QuizItem } from "./KoreanCards";
 
-type Step = "start" | "review" | "cards" | "spell" | "dictation" | "read" | "redo" | "end";
+type Step = "start" | "review" | "base" | "cards" | "spell" | "dictation" | "read" | "redo" | "end";
 
 /** 계정 기록을 기다리는 최대 시간. 인터넷이 느려도 시작할 수 있게 한다. */
 const SYNC_WAIT_MS = 4000;
 
 /**
  * 오늘의 공부: 복습 → 새 낱말 카드 → 글자 맞추기 → 받아쓰기 → 짧은 글 한 편 → 출석 도장.
+ * 한글 기초를 배우는 아이는 복습 → 한글 기초 한 차시 → 출석 도장.
  * 다시 하기: 마친 날에 오늘 낱말로 글자 맞추기와 받아쓰기를 연습한다. 진도는 바뀌지 않는다.
  * 답할 때마다 저장되어 중간에 멈춰도 이어진다.
  */
@@ -73,7 +75,8 @@ export function KoreanSession() {
     else toReading();
   };
   const toNew = (p: DayPlan) => {
-    if (p.fresh.length) go("cards");
+    if (p.base) go("base");
+    else if (p.fresh.length) go("cards");
     else toDictation([], p.review);
   };
   const begin = () => {
@@ -90,6 +93,7 @@ export function KoreanSession() {
   const beginRedo = () => {
     const s = readKorean();
     const words = redoWords(s, dayNumber());
+    if (!words.length) return;
     setPlan(planDay(s, dayNumber()));
     setRedo(words);
     setRedoCount(redoCount + 1);
@@ -100,13 +104,15 @@ export function KoreanSession() {
   if (step === "start") {
     const p = planDay(state, dayNumber());
     const story = nextReading(state, dayNumber());
+    const base = todayBase(state, dayNumber());
     if (p.done) {
       return (
         <div className="flex flex-col gap-4">
           <div className={`flex flex-col items-center gap-4 text-center ${CARD}`}>
             <span className="text-6xl" aria-hidden="true">🌙</span>
             <p className="text-lg font-bold text-[var(--ink)]">오늘의 공부를 다 했어요!</p>
-            <button type="button" onClick={beginRedo} className={MAIN_BUTTON}>🔄 오늘 배운 것 다시 하기</button>
+            {redoWords(state, dayNumber()).length > 0 && <button type="button" onClick={beginRedo} className={MAIN_BUTTON}>🔄 오늘 배운 것 다시 하기</button>}
+            {base && <Link href={`/korean/base/${base.no}`} className={SUB_BUTTON}>🔤 한글 기초 {base.no} 다시 하기</Link>}
             <Link href="/korean" className={SUB_BUTTON}>국어 홈으로</Link>
           </div>
           <AttendNudge />
@@ -119,9 +125,10 @@ export function KoreanSession() {
         <ul className="flex flex-col gap-2 text-[17px] text-[var(--ink)]">
           {p.review.length > 0 && <li>🔁 복습할 낱말 {p.review.length}개</li>}
           {p.fresh.length > 0 && <li>✨ 새 낱말 {p.fresh.length}개</li>}
-          {p.backlog && <li className="text-[15px] text-[var(--ink-soft)]">복습할 낱말이 많아서 오늘은 새 낱말을 쉬어요.</li>}
-          <li>✏️ 받아쓰기 {DICTATION}문장</li>
-          {story && <li>📖 짧은 글 ‘{story.title}’</li>}
+          {p.backlog && !p.base && <li className="text-[15px] text-[var(--ink-soft)]">복습할 낱말이 많아서 오늘은 새 낱말을 쉬어요.</li>}
+          {p.base && <li className="break-keep">🔤 한글 기초 {p.base.no} · {p.base.title}</li>}
+          {!p.base && <li>✏️ 받아쓰기 {DICTATION}문장</li>}
+          {!p.base && story && <li>📖 짧은 글 ‘{story.title}’</li>}
         </ul>
         <p className="text-sm text-[var(--ink-soft)]">🔊 소리가 나와요. 소리를 켜 주세요.</p>
         <button type="button" disabled={loading} onClick={begin} className={MAIN_BUTTON}>
@@ -133,6 +140,7 @@ export function KoreanSession() {
 
   if (!plan) return null;
   if (step === "review") return <WordQuiz key="review" title="복습" items={items} onFirst={saveReview} onDone={() => toNew(plan)} />;
+  if (step === "base" && plan.base) return <BaseLessonView lesson={plan.base} onDone={finish} />;
   if (step === "cards") {
     return (
       <WordCards
@@ -157,7 +165,7 @@ export function KoreanSession() {
         <span className="text-6xl" aria-hidden="true">🏆</span>
         <p className="font-display text-2xl font-bold text-[var(--ink)]">{redo ? "다시 하기 끝!" : "오늘의 공부 끝!"}</p>
         <p className="break-keep text-[var(--ink-soft)]">
-          {(redo ? [`낱말 ${redo.length}개를 한 번 더 연습했어요`] : [plan.review.length && `복습 ${plan.review.length}개`, plan.fresh.length && `새 낱말 ${plan.fresh.length}개`, `받아쓰기 ${dictation.length}문장`, reading && `글 ‘${reading.title}’`]).filter(Boolean).join(" · ")}
+          {(redo ? [`낱말 ${redo.length}개를 한 번 더 연습했어요`] : [plan.review.length && `복습 ${plan.review.length}개`, plan.base && `한글 기초 ${plan.base.no}`, plan.fresh.length && `새 낱말 ${plan.fresh.length}개`, dictation.length && `받아쓰기 ${dictation.length}문장`, reading && `글 ‘${reading.title}’`]).filter(Boolean).join(" · ")}
         </p>
       </div>
       <AttendNudge />
@@ -170,7 +178,8 @@ export function KoreanSession() {
           ))}
         </div>
       )}
-      <button type="button" onClick={beginRedo} className={SUB_BUTTON}>🔄 오늘 배운 것 다시 하기</button>
+      {redoWords(state, dayNumber()).length > 0 && <button type="button" onClick={beginRedo} className={SUB_BUTTON}>🔄 오늘 배운 것 다시 하기</button>}
+      {plan.base && !redo && <Link href={`/korean/base/${plan.base.no}`} className={`text-center ${SUB_BUTTON}`}>🔤 한글 기초 {plan.base.no} 다시 하기</Link>}
       <Link href="/korean" className={`text-center ${MAIN_BUTTON}`}>국어 홈으로</Link>
     </div>
   );

@@ -1,5 +1,5 @@
 /**
- * 초등국어 낱말·받아쓰기 문장(content/korean/words.ts)과 짧은 글·문제(content/korean/readings.ts)를 음성 파일로 만든다.
+ * 초등국어 낱말·받아쓰기 문장(content/korean/words.ts), 짧은 글·문제(readings.ts), 한글 기초(base.ts)를 음성 파일로 만든다.
  *   node scripts/make-korean-voice.mjs   → public/korean/voice/*.mp3 와 lib/korean/voiceFiles.ts
  *
  * 글을 고치면 다시 실행한다. 이미 있는 파일은 다시 만들지 않고, 안 쓰는 파일은 지운다.
@@ -8,6 +8,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { BASE_LESSONS, clueText } from "../content/korean/base.ts";
 import { READINGS } from "../content/korean/readings.ts";
 import { KOREAN_WORDS, plainSentence } from "../content/korean/words.ts";
 
@@ -70,8 +71,9 @@ mkdirSync("lib/korean", { recursive: true });
 const made = [];
 let fresh = 0;
 const words = KOREAN_WORDS.flatMap((w) => [w.word, plainSentence(w)]);
+const base = BASE_LESSONS.flatMap((l) => [...l.items.map(clueText), ...l.reads.map((r) => r.word)]);
 const readings = READINGS.flatMap((r) => [...r.sentences, ...r.questions.map((q) => q.ask)]);
-for (const text of new Set([...words, ...readings])) {
+for (const text of new Set([...words, ...readings, ...base])) {
   const body = ssml(text);
   const file = `${createHash("sha1").update(body).digest("hex").slice(0, 10)}.mp3`;
   made.push([text, file]);

@@ -66,6 +66,12 @@ export function ChildOverview({ data }: { data: Overview }) {
         {learn && (
           <>
             <Card title="초등국어" value={`배운 낱말 ${learn.korean.met}/${learn.korean.total}`}>
+              {learn.korean.start && (
+                <p className={SOFT}>
+                  시작 단계 찾기 결과: {learn.korean.start.base ? `한글 기초 ${learn.korean.start.base}차시부터` : `낱말 ${learn.korean.start.step}단계부터`}
+                </p>
+              )}
+              {learn.korean.bases > 0 && <p className={SOFT}>한글 기초는 {learn.korean.bases}/{learn.korean.basesTotal}차시를 해 봤어요.</p>}
               {learn.korean.met === 0 && learn.korean.reads === 0 ? (
                 <p className={SOFT}>아직 배운 낱말이 없어요.</p>
               ) : (
